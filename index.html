@@ -117,7 +117,7 @@
       width: 100%; 
       max-width: 500px; 
       margin: 0 auto; 
-      padding: 12px 14px; 
+      padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 12px; 
       position: relative; 
       z-index: 1;
       font-size: calc(14px * var(--font-scale));
@@ -189,16 +189,24 @@
     .progress-bar-fill { width: 0%; height: 100%; background: var(--primary); border-radius: 3px; transition: width 0.3s ease; }
 
 
-    .header { text-align: center; margin-bottom: 12px; padding: 6px; }
+    .header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+      margin-bottom: 12px;
+      padding: 4px 0;
+    }
     .header h1 { 
       font-size: calc(20px * var(--font-scale)); 
       font-weight: 700; 
-      margin: 0 0 6px 0; 
+      margin: 0; 
       color: #0f172a; 
       cursor: pointer; 
       user-select: none;
       display: inline-block;
-      padding: 8px 16px;
+      padding: 8px 18px;
       border-radius: 14px;
       background: var(--card-bg);
       backdrop-filter: blur(8px);
@@ -209,7 +217,7 @@
     }
     .header h1:active { opacity: 0.9; }
     
-    .nav-bar { display: none; flex-direction: column; gap: 8px; background: var(--card-bg); padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-top: 6px; backdrop-filter: blur(8px); }
+    .nav-bar { display: none; width: 100%; flex-direction: column; gap: 8px; background: var(--card-bg); padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-top: 2px; backdrop-filter: blur(8px); }
     .nav-bar.active { display: flex; }
     .nav-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .select-group { display: flex; gap: 6px; flex: 1; }
@@ -681,7 +689,7 @@
 
     /* ✨ 毛玻璃可讀性升級 */
     body {
-      padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+      padding-bottom: calc(74px + max(0px, env(safe-area-inset-bottom, 0px) - 14px)) !important;
     }
     .panel-card, .calendar-card, .form-section, .nav-bar {
       border: 1px solid rgba(255, 255, 255, 0.55) !important;
@@ -751,7 +759,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr) 52px repeat(3, 1fr);
       align-items: center;
-      padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+      padding: 5px 4px max(8px, calc(env(safe-area-inset-bottom, 0px) - 14px));
       background: rgba(255, 255, 255, 0.90);
       backdrop-filter: blur(18px) saturate(160%);
       -webkit-backdrop-filter: blur(18px) saturate(160%);
@@ -953,7 +961,7 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      margin-top: 6px;
+      margin-top: 0;
       padding: 3px 6px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.78);
@@ -994,7 +1002,7 @@
     #appToast {
       position: fixed;
       left: 50%;
-      bottom: calc(84px + env(safe-area-inset-bottom));
+      bottom: calc(74px + max(0px, env(safe-area-inset-bottom, 0px) - 14px));
       transform: translateX(-50%) translateY(16px);
       z-index: 9999;
       background: rgba(15, 23, 42, 0.9);

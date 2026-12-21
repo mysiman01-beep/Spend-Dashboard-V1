@@ -25,7 +25,7 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
+      padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px calc(24px + max(0px, env(safe-area-inset-bottom, 0px) - 10px));
       font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
