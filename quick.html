@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="知止 - 快速記帳">
+  <title>知止 - 快速記帳</title>
+  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="manifest" href="./manifest.json">
+  <script src="./api-client.js"></script>
+  <style>
+    :root {
+      --primary: #d38301;
+      --primary-dark: #b36e00;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding: 4px 2px;
+    }
+    .header h1 {
+      font-size: 20px;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      margin-bottom: 14px;
+    }
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .auto-tag {
+      font-size: 11px;
+      color: var(--success);
+      font-weight: 600;
+    }
+    .amount-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    select, input[type="text"], input[type="number"], input[type="date"], input[type="time"] {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 16px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+    }
+    select:focus, input:focus { border-color: var(--primary); }
+    .currency-select {
+      width: 102px;
+      flex-shrink: 0;
+      font-weight: 700;
+      text-align: center;
+    }
+    .amount-input {
+      font-size: 26px !important;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      gap: 6px;
+      margin-top: 8px;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    body {
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+    .sticky-footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 500;
+      background: rgba(241, 245, 249, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(226, 232, 240, 0.9);
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    }
+    .sticky-footer-inner {
+      max-width: 492px;
+      margin: 0 auto;
+    }
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .rate-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    .rate-box.show { display: block; }
+    .rate-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .rate-inline input {
+      width: 110px;
+      padding: 6px 8px;
+      font-size: 14px;
+    }
+    .hkd-preview {
+      margin-left: auto;
+      font-weight: 700;
+      color: #92400e;
+      font-size: 15px;
+    }
+    .pill-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .pill-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .pill {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      border-radius: 12px;
+      padding: 9px 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all 0.12s;
+    }
+    .pill .ico { font-size: 18px; line-height: 1.1; }
+    .pill.selected {
+      border-color: var(--primary);
+      background: #fffbeb;
+      color: #92400e;
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .submit-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--primary);
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(211, 131, 1, 0.28);
+    }
+    .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .ocr-details {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ocr-details summary {
+      cursor: pointer;
+      padding: 6px 2px;
+      user-select: none;
+    }
+    .ocr-box {
+      width: 100%;
+      min-height: 76px;
+      margin-top: 6px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      font-family: ui-monospace, Menlo, monospace;
+      color: var(--muted);
+      background: #f8fafc;
+    }
+    .reparse-btn {
+      margin-top: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status-msg {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+      min-height: 18px;
+    }
+    .success-view {
+      display: none;
+      text-align: center;
+      padding: 28px 16px;
+    }
+    .success-view.show { display: block; }
+    .success-icon { font-size: 52px; margin-bottom: 8px; }
+    .success-summary {
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 14px;
+      margin: 16px 0;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .btn-row { display: flex; gap: 10px; }
+    .secondary-btn {
+      flex: 1;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+    }
+    .pill .ico { font-size: 18px; line-height: 1.1; display: inline-flex; align-items: center; justify-content: center; height: 22px; }
+    .pill .ico img { width: 20px; height: 20px; object-fit: contain; border-radius: 4px; }
+    .type-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .type-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 9px 6px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .type-btn.active-expense {
+      border-color: var(--primary);
+      background: #fffbeb;
+      color: #92400e;
+    }
+    .type-btn.active-refund {
+      border-color: var(--success);
+      background: #ecfdf5;
+      color: #059669;
+    }
+    .travel-bar {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .travel-bar.active {
+      border-color: #0ea5e9;
+      background: #f0f9ff;
+    }
+    .travel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .travel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .travel-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .travel-switch input {
+      width: 18px;
+      height: 18px;
+      accent-color: #0ea5e9;
+      margin: 0;
+    }
+    .travel-opts {
+      display: none;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #bae6fd;
+    }
+    .travel-bar.active .travel-opts { display: grid; }
+    .travel-opts select {
+      padding: 7px 9px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+    .travel-hint {
+      grid-column: 1 / -1;
+      font-size: 11px;
+      color: #0369a1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #334155;
+      }
+      select, input[type="text"], input[type="number"], input[type="date"], input[type="time"], .pill, .type-btn, .travel-bar, .secondary-btn, .reparse-btn {
+        background: #0f172a;
+        color: #f8fafc;
+        border-color: #334155;
+      }
+      .chip { background: #0f172a; color: #e2e8f0; border-color: #334155; }
+      .pill.selected, .type-btn.active-expense { background: rgba(211, 131, 1, 0.22); color: #fbbf24; }
+      .type-btn.active-refund { background: rgba(16, 185, 129, 0.22); color: #34d399; }
+      .travel-bar.active { background: rgba(14, 165, 233, 0.16); border-color: #0284c7; }
+      .travel-hint { color: #7dd3fc; }
+      .rate-box { background: rgba(211, 131, 1, 0.16); border-color: #92400e; }
+      .hkd-preview { color: #fbbf24; }
+      .sticky-footer { background: rgba(15, 23, 42, 0.92); border-top-color: #334155; }
+      .ocr-box, .success-summary { background: #0f172a; color: #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <textarea id="rawOcrStore" style="display:none"></textarea>
+  <textarea id="configStore" style="display:none">{}</textarea>
+  <textarea id="dashUrlStore" style="display:none">./index.html</textarea>
+
+  <div class="header">
+    <h1>⚡ 快速記帳</h1>
+    <span class="badge" id="ocrBadge">OCR 自動識別</span>
+  </div>
+
+  <div class="travel-bar" id="travelBar">
+    <div class="travel-top">
+      <span class="travel-title">✈️ 旅行模式 <span id="travelSummary" style="font-weight:500; color:var(--muted); font-size:12px;"></span></span>
+      <label class="travel-switch">
+        <input type="checkbox" id="travelToggle">
+        <span id="travelToggleText">關閉</span>
+      </label>
+    </div>
+    <div class="travel-opts">
+      <select id="travelCurrency">
+        <option value="JPY">預設 JPY</option>
+        <option value="TWD">預設 TWD</option>
+        <option value="CNY">預設 CNY</option>
+        <option value="USD">預設 USD</option>
+        <option value="EUR">預設 EUR</option>
+        <option value="GBP">預設 GBP</option>
+        <option value="KRW">預設 KRW</option>
+        <option value="THB">預設 THB</option>
+        <option value="SGD">預設 SGD</option>
+        <option value="AUD">預設 AUD</option>
+        <option value="CAD">預設 CAD</option>
+        <option value="NZD">預設 NZD</option>
+        <option value="MOP">預設 MOP</option>
+        <option value="MYR">預設 MYR</option>
+        <option value="CHF">預設 CHF</option>
+      </select>
+      <select id="travelPayment"></select>
+      <div class="travel-hint">💡 若截圖金額附近偵測到其他貨幣或支付方式，仍會自動優先套用！</div>
+    </div>
+  </div>
+
+  <div id="formContainer">
+    <div class="card">
+      <div class="type-toggle">
+        <button type="button" id="btnExpense" class="type-btn active-expense">💸 支出</button>
+        <button type="button" id="btnRefund" class="type-btn">💰 退款 / 收入</button>
+      </div>
+      <div class="field">
+        <div class="label-row">
+          <label for="txAmount">金額與貨幣</label>
+          <span class="auto-tag" id="amountTag"></span>
+        </div>
+        <div class="amount-row">
+          <select id="txCurrency" class="currency-select">
+            <option value="HKD">HKD</option>
+            <option value="CNY">CNY</option>
+            <option value="JPY">JPY</option>
+            <option value="TWD">TWD</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="KRW">KRW</option>
+            <option value="THB">THB</option>
+            <option value="SGD">SGD</option>
+            <option value="AUD">AUD</option>
+            <option value="CAD">CAD</option>
+            <option value="NZD">NZD</option>
+            <option value="MOP">MOP</option>
+            <option value="MYR">MYR</option>
+            <option value="CHF">CHF</option>
+            <option value="Others">Others</option>
+          </select>
+          <input id="txAmount" class="amount-input" type="number" step="0.01" inputmode="decimal" placeholder="0.00">
+        </div>
+        <div class="chips" id="amountChips"></div>
+        <div class="rate-box" id="rateBox">
+          <div id="rateStatus">正在取得即時匯率…</div>
+          <div class="rate-inline">
+            <span>匯率:</span>
+            <input id="txRate" type="number" step="0.0001" inputmode="decimal" value="1">
+            <span class="hkd-preview" id="hkdPreview">≈ HK$0.0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label>支付方式</label>
+          <span class="auto-tag" id="paymentTag"></span>
+        </div>
+        <div class="pill-grid cols-4" id="paymentGrid"></div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label>用途分類</label>
+          <span class="auto-tag" id="categoryTag"></span>
+        </div>
+        <div class="pill-grid" id="categoryGrid"></div>
+      </div>
+
+      <div class="field two-col">
+        <div>
+          <label for="txDate">日期</label>
+          <input id="txDate" type="date">
+        </div>
+        <div>
+          <label for="txTime">時間</label>
+          <input id="txTime" type="time">
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label for="txNote">備注</label>
+          <span class="auto-tag" id="noteTag"></span>
+        </div>
+        <input id="txNote" type="text" placeholder="輸入商戶或備注（選填）">
+      </div>
+    </div>
+
+    <details class="ocr-details">
+      <summary>查看 / 修改 OCR 原文</summary>
+      <textarea id="ocrDebug" class="ocr-box"></textarea>
+      <button id="reparseBtn" class="reparse-btn" type="button">🔄 重新識別</button>
+    </details>
+
+    <div class="sticky-footer">
+      <div class="sticky-footer-inner">
+        <div id="statusMsg" class="status-msg" style="margin:0 0 6px; min-height:0;"></div>
+        <div style="display:flex; gap:8px;">
+          <button id="pendingBtn" class="submit-btn" type="button" style="flex:1; background:#fffbeb; color:#b45309; border:1.5px solid #f59e0b; box-shadow:none; font-size:15px;">⏳ 待處理</button>
+          <button id="submitBtn" class="submit-btn" type="button" style="flex:1.6;">✅ 確認記帳</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="successView" class="card success-view">
+    <div class="success-icon">🎉</div>
+    <h2 style="margin:0 0 4px;">已成功記帳！</h2>
+    <div class="success-summary" id="successSummary"></div>
+    <div class="btn-row">
+      <button class="secondary-btn" type="button" id="addAnotherBtn">➕ 再記一筆</button>
+      <a class="secondary-btn" id="openDashBtn" href="#" target="_top" style="background:var(--primary);color:#fff;border-color:var(--primary);">📊 Dashboard</a>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_CATEGORIES = [
+      { name: '飲食', icon: '🍔' },
+      { name: '交通', icon: '🚇' },
+      { name: '日常用品', icon: '🛒' },
+      { name: '娛樂', icon: '🎬' },
+      { name: '衫褲鞋襪', icon: '👕' },
+      { name: '個人護理', icon: '🧴' },
+      { name: '學習', icon: '📚' },
+      { name: '醫療', icon: '💊' },
+      { name: '保險', icon: '🛡️' },
+      { name: '水電煤等雜費', icon: '⚡' },
+      { name: '供樓', icon: '🏠' },
+      { name: '家用', icon: '🧧' },
+      { name: '其它', icon: '📦' }
+    ];
+
+    const DEFAULT_PAYMENTS = [
+      { name: 'Octopus', label: 'Octopus', icon: '🐙' },
+      { name: 'CreditCard', label: '信用卡', icon: '💳' },
+      { name: 'Alipay', label: 'Alipay', icon: '🔵' },
+      { name: 'FPS', label: 'FPS', icon: '⚡' },
+      { name: 'Payme', label: 'PayMe', icon: '🟣' },
+      { name: 'WeChatPay', label: 'WeChat', icon: '🟢' },
+      { name: 'Cash', label: 'Cash', icon: '💵' },
+      { name: '其它', label: '其它', icon: '🌐' }
+    ];
+
+    // 支付方式識別規則（順序好重要：電子錢包排喺信用卡前面）
+    const PAYMENT_RULES = [
+      { value: 'Octopus', re: /八達通|octopus|o!epay/i },
+      { value: 'Alipay', re: /支付寶|支付宝|alipay/i },
+      { value: 'WeChatPay', re: /微信支付|wechat\s?pay|微信/i },
+      { value: 'Payme', re: /payme/i },
+      { value: 'FPS', re: /轉數快|转数快|\bfps\b|faster\s*payment/i },
+      { value: 'CreditCard', re: /visa|master\s?card|\bmaster\b|amex|american\s*express|apple\s*pay|google\s*pay|信用卡|credit\s*card|銀聯|unionpay|mox|za\s*bank/i },
+      { value: 'Cash', re: /現金|现金|\bcash\b/i }
+    ];
+
+    // 用途自動估計規則（可隨時自行增減關鍵字）
+    const CATEGORY_RULES = [
+      { value: '飲食', re: /麥當勞|mcdonald|starbucks|星巴克|大家樂|大快活|美心|太興|譚仔|壽司郎|sushiro|kfc|肯德基|pizza|茶餐廳|餐廳|咖啡|coffee|cafe|bakery|麵包|麵|飯|飲品|喜茶|霸王茶姬|foodpanda|deliveroo|keeta|7-eleven|7-11|circle\s*k|ok便利/i },
+      { value: '交通', re: /\bmtr\b|港鐵|九巴|\bkmb\b|城巴|citybus|uber|的士|taxi|小巴|渡輪|ferry|機鐵|停車場|parking|易通行|hketoll|油站|shell|esso|caltex|隧道/i },
+      { value: '日常用品', re: /百佳|parknshop|惠康|wellcome|aeon|一田|yata|donki|hktvmall|ikea|muji|無印|實惠|日本城|超市|supermarket|759|阿信屋|market\s*place/i },
+      { value: '個人護理', re: /萬寧|mannings|屈臣氏|watsons|莎莎|sasa|松本清|理髮|髮型|salon|護膚/i },
+      { value: '衫褲鞋襪', re: /uniqlo|\bgu\b|zara|h&m|nike|adidas|decathlon|服裝|運動鞋/i },
+      { value: '娛樂', re: /戲院|cinema|\bmcl\b|英皇戲院|netflix|spotify|youtube|disney|apple\s*music|steam|playstation|nintendo|唱k|ktv/i },
+      { value: '水電煤等雜費', re: /中電|\bclp\b|港燈|煤氣|towngas|水務|pccw|hkbn|\bcsl\b|smartone|3hk|cmhk|寬頻|電話費|管理費/i },
+      { value: '醫療', re: /診所|clinic|醫院|hospital|藥房|pharmacy|牙醫|dental|醫生|體檢/i },
+      { value: '保險', re: /保險|insurance|\baia\b|友邦|prudential|保誠|manulife|宏利|\baxa\b|安盛|bowtie/i },
+      { value: '學習', re: /書店|誠品|商務印書|三聯|udemy|coursera|學費|課程/i }
+    ];
+
+    let selectedPayment = 'Octopus';
+    let selectedCategory = '飲食';
+    let txType = 'expense'; // 'expense' | 'refund'
+    let activePaymentsList = DEFAULT_PAYMENTS;
+    let activeCategoriesList = DEFAULT_CATEGORIES;
+    const TRAVEL_KEY = 'wow_travel_mode_v1';
+    const RATE_CACHE_KEY = 'wow_rate_cache_v1';
+    let travelState = { enabled: false, currency: 'JPY', payment: '' };
+    const rateCache = { HKD: 1 };
+
+    function loadTravelMode() {
+      try {
+        const raw = localStorage.getItem(TRAVEL_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            travelState.enabled = Boolean(parsed.enabled);
+            if (parsed.currency) travelState.currency = parsed.currency;
+            if (parsed.payment) travelState.payment = parsed.payment;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveTravelMode() {
+      try {
+        localStorage.setItem(TRAVEL_KEY, JSON.stringify(travelState));
+      } catch (e) {}
+      try {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run.saveTravelConfig(travelState.enabled, travelState.currency);
+        }
+      } catch (e) {}
+    }
+
+    function loadCachedRates() {
+      try {
+        const raw = localStorage.getItem(RATE_CACHE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        const now = Date.now();
+        Object.keys(parsed || {}).forEach(k => {
+          if (parsed[k] && parsed[k].rate && (now - parsed[k].ts < 6 * 60 * 60 * 1000)) {
+            rateCache[k] = parsed[k].rate;
+          }
+        });
+      } catch (e) {}
+    }
+
+    function saveCachedRate(cur, rate) {
+      try {
+        const raw = localStorage.getItem(RATE_CACHE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        parsed[cur] = { rate: rate, ts: Date.now() };
+        localStorage.setItem(RATE_CACHE_KEY, JSON.stringify(parsed));
+      } catch (e) {}
+    }
+
+    function syncTravelUi() {
+      const bar = document.getElementById('travelBar');
+      const toggle = document.getElementById('travelToggle');
+      const toggleText = document.getElementById('travelToggleText');
+      const summary = document.getElementById('travelSummary');
+      const curSel = document.getElementById('travelCurrency');
+      const paySel = document.getElementById('travelPayment');
+      if (!bar) return;
+      toggle.checked = travelState.enabled;
+      bar.classList.toggle('active', travelState.enabled);
+      toggleText.textContent = travelState.enabled ? '已開啟' : '關閉';
+      curSel.value = travelState.currency || 'JPY';
+      if (travelState.payment && Array.from(paySel.options).some(o => o.value === travelState.payment)) {
+        paySel.value = travelState.payment;
+      }
+      summary.textContent = travelState.enabled
+        ? ('(' + travelState.currency + (travelState.payment ? ' / ' + travelState.payment : '') + ')')
+        : '';
+    }
+
+    function safeParseConfig() {
+      try {
+        const dashCache = JSON.parse(localStorage.getItem('wow_dashboard_cache_v1') || '{}');
+        if (dashCache && dashCache.config) return dashCache.config;
+      } catch (e) {}
+      try {
+        return JSON.parse(document.getElementById('configStore').value || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function formatIconHtml(ico) {
+      if (!ico) return '💳';
+      const s = String(ico).trim();
+      if (/^https?:\/\//i.test(s)) {
+        const m = s.match(/\/d\/([a-zA-Z0-9_-]+)/) || s.match(/id=([a-zA-Z0-9_-]+)/);
+        const url = m && m[1] ? ('https://lh3.googleusercontent.com/d/' + m[1]) : s;
+        return '<img src="' + url.replace(/"/g, '&quot;') + '" alt="">';
+      }
+      return s.replace(/</g, '&lt;');
+    }
+
+    function buildCategories(cfg) {
+      try {
+        const icons = JSON.parse(cfg.categoryIcons || '{}');
+        const colors = JSON.parse(cfg.categoryColors || '{}');
+        const keys = Array.from(new Set([...Object.keys(icons), ...Object.keys(colors)])).filter(Boolean);
+        if (keys.length > 0) {
+          return keys.map(k => {
+            const def = DEFAULT_CATEGORIES.find(c => c.name === k);
+            return { name: k, icon: icons[k] || (def ? def.icon : '🏷️') };
+          });
+        }
+      } catch (e) {}
+      return DEFAULT_CATEGORIES;
+    }
+
+    function buildPayments(cfg) {
+      try {
+        const icons = JSON.parse(cfg.paymentIcons || '{}');
+        const colors = JSON.parse(cfg.paymentColors || '{}');
+        const keys = Array.from(new Set([...Object.keys(icons), ...Object.keys(colors)])).filter(Boolean);
+        if (keys.length > 0) {
+          return keys.map(k => {
+            const def = DEFAULT_PAYMENTS.find(p => p.name === k);
+            return { name: k, label: def ? def.label : k, icon: icons[k] || (def ? def.icon : '💳') };
+          });
+        }
+      } catch (e) {}
+      return DEFAULT_PAYMENTS;
+    }
+
+    function setTxType(mode) {
+      txType = (mode === 'refund') ? 'refund' : 'expense';
+      const expBtn = document.getElementById('btnExpense');
+      const refBtn = document.getElementById('btnRefund');
+      if (expBtn && refBtn) {
+        expBtn.className = 'type-btn' + (txType === 'expense' ? ' active-expense' : '');
+        refBtn.className = 'type-btn' + (txType === 'refund' ? ' active-refund' : '');
+      }
+    }
+
+    function renderGrid(containerId, items, currentVal, onSelect) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      items.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pill' + (item.name === currentVal ? ' selected' : '');
+        btn.dataset.value = item.name;
+        btn.innerHTML = '<span class="ico">' + formatIconHtml(item.icon) + '</span><span>' + (item.label || item.name).replace(/</g, '&lt;') + '</span>';
+        btn.addEventListener('click', () => {
+          el.querySelectorAll('.pill').forEach(p => p.classList.remove('selected'));
+          btn.classList.add('selected');
+          onSelect(item.name);
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function setSelectedPill(containerId, val) {
+      const el = document.getElementById(containerId);
+      el.querySelectorAll('.pill').forEach(p => {
+        p.classList.toggle('selected', p.dataset.value === val);
+      });
+    }
+
+    function setDefaultDateTime() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('txDate').value = y + '-' + m + '-' + d;
+      document.getElementById('txTime').value = hh + ':' + mm;
+    }
+
+    function cleanOcrText(raw) {
+      return (raw || '')
+        .replace(/＄/g, '$')
+        .replace(/．/g, '.')
+        .replace(/，/g, ',')
+        .replace(/￥/g, '¥')
+        .replace(/(\d)[Oo](?=\d)/g, '$10');
+    }
+
+    function stripNoise(text) {
+      return text
+        // 先刪走日期與時間（包括 20/12 12:19、2026-12-20、12:19），避免之後同數字黏埋
+        .replace(/\b\d{4}[-/年]\d{1,2}[-/月]\d{1,2}日?(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?\b/g, ' ')
+        .replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?\b/g, ' ')
+        .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+        // 刪走餘額數字
+        .replace(/(?:餘額|余額|可用餘額|balance|remaining)[^\n\d]{0,12}[+-]?\s*(?:HK\$|US\$|NT\$|HKD|CNY|RMB|JPY|TWD|USD|EUR|[$¥€£])?\s*[\d,.]+/gi, ' ')
+        // 刪走卡號尾數、百分比、長訂單號/電話
+        .replace(/(?:\*{2,}|•{2,}|x{2,})\s?\d{4}\b/gi, ' ')
+        .replace(/\b\d+(?:\.\d+)?%/g, ' ')
+        .replace(/\b\d{7,}\b/g, ' ')
+        // 合併千位或小數被 OCR 拆開嘅空格（例如 1 234.50）
+        .replace(/(\d)\s+(?=\d{3}(?:[.,\s]|$))/g, '$1')
+        .replace(/(\d)\s+(?=\.\d)/g, '$1');
+    }
+
+    // 💳 Apple Pay / 銀包通知常見發卡機構對應規則
+    const APPLE_PAY_ISSUERS = [
+      { label: 'HSBC', payment: 'CreditCard', re: /^\s*hsbc\b|滙豐|匯豐/i },
+      { label: 'AEON', payment: 'CreditCard', re: /^\s*aeon\b/i },
+      { label: 'Mox', payment: 'CreditCard', re: /^\s*mox\b/i },
+      { label: 'Octopus', payment: 'Octopus', re: /^\s*(?:octopus\b|八達通)/i },
+      { label: 'Citibank', payment: 'CreditCard', re: /^\s*(?:citi\b|citibank\b|花旗)/i },
+      { label: 'Hang Seng', payment: 'CreditCard', re: /^\s*(?:hang\s*seng\b|恆生|恒生)/i },
+      { label: 'BOC', payment: 'CreditCard', re: /^\s*(?:boc\b|bochk\b|中銀)/i },
+      { label: 'SCB', payment: 'CreditCard', re: /^\s*(?:scb\b|standard\s*chartered\b|渣打)/i },
+      { label: 'DBS', payment: 'CreditCard', re: /^\s*dbs\b|星展/i },
+      { label: 'BEA', payment: 'CreditCard', re: /^\s*bea\b|東亞/i },
+      { label: 'ZA Bank', payment: 'CreditCard', re: /^\s*za\s*bank\b/i },
+      { label: 'AMEX', payment: 'CreditCard', re: /^\s*(?:amex|american\s*express)\b/i }
+    ];
+
+    function matchIssuerLine(line) {
+      const cleanedLine = (line || '')
+        .replace(/(?:昨日|今天|今日|前日|星期[一二三四五六日天]|週[一二三四五六日天]|yesterday|today)\s*\d{1,2}:\d{2}/gi, '')
+        .replace(/\b\d{1,2}:\d{2}\b/g, '')
+        .trim();
+      if (!cleanedLine || cleanedLine.length > 36) return null;
+
+      // 先比對用戶自訂支付方式（例如 Suica）
+      for (const p of activePaymentsList) {
+        if (p.name && p.name.length >= 2 && p.name !== '其它') {
+          if (cleanedLine.toLowerCase() === p.name.toLowerCase() || cleanedLine.toLowerCase().startsWith(p.name.toLowerCase() + ' ')) {
+            return { label: p.name, payment: p.name };
+          }
+        }
+      }
+      for (const rule of APPLE_PAY_ISSUERS) {
+        if (rule.re.test(cleanedLine)) {
+          return { label: rule.label, payment: rule.payment };
+        }
+      }
+      return null;
+    }
+
+    function isNoiseMetaLine(line) {
+      const s = (line || '').trim();
+      if (!s) return true;
+      if (/^(?:昨日|今天|今日|前日|星期[一二三四五六日天]|週[一二三四五六日天]|yesterday|today)?\s*\d{1,2}:\d{2}(?::\d{2})?$/i.test(s)) return true;
+      if (/^\d{1,2}\/\d{1,2}(?:\s+\d{1,2}:\d{2})?$/.test(s)) return true;
+      if (/^(?:銀包|錢包|wallet|顯示較少|顯示更多|通知中心)$/i.test(s)) return true;
+      return false;
+    }
+
+    function findContextForLine(rawLines, lineIdx) {
+      // 向上最多搵 4 行非時間戳記行：尋找「發卡機構（如 HSBC/AEON/Mox/八達通）」同佢下方嘅「店鋪名」
+      const prevLines = [];
+      for (let i = lineIdx - 1; i >= Math.max(0, lineIdx - 5); i--) {
+        const l = (rawLines[i] || '').trim();
+        if (!l || isNoiseMetaLine(l)) continue;
+        // 如果撞到上一筆金額行就停
+        if (/(?:HK\$|US\$|NT\$|HKD|CNY|RMB|JPY|TWD|USD|EUR|GBP|[$¥€£])\s*[+-]?\s*[\d,]+/i.test(l)) break;
+        prevLines.push(l);
+        if (prevLines.length >= 3) break;
+      }
+
+      if (prevLines.length === 0) return null;
+
+      // 情況 A：prevLines[0] 係店鋪名，prevLines[1] 係卡名（最標準 Apple Pay 通知格式）
+      // 例如：prevLines[1] = "HSBC", prevLines[0] = "Uber"
+      if (prevLines.length >= 2) {
+        const issuer = matchIssuerLine(prevLines[1]);
+        if (issuer) {
+          const merchant = prevLines[0];
+          const remark = merchant.toLowerCase().includes(issuer.label.toLowerCase())
+            ? merchant
+            : (issuer.label + ' - ' + merchant);
+          return { issuer: issuer.label, payment: issuer.payment, merchant: merchant, remark: remark };
+        }
+      }
+
+      // 情況 B：prevLines[0] 本身就係卡名（無獨立店鋪名行）
+      const directIssuer = matchIssuerLine(prevLines[0]);
+      if (directIssuer) {
+        return { issuer: directIssuer.label, payment: directIssuer.payment, merchant: '', remark: directIssuer.label };
+      }
+
+      // 情況 C：prevLines[2] 係卡名（中間多咗一行短字）
+      if (prevLines.length >= 3) {
+        const issuer2 = matchIssuerLine(prevLines[2]);
+        if (issuer2) {
+          const merchant = prevLines[0];
+          const remark = merchant.toLowerCase().includes(issuer2.label.toLowerCase())
+            ? merchant
+            : (issuer2.label + ' - ' + merchant);
+          return { issuer: issuer2.label, payment: issuer2.payment, merchant: merchant, remark: remark };
+        }
+      }
+
+      return null;
+    }
+
+    function extractCandidates(rawText) {
+      const cleaned = cleanOcrText(rawText);
+      const rawLines = cleaned.split(/\r?\n/);
+      const found = [];
+      const seen = new Set();
+
+      function pushAmt(numStr, rawMatch, priority, sign, ctx) {
+        const val = parseFloat(String(numStr).replace(/,/g, ''));
+        if (!isFinite(val) || val <= 0 || val > 10000000) return;
+        const merchantKey = ctx && ctx.merchant ? ctx.merchant.slice(0, 12) : '';
+        const key = val.toFixed(2) + '|' + merchantKey;
+        if (!seen.has(key)) {
+          seen.add(key);
+          const shortMerchant = ctx && ctx.merchant
+            ? (' · ' + (ctx.merchant.length > 10 ? ctx.merchant.slice(0, 10) + '…' : ctx.merchant))
+            : '';
+          const chipLabel = (sign ? sign : '') + val + shortMerchant;
+          found.push({
+            value: val,
+            label: rawMatch.trim(),
+            chipLabel: chipLabel,
+            sign: sign || '',
+            priority: priority,
+            ctx: ctx || null
+          });
+        }
+      }
+
+      // 支援所有 Apple Pay / 香港 iOS 貨幣前綴（HKD$、HK$、CN¥、JP¥、US$、NT$、AU$、CA$、NZ$、S$、MOP$、RM、CHF、€、£、₩、฿ 等）
+      const CUR_PREFIX = '(?:HKD\\$?|HK\\$|USD\\$?|US\\$|TWD\\$?|NT\\$|MOP\\$?|SGD\\$?|SG\\$|S\\$|AUD\\$?|AU\\$|A\\$|CAD\\$?|CA\\$|C\\$|NZD\\$?|NZ\\$|CN¥|CNY¥?|JP¥|JPY¥?|EUR€?|GBP£?|KR₩|TH฿|RMB¥?|HKD|CNY|RMB|JPY|TWD|USD|EUR|GBP|KRW|THB|SGD|AUD|CAD|NZD|MOP|MYR|CHF|VND|PHP|RM|[$¥€£₩฿₫₱])';
+
+      // 逐行掃描以精準對應每筆金額上方嘅發卡機構同店鋪名
+      rawLines.forEach((origLine, lineIdx) => {
+        const filtered = stripNoise(origLine);
+        if (!filtered.trim()) return;
+        const ctx = findContextForLine(rawLines, lineIdx);
+        let m;
+
+        // 1. 帶正負號＋貨幣符號（例如 -HKD$ 73.11、+HKD 51.45、-CN¥128.50）
+        const signedCurRe = new RegExp('([+-])\\s*' + CUR_PREFIX + '\\s*([\\d,]+(?:\\.\\d{1,2})?)', 'gi');
+        while ((m = signedCurRe.exec(filtered)) !== null) {
+          pushAmt(m[2], m[0], 1, m[1], ctx);
+        }
+
+        // 2. 關鍵字後面嘅金額
+        const kwRe = new RegExp('(?:總額|總計|合計|實付|實收|付款金額|已支付|支付金額|交易金額|消費金額|扣款|金額|total|amount|paid|payment|charged)[^\\d\\n]{0,12}([+-])?\\s*(?:' + CUR_PREFIX + ')?\\s*([\\d,]+\\.\\d{1,2}|[\\d,]+)', 'gi');
+        while ((m = kwRe.exec(filtered)) !== null) {
+          pushAmt(m[2], m[0].slice(-24), 2, m[1] || '', ctx);
+        }
+
+        // 3. 一般帶貨幣符號或單位嘅金額（例如 HKD$350.00、HK$282.12、¥2,500、CN¥128、AU$32.00）
+        const curRe = new RegExp('(?:' + CUR_PREFIX + '\\s*([+-])?\\s*([\\d,]+(?:\\.\\d{1,2})?))|(?:([+-])?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*(?:元|蚊|圓|円|HKD|CNY|JPY|TWD|USD|EUR|GBP|KRW|THB|SGD|AUD|CAD|NZD|MOP|MYR|CHF))', 'gi');
+        while ((m = curRe.exec(filtered)) !== null) {
+          pushAmt(m[2] || m[4], m[0], ctx ? 1 : 3, m[1] || m[3] || '', ctx);
+        }
+
+        // 4. 獨立小數金額（例如 45.50）
+        const decRe = /(?:^|[^\d.])([+-])?([\d,]+\.\d{1,2})(?!\d)/g;
+        while ((m = decRe.exec(filtered)) !== null) {
+          pushAmt(m[2], m[0].trim(), 4, m[1] || '', ctx);
+        }
+      });
+
+      found.sort((a, b) => a.priority - b.priority);
+      return found.slice(0, 20);
+    }
+
+    function detectCurrency(rawText, amountLabel) {
+      const checkOrder = [amountLabel || '', rawText || ''];
+      // 依明確度排序：CN¥ 必須排喺 ¥ 前面；各種 XX$ 必須排喺單獨 $ 前面
+      const rules = [
+        { code: 'HKD', re: /HKD\$?|HK\$|港幣|港元|八達通|octopus|payme|轉數快|\bfps\b/i },
+        { code: 'CNY', re: /CN¥|CNY¥?|\bCNY\b|\bRMB\b|人民幣|人民币/i },
+        { code: 'JPY', re: /JP¥|JPY¥?|\bJPY\b|円|日圓|日元/i },
+        { code: 'TWD', re: /TWD\$?|NT\$|台幣|臺幣|新台幣/i },
+        { code: 'USD', re: /USD\$?|US\$|美元|美金/i },
+        { code: 'MOP', re: /MOP\$?|\bMOP\b|澳門幣|澳門元/i },
+        { code: 'SGD', re: /SGD\$?|SG\$|\bS\$|新加坡元|坡幣/i },
+        { code: 'AUD', re: /AUD\$?|AU\$|\bA\$|澳元|澳幣/i },
+        { code: 'CAD', re: /CAD\$?|CA\$|\bC\$|加元|加幣/i },
+        { code: 'NZD', re: /NZD\$?|NZ\$|紐元|紐幣/i },
+        { code: 'EUR', re: /EUR€?|\bEUR\b|€|歐元/i },
+        { code: 'GBP', re: /GBP£?|\bGBP\b|£|英鎊/i },
+        { code: 'KRW', re: /KR₩|\bKRW\b|₩|韓元|韓圓|원/i },
+        { code: 'THB', re: /TH฿|\bTHB\b|฿|泰銖/i },
+        { code: 'MYR', re: /\bMYR\b|\bRM\s*\d/i },
+        { code: 'CHF', re: /\bCHF\b|瑞士法郎/i }
+      ];
+      for (const txt of checkOrder) {
+        if (!txt) continue;
+        for (const r of rules) {
+          if (r.re.test(txt)) return { code: r.code, auto: true };
+        }
+        if (/¥|￥/.test(txt)) {
+          return { code: /微信|支付寶|支付宝|中国|中國/.test(rawText || txt) ? 'CNY' : 'JPY', auto: true };
+        }
+      }
+      return { code: 'HKD', auto: false };
+    }
+
+    function detectRule(text, rules) {
+      for (const r of rules) {
+        if (r.re.test(text)) return r.value;
+      }
+      return null;
+    }
+
+    function updateHkdPreview() {
+      const amt = parseFloat(document.getElementById('txAmount').value) || 0;
+      const rate = parseFloat(document.getElementById('txRate').value) || 1;
+      const hkd = (amt * rate).toFixed(1);
+      document.getElementById('hkdPreview').textContent = '≈ HK$' + hkd;
+    }
+
+    async function handleCurrencyChange() {
+      const cur = document.getElementById('txCurrency').value;
+      const rateBox = document.getElementById('rateBox');
+      const rateInput = document.getElementById('txRate');
+      const rateStatus = document.getElementById('rateStatus');
+
+      if (cur === 'HKD') {
+        rateBox.classList.remove('show');
+        rateInput.value = '1';
+        updateHkdPreview();
+        return;
+      }
+
+      rateBox.classList.add('show');
+      if (rateCache[cur]) {
+        rateInput.value = rateCache[cur];
+        rateStatus.textContent = '快取匯率：1 ' + cur + ' = ' + rateCache[cur] + ' HKD（可手動修改）';
+        updateHkdPreview();
+        return;
+      }
+
+      rateStatus.textContent = '正在取得 ' + cur + ' → HKD 匯率…';
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/' + encodeURIComponent(cur));
+        const json = await res.json();
+        const r = json && json.rates && json.rates.HKD;
+        if (r) {
+          const rounded = Number(r.toFixed(4));
+          rateCache[cur] = rounded;
+          saveCachedRate(cur, rounded);
+          rateInput.value = rounded;
+          rateStatus.textContent = '即時匯率：1 ' + cur + ' = ' + rounded + ' HKD';
+        } else {
+          rateStatus.textContent = '未能取得匯率，請手動輸入';
+        }
+      } catch (e) {
+        rateStatus.textContent = '未能取得匯率，請手動輸入';
+      }
+      updateHkdPreview();
+    }
+
+    function applyCurrencyForCandidate(rawText, amountLabel) {
+      const curRes = detectCurrency(rawText, amountLabel);
+      if (curRes.auto) {
+        document.getElementById('txCurrency').value = curRes.code;
+      } else if (travelState.enabled && travelState.currency) {
+        document.getElementById('txCurrency').value = travelState.currency;
+      } else {
+        document.getElementById('txCurrency').value = 'HKD';
+      }
+      handleCurrencyChange();
+      return curRes;
+    }
+
+    function applyCandidateSelection(c, rawText) {
+      if (!c) return;
+      document.getElementById('txAmount').value = c.value;
+      if (c.sign === '+') setTxType('refund');
+      else setTxType('expense');
+
+      // 1. 貨幣：優先睇呢個金額本身嘅符號（例如 HK$282.12 vs ¥2,500）
+      const chipCur = detectCurrency('', c.label);
+      if (chipCur.auto) {
+        document.getElementById('txCurrency').value = chipCur.code;
+        handleCurrencyChange();
+      } else {
+        applyCurrencyForCandidate(rawText, c.label);
+      }
+
+      const activeNames = activePaymentsList.map(p => p.name);
+      const activeCatNames = activeCategoriesList.map(cat => cat.name);
+
+      // 2. 支付方式 & 備注（如果呢筆金額有 Apple Pay 卡名 + 店鋪名上下文，直接套用！）
+      if (c.ctx) {
+        if (c.ctx.payment && activeNames.includes(c.ctx.payment)) {
+          selectedPayment = c.ctx.payment;
+          setSelectedPill('paymentGrid', c.ctx.payment);
+          document.getElementById('paymentTag').textContent = '✨ ' + c.ctx.issuer + ' → ' + c.ctx.payment;
+        }
+        if (c.ctx.remark) {
+          document.getElementById('txNote').value = c.ctx.remark;
+          document.getElementById('noteTag').textContent = '✨ 自動填入卡名及店鋪';
+        }
+        // 用呢筆交易嘅店鋪名優先估用途分類（例如 Uber → 交通）
+        const merchantText = (c.ctx.merchant || '') + ' ' + (c.ctx.issuer || '');
+        const mCat = detectRule(merchantText, CATEGORY_RULES);
+        if (mCat && activeCatNames.includes(mCat)) {
+          selectedCategory = mCat;
+          setSelectedPill('categoryGrid', mCat);
+          document.getElementById('categoryTag').textContent = '✨ 已自動選擇';
+        }
+      } else {
+        // 非 Apple Pay 卡片：用原本全頁規則或旅行預設
+        let detectedPay = null;
+        const lowerRaw = (rawText || '').toLowerCase();
+        for (const p of activePaymentsList) {
+          if (p.name.length >= 2 && p.name !== '其它' && lowerRaw.includes(p.name.toLowerCase())) {
+            detectedPay = p.name;
+            break;
+          }
+        }
+        if (!detectedPay) {
+          const ruleHit = detectRule(rawText, PAYMENT_RULES);
+          if (ruleHit && activeNames.includes(ruleHit)) detectedPay = ruleHit;
+        }
+        if (detectedPay) {
+          selectedPayment = detectedPay;
+          setSelectedPill('paymentGrid', detectedPay);
+          document.getElementById('paymentTag').textContent = '✨ 已自動選擇';
+        } else if (travelState.enabled && travelState.payment && activeNames.includes(travelState.payment)) {
+          selectedPayment = travelState.payment;
+          setSelectedPill('paymentGrid', travelState.payment);
+          document.getElementById('paymentTag').textContent = '✈️ 旅行預設';
+        } else {
+          document.getElementById('paymentTag').textContent = '';
+        }
+      }
+    }
+
+    function runSmartParse(rawText) {
+      const hasText = Boolean((rawText || '').trim());
+      document.getElementById('ocrBadge').textContent = hasText ? 'OCR 自動識別' : '手動記帳模式';
+
+      // 1. 金額候選（顯示最多 20 個，按優先次序排列）
+      const candidates = extractCandidates(rawText);
+      const chipsEl = document.getElementById('amountChips');
+      chipsEl.innerHTML = '';
+
+      if (candidates.length > 0) {
+        document.getElementById('amountTag').textContent = '✨ 找到 ' + candidates.length + ' 個金額';
+        candidates.forEach((c, idx) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip' + (idx === 0 ? ' active' : '');
+          chip.textContent = c.chipLabel;
+          chip.addEventListener('click', () => {
+            chipsEl.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+            chip.classList.add('active');
+            applyCandidateSelection(c, rawText);
+          });
+          chipsEl.appendChild(chip);
+        });
+        applyCandidateSelection(candidates[0], rawText);
+      } else {
+        setTxType('expense');
+        document.getElementById('amountTag').textContent = hasText ? '未識別到金額' : '';
+        const curRes = applyCurrencyForCandidate(rawText, '');
+        if (!curRes.auto && travelState.enabled && travelState.currency) {
+          document.getElementById('amountTag').textContent = '✈️ ' + travelState.currency;
+        }
+        const activeNames = activePaymentsList.map(p => p.name);
+        if (travelState.enabled && travelState.payment && activeNames.includes(travelState.payment)) {
+          selectedPayment = travelState.payment;
+          setSelectedPill('paymentGrid', travelState.payment);
+          document.getElementById('paymentTag').textContent = '✈️ 旅行預設';
+        }
+      }
+
+      // 若未由商戶觸發分類，再以全文比對自訂分類名稱 + 內置規則
+      if (!document.getElementById('categoryTag').textContent) {
+        const lowerRaw = (rawText || '').toLowerCase();
+        const activeCatNames = activeCategoriesList.map(c => c.name);
+        let detectedCat = null;
+        for (const c of activeCategoriesList) {
+          if (c.name.length >= 2 && c.name !== '其它' && lowerRaw.includes(c.name.toLowerCase())) {
+            detectedCat = c.name;
+            break;
+          }
+        }
+        if (!detectedCat) {
+          const catHit = detectRule(rawText, CATEGORY_RULES);
+          if (catHit && activeCatNames.includes(catHit)) detectedCat = catHit;
+        }
+        if (detectedCat) {
+          selectedCategory = detectedCat;
+          setSelectedPill('categoryGrid', detectedCat);
+          document.getElementById('categoryTag').textContent = '✨ 已自動選擇';
+        }
+      }
+    }
+
+    function submitRecord(forceFlag) {
+      const rawAmount = parseFloat(document.getElementById('txAmount').value);
+      const statusMsg = document.getElementById('statusMsg');
+      if (!isFinite(rawAmount) || rawAmount <= 0) {
+        statusMsg.textContent = '請輸入有效金額';
+        document.getElementById('txAmount').focus();
+        return;
+      }
+
+      const isRefund = (txType === 'refund');
+      const finalAmount = isRefund ? -Math.abs(rawAmount) : Math.abs(rawAmount);
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在寫入 Google Sheet…';
+      statusMsg.textContent = '';
+
+      const currency = document.getElementById('txCurrency').value;
+      const rate = currency === 'HKD' ? 1 : (parseFloat(document.getElementById('txRate').value) || 1);
+      const txData = {
+        date: document.getElementById('txDate').value,
+        time: document.getElementById('txTime').value,
+        currency: currency,
+        amount: finalAmount,
+        rate: rate,
+        category: selectedCategory,
+        payment: selectedPayment,
+        note: document.getElementById('txNote').value.trim(),
+        force: Boolean(forceFlag)
+      };
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = '✅ 確認記帳';
+          if (res && res.status === 'Duplicate') {
+            if (confirm(res.message)) {
+              submitRecord(true);
+            }
+            return;
+          }
+          if (res && res.status === 'Success') {
+            const hkd = (Math.abs(rawAmount) * rate).toFixed(1);
+            document.getElementById('successSummary').innerHTML =
+              '<div><b>類型：</b>' + (isRefund ? '💰 退款 / 收入' : '💸 支出') + '</div>' +
+              '<div><b>金額：</b>' + (isRefund ? '+' : '') + currency + ' ' + Math.abs(rawAmount) + (currency !== 'HKD' ? ' (HK$' + hkd + ')' : '') + '</div>' +
+              '<div><b>用途：</b>' + txData.category + '</div>' +
+              '<div><b>支付方式：</b>' + txData.payment + '</div>' +
+              '<div><b>時間：</b>' + txData.date + ' ' + txData.time + '</div>' +
+              (txData.note ? '<div><b>備注：</b>' + txData.note.replace(/</g, '&lt;') + '</div>' : '');
+            document.getElementById('formContainer').style.display = 'none';
+            document.getElementById('successView').classList.add('show');
+          } else {
+            statusMsg.textContent = '寫入失敗：' + (res && res.message ? res.message : '未知錯誤');
+          }
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = '✅ 確認記帳';
+          statusMsg.textContent = '連線失敗：' + (err && err.message ? err.message : err);
+        })
+        .addTransaction(txData);
+    }
+
+    function submitToPending() {
+      const rawAmount = parseFloat(document.getElementById('txAmount').value);
+      const statusMsg = document.getElementById('statusMsg');
+      if (!isFinite(rawAmount) || rawAmount <= 0) {
+        statusMsg.textContent = '請先輸入或揀選金額再加入待處理';
+        document.getElementById('txAmount').focus();
+        return;
+      }
+
+      const isRefund = (txType === 'refund');
+      const finalAmount = isRefund ? -Math.abs(rawAmount) : Math.abs(rawAmount);
+
+      const pBtn = document.getElementById('pendingBtn');
+      const sBtn = document.getElementById('submitBtn');
+      pBtn.disabled = true;
+      sBtn.disabled = true;
+      pBtn.textContent = '⏳ 寫入中…';
+      statusMsg.textContent = '';
+
+      const currency = document.getElementById('txCurrency').value;
+      const rate = currency === 'HKD' ? 1 : (parseFloat(document.getElementById('txRate').value) || 1);
+      const txData = {
+        date: document.getElementById('txDate').value,
+        time: document.getElementById('txTime').value,
+        currency: currency,
+        amount: finalAmount,
+        rate: rate,
+        category: selectedCategory,
+        payment: selectedPayment,
+        note: document.getElementById('txNote').value.trim(),
+        reason: '截圖記帳待處理'
+      };
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          pBtn.disabled = false;
+          sBtn.disabled = false;
+          pBtn.textContent = '⏳ 待處理';
+          if (res && res.status === 'Success') {
+            const hkd = (Math.abs(rawAmount) * rate).toFixed(1);
+            document.getElementById('successSummary').innerHTML =
+              '<div><b>狀態：</b>⏳ 已放入「待處理」清單</div>' +
+              '<div><b>金額：</b>' + (isRefund ? '+' : '') + currency + ' ' + Math.abs(rawAmount) + (currency !== 'HKD' ? ' (HK$' + hkd + ')' : '') + '</div>' +
+              '<div><b>支付方式：</b>' + txData.payment + '</div>' +
+              '<div><b>時間：</b>' + txData.date + ' ' + txData.time + '</div>' +
+              (txData.note ? '<div><b>備注：</b>' + txData.note.replace(/</g, '&lt;') + '</div>' : '');
+            document.getElementById('formContainer').style.display = 'none';
+            document.getElementById('successView').classList.add('show');
+          } else {
+            statusMsg.textContent = '加入待處理失敗：' + (res && res.message ? res.message : '未知錯誤');
+          }
+        })
+        .withFailureHandler(function(err) {
+          pBtn.disabled = false;
+          sBtn.disabled = false;
+          pBtn.textContent = '⏳ 待處理';
+          statusMsg.textContent = '連線失敗：' + (err && err.message ? err.message : err);
+        })
+        .addPendingTransaction(txData);
+    }
+
+    (function init() {
+      loadTravelMode();
+      loadCachedRates();
+
+      const cfg = safeParseConfig();
+      activeCategoriesList = buildCategories(cfg);
+      activePaymentsList = buildPayments(cfg);
+      if (activeCategoriesList.length > 0 && !activeCategoriesList.some(c => c.name === selectedCategory)) {
+        selectedCategory = activeCategoriesList[0].name;
+      }
+      if (activePaymentsList.length > 0 && !activePaymentsList.some(p => p.name === selectedPayment)) {
+        selectedPayment = activePaymentsList[0].name;
+      }
+
+      // 填充旅行模式支付方式選單
+      const travelPaySel = document.getElementById('travelPayment');
+      travelPaySel.innerHTML = '';
+      activePaymentsList.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.name;
+        opt.textContent = '預設 ' + (p.label || p.name);
+        travelPaySel.appendChild(opt);
+      });
+      if (!travelState.payment || !activePaymentsList.some(p => p.name === travelState.payment)) {
+        travelState.payment = activePaymentsList[0] ? activePaymentsList[0].name : '';
+      }
+      syncTravelUi();
+
+      renderGrid('paymentGrid', activePaymentsList, selectedPayment, v => { selectedPayment = v; });
+      renderGrid('categoryGrid', activeCategoriesList, selectedCategory, v => { selectedCategory = v; });
+      setDefaultDateTime();
+
+      const dashUrl = document.getElementById('dashUrlStore').value.trim();
+      if (dashUrl) document.getElementById('openDashBtn').href = dashUrl;
+
+      document.getElementById('travelToggle').addEventListener('change', (e) => {
+        travelState.enabled = e.target.checked;
+        saveTravelMode();
+        syncTravelUi();
+        runSmartParse(document.getElementById('ocrDebug').value);
+      });
+      document.getElementById('travelCurrency').addEventListener('change', (e) => {
+        travelState.currency = e.target.value;
+        saveTravelMode();
+        syncTravelUi();
+        runSmartParse(document.getElementById('ocrDebug').value);
+      });
+      document.getElementById('travelPayment').addEventListener('change', (e) => {
+        travelState.payment = e.target.value;
+        saveTravelMode();
+        syncTravelUi();
+        runSmartParse(document.getElementById('ocrDebug').value);
+      });
+
+      document.getElementById('btnExpense').addEventListener('click', () => setTxType('expense'));
+      document.getElementById('btnRefund').addEventListener('click', () => setTxType('refund'));
+      document.getElementById('txCurrency').addEventListener('change', handleCurrencyChange);
+      document.getElementById('txAmount').addEventListener('input', updateHkdPreview);
+      document.getElementById('txRate').addEventListener('input', updateHkdPreview);
+      document.getElementById('pendingBtn').addEventListener('click', submitToPending);
+      document.getElementById('submitBtn').addEventListener('click', () => submitRecord(false));
+
+      document.getElementById('reparseBtn').addEventListener('click', () => {
+        runSmartParse(document.getElementById('ocrDebug').value);
+      });
+
+      document.getElementById('addAnotherBtn').addEventListener('click', () => {
+        document.getElementById('txAmount').value = '';
+        document.getElementById('txNote').value = '';
+        document.getElementById('amountChips').innerHTML = '';
+        setTxType('expense');
+        setDefaultDateTime();
+        document.getElementById('successView').classList.remove('show');
+        document.getElementById('formContainer').style.display = 'block';
+        runSmartParse('');
+      });
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const rawOcr = urlParams.get('ocr') || document.getElementById('rawOcrStore').value || '';
+      document.getElementById('ocrDebug').value = rawOcr;
+      runSmartParse(rawOcr);
+
+      // 背景同步最新 Config（自訂分類 / 支付方式）
+      if (window.WowApiClient && window.WowApiClient.getConn()) {
+        google.script.run.withSuccessHandler(function(res) {
+          if (res && res.status === 'Success' && res.config) {
+            try {
+              const cached = JSON.parse(localStorage.getItem('wow_dashboard_cache_v1') || '{}');
+              cached.config = res.config;
+              localStorage.setItem('wow_dashboard_cache_v1', JSON.stringify(cached));
+            } catch (e) {}
+          }
+        }).getConfigData();
+      }
+    })();
+  </script>
+</body>
+</html>
