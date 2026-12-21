@@ -2169,6 +2169,10 @@
         runner.approvePendingRow(payload);
       } else if (task.type === 'dismiss') {
         runner.deletePendingRow(task.payload, isLightweight);
+      } else if (task.type === 'saveTx') {
+        runner.addTransaction(task.payload);
+      } else if (task.type === 'deleteTx') {
+        runner.deleteExpenseRow(task.payload);
       } else {
         onDone({ status: 'Error' }, null);
       }
@@ -3722,57 +3726,108 @@
     }
 
 
-    function submitTransaction(forceFlag) {
+    async function submitTransaction(forceFlag) {
       const editRowIndex = document.getElementById('editRowIndex').value;
+      const parsedRowIndex = editRowIndex ? parseInt(editRowIndex, 10) : null;
       const date = document.getElementById('txDate').value;
-      const time = document.getElementById('txTime').value;
+      const time = document.getElementById('txTime').value || '00:00';
       const currency = document.getElementById('txCurrency').value;
       const rawAmount = parseFloat(document.getElementById('txOrigAmount').value);
       const isRefund = (document.getElementById('txType') && document.getElementById('txType').value === 'refund');
       const amount = isFinite(rawAmount) ? (isRefund ? -Math.abs(rawAmount) : Math.abs(rawAmount)) : '';
-      const rate = document.getElementById('txRate').value;
+      const rate = parseFloat(document.getElementById('txRate').value) || 1;
       const category = document.getElementById('txCategory').value;
       const payment = document.getElementById('txPayment').value;
       const note = document.getElementById('txNote').value.trim();
-
 
       if (!date || amount === '' || amount === 0) {
         showToast('⚠️ 請填寫日期及金額', 'warn');
         return;
       }
 
+      if (parsedRowIndex !== null && parsedRowIndex < 0) {
+        showToast('⏳ 呢筆新紀錄仲同步緊，請等 1 秒再修改', 'warn');
+        return;
+      }
 
-      const txData = { rowIndex: editRowIndex ? parseInt(editRowIndex) : null, date, time, currency, amount, rate, category, payment, note, force: Boolean(forceFlag) };
+      // ⚡ 新增時先於本地即時檢查重複紀錄（零等待）
+      if (!parsedRowIndex && !forceFlag) {
+        const dup = (allData || []).find(d =>
+          d.dateStr === date &&
+          String(d.currency || 'HKD').toUpperCase() === String(currency || 'HKD').toUpperCase() &&
+          Math.abs((parseFloat(d.origAmount) || 0) - amount) < 0.005 &&
+          String(d.payment || '').trim() === String(payment || '').trim()
+        );
+        if (dup) {
+          const ok = await showIosConfirm({
+            title: '偵測到疑似重複紀錄',
+            message: `${date} 已經有一筆相同紀錄：\n${currency} ${amount} · ${payment}\n確定要重複寫入嗎？`,
+            cancelText: '取消',
+            confirmText: '照樣寫入',
+            destructive: false
+          });
+          if (!ok) return;
+        }
+      }
 
+      const dParts = String(date).split('-');
+      const year = parseInt(dParts[0], 10) || 2026;
+      const month = parseInt(dParts[1], 10) || 1;
+      const day = parseInt(dParts[2], 10) || 1;
+      const hkdAmount = amount * rate;
 
-      logStatus("Saving transaction...", 40);
-      document.getElementById('loadingOverlay').classList.add('active');
+      // ⚡ 樂觀即時更新本地畫面（唔鎖畫面，可繼續操作）
+      if (parsedRowIndex) {
+        const target = allData.find(d => d.rowIndex === parsedRowIndex);
+        if (target) {
+          target.dateStr = date;
+          target.year = year;
+          target.month = month;
+          target.day = day;
+          target.timeStr = time;
+          target.currency = currency;
+          target.origAmount = amount;
+          target.amount = hkdAmount;
+          target.category = category;
+          target.payment = payment;
+          target.rate = rate;
+          target.note = note;
+        }
+      } else {
+        allData.push({
+          rowIndex: -Date.now(),
+          dateStr: date,
+          year: year,
+          month: month,
+          day: day,
+          timeStr: time,
+          currency: currency,
+          origAmount: amount,
+          amount: hkdAmount,
+          category: category,
+          payment: payment,
+          rate: rate,
+          note: note
+        });
+      }
 
+      saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+      toggleAddTxView();
 
-      google.script.run
-        .withFailureHandler(err => {
-          document.getElementById('loadingOverlay').classList.remove('active');
-          alert("Error: " + err.message);
-        })
-        .withSuccessHandler(function(response) {
-          document.getElementById('loadingOverlay').classList.remove('active');
-          if (response && response.status === "Duplicate") {
-            if (confirm(response.message)) {
-              submitTransaction(true);
-            }
-            return;
-          }
-          if (response && response.status === "Success") {
-            toggleAddTxView();
-            handleDataResponse(response);
-          } else if (response && response.message) {
-            alert("Error: " + response.message);
-          }
-        }).addTransaction(txData);
+      const txData = {
+        rowIndex: parsedRowIndex,
+        date, time, currency, amount, rate, category, payment, note,
+        force: true
+      };
+      enqueueBgSync({ type: 'saveTx', payload: txData });
     }
 
 
     function editRecord(rowIndex) {
+      if (rowIndex < 0) {
+        showToast('⏳ 呢筆新紀錄仲同步緊，請等 1 秒再編輯', 'warn');
+        return;
+      }
       const item = allData.find(d => d.rowIndex === rowIndex);
       if (!item) return;
 
@@ -4430,17 +4485,34 @@
     }
 
 
-    function confirmDelete(rowIndex) {
-      if (confirm("Delete this transaction?")) {
-        logStatus("Deleting...", 40);
-        document.getElementById('loadingOverlay').classList.add('active');
-
-
-        google.script.run.withSuccessHandler(function(response) {
-          document.getElementById('loadingOverlay').classList.remove('active');
-          if (response && response.status === "Success") handleDataResponse(response);
-        }).deleteExpenseRow(rowIndex);
+    async function confirmDelete(rowIndex) {
+      if (rowIndex < 0) {
+        showToast('⏳ 呢筆新紀錄仲同步緊，請等 1 秒再刪除', 'warn');
+        return;
       }
+      const item = (allData || []).find(d => d.rowIndex === rowIndex);
+      const summaryLine = item
+        ? `${item.dateStr} · ${item.currency || 'HKD'} ${item.origAmount}${item.note ? ' · ' + item.note : (item.category ? ' · ' + item.category : '')}`
+        : '';
+      const confirmed = await showIosConfirm({
+        title: '確定刪除呢筆紀錄？',
+        message: (summaryLine ? summaryLine + '\n' : '') + '刪除後無法復原。',
+        cancelText: '取消',
+        confirmText: '刪除',
+        destructive: true
+      });
+      if (!confirmed) return;
+
+      // ⚡ 樂觀即時從畫面移除，並同步遞減後方紀錄嘅 rowIndex，確保連續刪除/修改時行號完全對齊！
+      allData = allData.filter(d => d.rowIndex !== rowIndex);
+      allData.forEach(d => {
+        if (d.rowIndex > rowIndex) d.rowIndex -= 1;
+      });
+      saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+      updateDashboard();
+
+      // 排隊送去背景刪除 Google Sheet 行
+      enqueueBgSync({ type: 'deleteTx', payload: rowIndex });
     }
 
 
