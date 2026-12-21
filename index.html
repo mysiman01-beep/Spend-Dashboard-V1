@@ -1116,11 +1116,124 @@
       .tx-type-btn { background: #0f172a; border-color: #334155; color: #94a3b8; }
       .day-cell { background: rgba(15, 23, 42, 0.55); color: #e2e8f0; }
     }
+
+    /* 🍎 原生 iOS 風格確認彈窗 (UIAlertController) */
+    #iosConfirmBackdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10050;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    #iosConfirmBackdrop.show {
+      display: flex;
+      animation: iosBackdropIn 0.16s ease-out;
+    }
+    @keyframes iosBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes iosAlertPop {
+      from { opacity: 0; transform: scale(1.08); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .ios-alert-dialog {
+      width: 278px;
+      max-width: 86vw;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.24);
+      overflow: hidden;
+      text-align: center;
+      animation: iosAlertPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ios-alert-body {
+      padding: 20px 18px 16px;
+    }
+    .ios-alert-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 6px;
+      letter-spacing: -0.2px;
+      line-height: 1.3;
+    }
+    .ios-alert-msg {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--text-muted);
+      margin: 0;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+    .ios-alert-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 0.5px solid rgba(148, 163, 184, 0.45);
+    }
+    .ios-alert-btn {
+      padding: 13px 8px;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.12s;
+    }
+    .ios-alert-btn + .ios-alert-btn {
+      border-left: 0.5px solid rgba(148, 163, 184, 0.45);
+    }
+    .ios-alert-btn.cancel {
+      font-weight: 500;
+      color: #007aff;
+    }
+    .ios-alert-btn.confirm {
+      font-weight: 700;
+      color: #007aff;
+    }
+    .ios-alert-btn.confirm.destructive {
+      color: #ff3b30;
+    }
+    .ios-alert-btn:active {
+      background: rgba(15, 23, 42, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      .ios-alert-dialog {
+        background: rgba(30, 41, 59, 0.92);
+        border: 0.5px solid rgba(148, 163, 184, 0.22);
+      }
+      .ios-alert-actions { border-top-color: rgba(148, 163, 184, 0.24); }
+      .ios-alert-btn + .ios-alert-btn { border-left-color: rgba(148, 163, 184, 0.24); }
+      .ios-alert-btn.cancel { color: #0a84ff; }
+      .ios-alert-btn.confirm { color: #0a84ff; }
+      .ios-alert-btn.confirm.destructive { color: #ff453a; }
+      .ios-alert-btn:active { background: rgba(255, 255, 255, 0.08); }
+    }
   </style>
 </head>
 <body>
   <div id="bgOverlay"></div>
 
+  <!-- 🍎 原生 iOS 風格確認彈窗 -->
+  <div id="iosConfirmBackdrop" role="dialog" aria-modal="true" aria-labelledby="iosConfirmTitle">
+    <div class="ios-alert-dialog">
+      <div class="ios-alert-body">
+        <div class="ios-alert-title" id="iosConfirmTitle">確定要執行？</div>
+        <div class="ios-alert-msg" id="iosConfirmMsg"></div>
+      </div>
+      <div class="ios-alert-actions">
+        <button type="button" class="ios-alert-btn cancel" id="iosConfirmCancel">取消</button>
+        <button type="button" class="ios-alert-btn confirm destructive" id="iosConfirmOk">確定</button>
+      </div>
+    </div>
+  </div>
 
   <div class="container">
     
@@ -2128,7 +2241,54 @@
       enqueueBgSync({ type: 'approve', payload: txData });
     }
 
-    function dismissPendingItem(pendingId) {
+    function showIosConfirm(opts) {
+      return new Promise(resolve => {
+        const backdrop = document.getElementById('iosConfirmBackdrop');
+        const titleEl = document.getElementById('iosConfirmTitle');
+        const msgEl = document.getElementById('iosConfirmMsg');
+        const cancelBtn = document.getElementById('iosConfirmCancel');
+        const okBtn = document.getElementById('iosConfirmOk');
+        if (!backdrop || !cancelBtn || !okBtn) {
+          resolve(window.confirm((opts && opts.title ? opts.title + '\n' : '') + (opts && opts.message || '')));
+          return;
+        }
+        titleEl.textContent = (opts && opts.title) || '確定要執行？';
+        msgEl.textContent = (opts && opts.message) || '';
+        msgEl.style.display = msgEl.textContent ? '' : 'none';
+        cancelBtn.textContent = (opts && opts.cancelText) || '取消';
+        okBtn.textContent = (opts && opts.confirmText) || '確定';
+        okBtn.classList.toggle('destructive', opts && opts.destructive !== false);
+
+        const cleanup = (result) => {
+          backdrop.classList.remove('show');
+          cancelBtn.onclick = null;
+          okBtn.onclick = null;
+          backdrop.onclick = null;
+          resolve(result);
+        };
+        cancelBtn.onclick = () => cleanup(false);
+        okBtn.onclick = () => cleanup(true);
+        backdrop.onclick = (e) => {
+          if (e.target === backdrop) cleanup(false);
+        };
+        backdrop.classList.add('show');
+      });
+    }
+
+    async function dismissPendingItem(pendingId) {
+      const target = (pendingList || []).find(p => p.pendingId === pendingId);
+      const summaryLine = target
+        ? `${target.currency || 'HKD'} ${target.amount || 0}${target.note ? ' · ' + target.note : (target.payment ? ' · ' + target.payment : '')}`
+        : '';
+      const confirmed = await showIosConfirm({
+        title: '確定忽略呢筆記錄？',
+        message: (summaryLine ? summaryLine + '\n' : '') + '忽略後會從待處理清單移除，唔會寫入帳單。',
+        cancelText: '取消',
+        confirmText: '忽略',
+        destructive: true
+      });
+      if (!confirmed) return;
+
       // ⚡ 樂觀即時從畫面移除（唔鎖畫面，可即刻繼續處理下一張單）
       pendingList = pendingList.filter(p => p.pendingId !== pendingId);
       saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
@@ -3389,15 +3549,11 @@
       document.addEventListener('touchend', function() {
         if (!pulling) return;
         pulling = false;
+        ptr.classList.remove('visible');
         if (ready) {
-          ptr.innerText = '🔄 正在同步最新資料…';
           loadData(function() {
-            ptr.classList.remove('visible');
             showToast('✅ 資料已更新', 'success');
           });
-          setTimeout(() => ptr.classList.remove('visible'), 2500);
-        } else {
-          ptr.classList.remove('visible');
         }
         ready = false;
       }, { passive: true });
