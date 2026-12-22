@@ -2111,19 +2111,11 @@
     }
 
     /* ==========================================
-       ✨ iOS 原生絲滑分頁切換過渡 (GPU 60fps 零卡頓)
+       ✨ iOS 原生絲滑分頁切換過渡（純透明度交叉淡入，唔破壞毛玻璃、唔左右亂彈）
        ========================================== */
-    @keyframes iosTabEnterRight {
-      0% { opacity: 0; transform: translate3d(16px, 0, 0) scale(0.992); }
-      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-    }
-    @keyframes iosTabEnterLeft {
-      0% { opacity: 0; transform: translate3d(-16px, 0, 0) scale(0.992); }
-      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-    }
-    @keyframes iosTabEnterFade {
-      0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.994); }
-      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    @keyframes iosTabFadeIn {
+      0% { opacity: 0.42; }
+      100% { opacity: 1; }
     }
     @keyframes iosTabIconSpring {
       0% { transform: scale(1); }
@@ -2131,23 +2123,14 @@
       72% { transform: scale(1.10); }
       100% { transform: scale(1); }
     }
-    .ios-tab-enter-right {
-      animation: iosTabEnterRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-      will-change: transform, opacity;
-    }
-    .ios-tab-enter-left {
-      animation: iosTabEnterLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-      will-change: transform, opacity;
-    }
     .ios-tab-enter-fade {
-      animation: iosTabEnterFade 0.20s cubic-bezier(0.22, 1, 0.36, 1) both;
-      will-change: transform, opacity;
+      animation: iosTabFadeIn 0.14s cubic-bezier(0.25, 0.1, 0.25, 1) both;
     }
     .tab-icon-spring {
       animation: iosTabIconSpring 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
     @media (prefers-reduced-motion: reduce) {
-      .ios-tab-enter-right, .ios-tab-enter-left, .ios-tab-enter-fade, .tab-icon-spring {
+      .ios-tab-enter-fade, .tab-icon-spring {
         animation: none !important;
       }
     }
@@ -2483,6 +2466,337 @@
       .tx-btn-del { background: rgba(248, 113, 113, 0.18); color: #fca5a5; }
       .tx-refund-pill { background: rgba(16, 185, 129, 0.20); color: #34d399; }
     }
+
+    /* ==========================================
+       🍎 全站統一 iOS 極簡設計系統（Nav / KPI / Form / Export / Settings）
+       ========================================== */
+    /* 1. 手機版頂部移除與底部重複嘅 新增 / 設定 掣，保留清爽年月 + 區間 + 同步 */
+    @media (max-width: 1023px) {
+      #navBar #addTxBtn,
+      #navBar #settingBtn {
+        display: none !important;
+      }
+      #navBar .nav-top {
+        gap: 8px;
+      }
+    }
+
+    /* 2. KPI 摘要卡主次層級強化 */
+    .summary-card {
+      transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .summary-card .title {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      opacity: 0.86;
+    }
+    .summary-card .amount {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .summary-card.active-stat {
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.11), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+    }
+
+    /* 3. 日曆卡片極簡頂部標頭 */
+    .cal-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+    .cal-card-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 750;
+      color: var(--text);
+    }
+    .cal-trend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 99px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+    .cal-trend-pill:active { transform: scale(0.96); }
+    .cal-trend-pill svg { width: 13px; height: 13px; stroke: var(--primary); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* 4. ➕ 新增 / 編輯交易表單：Apple Hero Amount + Inset Grouped */
+    .ios-hero-amount-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 14px;
+      margin-bottom: 12px;
+      border-radius: 16px;
+      background: rgba(148, 163, 184, 0.11);
+      border: 1px solid rgba(148, 163, 184, 0.20);
+    }
+    .ios-hero-curr {
+      width: 92px !important;
+      flex: none !important;
+      height: 40px;
+      border-radius: 11px !important;
+      font-weight: 750 !important;
+      font-size: 14px !important;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.90) !important;
+      border: 1px solid rgba(148, 163, 184, 0.24) !important;
+    }
+    .ios-hero-input {
+      flex: 1;
+      min-width: 0;
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      font-size: 30px !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.02em;
+      text-align: right;
+      padding: 2px 4px !important;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+    .ios-fx-tray {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(79, 70, 229, 0.07);
+      border: 1px solid rgba(79, 70, 229, 0.18);
+    }
+    .ios-fx-tray.show { display: block; animation: iosDrawerIn 0.18s ease; }
+    .ios-fx-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .ios-fx-row input {
+      width: 92px !important;
+      flex: none !important;
+      padding: 6px 8px !important;
+      font-size: 13px !important;
+      font-weight: 700;
+      text-align: center;
+      border-radius: 9px !important;
+    }
+    .ios-fx-hkd-preview {
+      margin-left: auto;
+      font-size: 13px;
+      font-weight: 750;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .ios-inset-card {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.20);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .ios-inset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      position: relative;
+    }
+    .ios-inset-row + .ios-inset-row::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 14px;
+      right: 14px;
+      height: 1px;
+      background: rgba(148, 163, 184, 0.18);
+    }
+    .ios-inset-label {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ios-inset-control {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .ios-inset-control select,
+    .ios-inset-control input {
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 4px 2px !important;
+      font-size: 14px !important;
+      font-weight: 600;
+      text-align: right;
+      color: var(--text);
+      width: 100%;
+    }
+
+    /* 5. 📤 Export Studio：3 格視覺主題卡 + iOS Toggle Switch 清單 */
+    .ios-theme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .ios-theme-card {
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.72);
+      transition: all 0.15s ease;
+    }
+    .ios-theme-card.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.16);
+    }
+    .ios-theme-swatch {
+      width: 100%;
+      height: 26px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+    .ios-theme-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .ios-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      position: relative;
+    }
+    .ios-toggle-row + .ios-toggle-row::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 14px;
+      right: 14px;
+      height: 1px;
+      background: rgba(148, 163, 184, 0.18);
+    }
+    .ios-switch {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 44px !important;
+      height: 26px !important;
+      flex: none !important;
+      border-radius: 99px !important;
+      background: rgba(148, 163, 184, 0.35) !important;
+      border: none !important;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.18s ease;
+      padding: 0 !important;
+    }
+    .ios-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ios-switch:checked {
+      background: #34c759 !important;
+    }
+    .ios-switch:checked::after {
+      transform: translateX(18px);
+    }
+
+    /* 6. ⚙️ 設定頁：原生 iOS 彩色圓角圖示徽章 */
+    .ios-set-sum {
+      display: flex !important;
+      align-items: center;
+      gap: 10px;
+      list-style: none;
+    }
+    .ios-set-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #ffffff;
+    }
+    .ios-set-ico svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .ios-set-ico.blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .ios-set-ico.purple { background: linear-gradient(135deg, #a855f7, #7c3aed); }
+    .ios-set-ico.orange { background: linear-gradient(135deg, #f97316, #ea580c); }
+    .ios-set-ico.green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .ios-set-ico.teal { background: linear-gradient(135deg, #14b8a6, #0d9488); }
+
+    @media (prefers-color-scheme: dark) {
+      .ios-hero-amount-box {
+        background: rgba(15, 23, 42, 0.55);
+        border-color: rgba(148, 163, 184, 0.22);
+      }
+      .ios-hero-curr {
+        background: rgba(30, 41, 59, 0.92) !important;
+        color: #f8fafc !important;
+        border-color: rgba(148, 163, 184, 0.24) !important;
+      }
+      .ios-hero-input, .ios-inset-control select, .ios-inset-control input, .cal-card-title, .ios-theme-name, .ios-toggle-row {
+        color: #f8fafc;
+      }
+      .ios-inset-card, .ios-theme-card {
+        background: rgba(30, 41, 59, 0.72);
+        border-color: rgba(148, 163, 184, 0.18);
+      }
+      .ios-fx-tray {
+        background: rgba(129, 140, 248, 0.14);
+        border-color: rgba(129, 140, 248, 0.28);
+      }
+      .ios-fx-hkd-preview { color: #a5b4fc; }
+      .cal-trend-pill {
+        background: rgba(30, 41, 59, 0.75);
+        border-color: rgba(148, 163, 184, 0.24);
+        color: #e2e8f0;
+      }
+    }
   </style>
 </head>
 <body data-tab="overview">
@@ -2662,84 +2976,89 @@
 
     <!-- ⚙️ 進階設定面板 -->
     <div class="form-section" id="settingSection">
-      <div class="panel-title">⚙️ App Appearance & Style Settings</div>
+      <div class="panel-title">
+        <span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="currentColor" stroke="none"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2" fill="currentColor" stroke="none"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="11" cy="17" r="2.2" fill="currentColor" stroke="none"/></svg><span>外觀與系統設定</span></span>
+      </div>
 
       <details class="setting-accordion" open>
-        <summary>🎨 外觀與背景（標題、字體、背景相、透明度）</summary>
+        <summary class="ios-set-sum">
+          <span class="ios-set-ico blue"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
+          <span>外觀與背景（標題、字體、背景相、透明度）</span>
+        </summary>
         <div class="setting-accordion-body">
           <div class="form-group">
-            <label>Dashboard Title (App 名稱)</label>
-            <input type="text" id="cfgTitle" placeholder="App Title">
+            <label>App 顯示名稱</label>
+            <input type="text" id="cfgTitle" placeholder="輸入 App 標題">
           </div>
 
           <div class="form-group">
-            <label>📱 主畫面 App Icon（自訂桌面圖示）</label>
+            <label>主畫面 App 圖示（自訂桌面 Icon）</label>
             <div class="icon-uploader-box">
               <img id="cfgAppIconPreview" class="icon-squircle-preview" src="./icon.png" alt="App Icon">
               <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:6px;">
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                   <input type="file" id="appIconFilePicker" accept="image/*" style="display:none;" onchange="handleAppIconUpload(this)">
-                  <button type="button" class="btn-action primary" style="padding:7px 11px; font-size:12px;" onclick="document.getElementById('appIconFilePicker').click()">📁 上傳 Icon</button>
-                  <button type="button" class="btn-action" style="padding:7px 10px; font-size:12px;" onclick="resetAppIcon()">↺ 還原預設</button>
+                  <button type="button" class="btn-action primary" style="padding:7px 11px; font-size:12px;" onclick="document.getElementById('appIconFilePicker').click()">上傳圖示</button>
+                  <button type="button" class="btn-action" style="padding:7px 10px; font-size:12px;" onclick="resetAppIcon()">還原預設</button>
                 </div>
                 <input type="text" id="cfgAppIcon" placeholder="或貼上圖片直鏈（自動轉 180×180）" style="padding:6px 10px; font-size:12px;" oninput="previewAppIconUrl(this.value)">
               </div>
             </div>
             <div style="font-size:11px; color:var(--text-muted); line-height:1.45;">
-              💡 儲存後，喺 iPhone Safari 打開網頁再按「分享 → 加入主畫面」就會顯示你嘅自訂圖示！
+              儲存後，喺 iPhone Safari 打開網頁再按「分享 → 加入主畫面」就會顯示你嘅自訂圖示。
             </div>
           </div>
 
           <div class="form-group">
-            <label>Title Font Size (px)</label>
+            <label>標題字體大小</label>
             <div class="slider-container">
               <input type="range" id="cfgTitleFontSize" min="14" max="32" value="20" oninput="document.getElementById('fontSizeVal').innerText = this.value + 'px'">
               <span class="slider-value" id="fontSizeVal">20px</span>
             </div>
           </div>
           <div class="form-group">
-            <label>Widget Font Size Scale (Ratio)</label>
+            <label>介面字體縮放比例</label>
             <div class="slider-container">
               <input type="range" id="cfgWidgetFontScale" min="0.8" max="1.3" step="0.05" value="1.0" oninput="document.getElementById('fontScaleVal').innerText = this.value + 'x'">
               <span class="slider-value" id="fontScaleVal">1.0x</span>
             </div>
           </div>
           <div class="form-group">
-            <label>📱 手機版背景相（直度 9:18）</label>
+            <label>手機版背景相（直度 9:18）</label>
             <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
               <input type="text" id="cfgBgPhoto" placeholder="貼上圖片連結或上傳相片" style="flex:1; min-width:150px;" oninput="updateBgLivePreview()">
               <input type="file" id="bgImageFilePicker" accept="image/*" style="display:none;" onchange="handleBgImageUpload(this, 'mobile')">
-              <button type="button" class="btn-action primary" onclick="document.getElementById('bgImageFilePicker').click()">📁 上傳</button>
-              <button type="button" class="btn-action" onclick="cropCurrentInputBg('mobile')" title="裁剪手機直度範圍">✂️ 裁剪</button>
-              <button type="button" class="btn-action danger" onclick="clearBgPhoto('mobile')" title="清除手機背景">🗑️</button>
+              <button type="button" class="btn-action primary" onclick="document.getElementById('bgImageFilePicker').click()">上傳</button>
+              <button type="button" class="btn-action" onclick="cropCurrentInputBg('mobile')" title="裁剪手機直度範圍">裁剪</button>
+              <button type="button" class="btn-action danger" onclick="clearBgPhoto('mobile')" title="清除手機背景">清除</button>
             </div>
 
-            <label style="margin-top:6px;">💻 電腦版專屬背景相（橫度 16:9，留空則沿用手機版）</label>
+            <label style="margin-top:6px;">電腦版專屬背景相（橫度 16:9，留空則沿用手機版）</label>
             <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
-              <input type="text" id="cfgBgPhotoDesktop" placeholder="留空沿用手機版，或按「✂️ 裁剪」直接裁成 16:9" style="flex:1; min-width:150px;" oninput="updateBgLivePreview()">
+              <input type="text" id="cfgBgPhotoDesktop" placeholder="留空沿用手機版，或按「裁剪」裁成 16:9" style="flex:1; min-width:150px;" oninput="updateBgLivePreview()">
               <input type="file" id="bgDesktopImageFilePicker" accept="image/*" style="display:none;" onchange="handleBgImageUpload(this, 'desktop')">
-              <button type="button" class="btn-action primary" onclick="document.getElementById('bgDesktopImageFilePicker').click()">📁 上傳</button>
-              <button type="button" class="btn-action" onclick="cropCurrentInputBg('desktop')" title="裁剪電腦 16:9 範圍（若空白會自動載入手機背景原圖）">✂️ 裁剪</button>
-              <button type="button" class="btn-action danger" onclick="clearBgPhoto('desktop')" title="清除電腦專屬背景">🗑️</button>
+              <button type="button" class="btn-action primary" onclick="document.getElementById('bgDesktopImageFilePicker').click()">上傳</button>
+              <button type="button" class="btn-action" onclick="cropCurrentInputBg('desktop')" title="裁剪電腦 16:9 範圍">裁剪</button>
+              <button type="button" class="btn-action danger" onclick="clearBgPhoto('desktop')" title="清除電腦專屬背景">清除</button>
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
               <div>
                 <label style="font-size:11px; color:var(--text-muted); margin-bottom:3px; display:block;">顯示模式</label>
                 <select id="cfgBgSizeMode" style="padding:7px 8px; font-size:12px;" onchange="onBgSizeModeChange()">
-                  <option value="cover">🖼️ 全屏鋪滿（推薦）</option>
-                  <option value="custom">🔍 自訂縮放大小</option>
-                  <option value="contain">📐 完整顯示（不裁切）</option>
+                  <option value="cover">全屏鋪滿（推薦）</option>
+                  <option value="custom">自訂縮放大小</option>
+                  <option value="contain">完整顯示（不裁切）</option>
                 </select>
               </div>
               <div>
                 <label style="font-size:11px; color:var(--text-muted); margin-bottom:3px; display:block;">對齊位置</label>
                 <select id="cfgBgPosition" style="padding:7px 8px; font-size:12px;" onchange="updateBgLivePreview()">
-                  <option value="center">🎯 置中 (Center)</option>
-                  <option value="top">⬆️ 靠頂 (Top)</option>
-                  <option value="bottom">⬇️ 靠底 (Bottom)</option>
-                  <option value="left">⬅️ 靠左 (Left)</option>
-                  <option value="right">➡️ 靠右 (Right)</option>
+                  <option value="center">置中 (Center)</option>
+                  <option value="top">靠頂 (Top)</option>
+                  <option value="bottom">靠底 (Bottom)</option>
+                  <option value="left">靠左 (Left)</option>
+                  <option value="right">靠右 (Right)</option>
                 </select>
               </div>
             </div>
@@ -2748,8 +3067,8 @@
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                 <label style="font-size:11px; color:var(--text-muted); margin:0;">背景縮放大小（Zoom %）</label>
                 <select id="cfgBgRepeat" style="width:auto; flex:none; padding:4px 8px; font-size:11px;" onchange="updateBgLivePreview()">
-                  <option value="repeat">🔄 平鋪重複</option>
-                  <option value="no-repeat">1️⃣ 單張不重複</option>
+                  <option value="repeat">平鋪重複</option>
+                  <option value="no-repeat">單張不重複</option>
                 </select>
               </div>
               <div class="slider-container">
@@ -2758,19 +3077,19 @@
               </div>
             </div>
 
-            <!-- 👁️ 即時雙裝置背景預覽 -->
+            <!-- 即時雙裝置背景預覽 -->
             <div class="bg-preview-card">
               <div class="bg-preview-bar">
-                <span style="font-size:12px; font-weight:700; color:var(--text);">👁️ 背景即時預覽</span>
+                <span style="font-size:12px; font-weight:700; color:var(--text);">背景即時預覽</span>
                 <div class="bg-preview-toggle">
-                  <button type="button" id="bgPrevBtnMobile" class="active" onclick="setBgPreviewDevice('mobile')">📱 手機</button>
-                  <button type="button" id="bgPrevBtnDesktop" onclick="setBgPreviewDevice('desktop')">💻 電腦</button>
+                  <button type="button" id="bgPrevBtnMobile" class="active" onclick="setBgPreviewDevice('mobile')">手機</button>
+                  <button type="button" id="bgPrevBtnDesktop" onclick="setBgPreviewDevice('desktop')">電腦</button>
                 </div>
               </div>
               <div id="bgPreviewStage" class="bg-preview-stage mobile">
                 <div id="bgPreviewMask" class="bg-preview-mask"></div>
                 <div class="bg-preview-mock">
-                  <div class="bg-preview-mock-pill">💸知止 · 2026年 12月</div>
+                  <div class="bg-preview-mock-pill">知止 · 2026年 12月</div>
                   <div class="bg-preview-mock-card" id="bgPreviewMockCard">
                     本月支出
                     <strong>$12,480</strong>
@@ -2780,14 +3099,14 @@
             </div>
           </div>
           <div class="form-group">
-            <label>BG Photo Opacity / Mask Transparency (%)</label>
+            <label>背景遮罩濃度（%）</label>
             <div class="slider-container">
               <input type="range" id="cfgBgTransparency" min="0" max="100" value="85" oninput="previewBgTransparency(this.value); updateBgLivePreview();">
               <span class="slider-value" id="bgTransVal">85%</span>
             </div>
           </div>
           <div class="form-group">
-            <label>Widget Card Opacity (%)</label>
+            <label>卡片不透明度（%）</label>
             <div class="slider-container">
               <input type="range" id="cfgWidgetTransparency" min="20" max="100" value="92" oninput="previewWidgetTransparency(this.value); updateBgLivePreview();">
               <span class="slider-value" id="widgetTransVal">92%</span>
@@ -2797,30 +3116,33 @@
       </details>
 
       <details class="setting-accordion">
-        <summary>🌈 卡片與日曆顏色</summary>
+        <summary class="ios-set-sum">
+          <span class="ios-set-ico purple"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 1 0 0 20 1.5 1.5 0 0 0 1.5-1.5c0-.4-.15-.77-.4-1.05a1.5 1.5 0 0 1 1.1-2.45h1.8A6 6 0 0 0 22 11c0-5-4.48-9-10-9z"/></svg></span>
+          <span>卡片與日曆主題色</span>
+        </summary>
         <div class="setting-accordion-body">
           <div class="setting-section-box" style="margin-top:6px;">
-            <h4>🎨 Summary Total Cards Color</h4>
+            <h4>摘要總額卡片配色</h4>
             <div class="custom-row">
-              <label>Monthly Total Card</label>
+              <label>主卡（本月 / 區間總額）</label>
               <input type="color" id="cfgMonthlyColor" value="#4f46e5" onchange="document.getElementById('monthlyColorText').value=this.value">
               <input type="text" id="monthlyColorText" class="hidden-color-val" value="#4f46e5">
             </div>
             <div class="custom-row">
-              <label>Yearly Total Card</label>
+              <label>副卡（全年累計）</label>
               <input type="color" id="cfgYearlyColor" value="#0ea5e9" onchange="document.getElementById('yearlyColorText').value=this.value">
               <input type="text" id="yearlyColorText" class="hidden-color-val" value="#0ea5e9">
             </div>
           </div>
           <div class="setting-section-box">
-            <h4>📅 Calendar & Water Fill Colors</h4>
+            <h4>日曆金額與水位配色</h4>
             <div class="custom-row">
-              <label>Calendar Amount Text Color</label>
+              <label>日曆金額文字顏色</label>
               <input type="color" id="cfgCalendarAmountColor" value="#4f46e5" onchange="document.getElementById('calendarAmountColorText').value=this.value">
               <input type="text" id="calendarAmountColorText" class="hidden-color-val" value="#4f46e5">
             </div>
             <div class="custom-row">
-              <label>Water Fill Base Color</label>
+              <label>水位填滿主題色</label>
               <input type="color" id="cfgWaterFillColor" value="#4f46e5" onchange="document.getElementById('waterFillColorText').value=this.value">
               <input type="text" id="waterFillColorText" class="hidden-color-val" value="#4f46e5">
             </div>
@@ -2829,39 +3151,48 @@
       </details>
 
       <details class="setting-accordion">
-        <summary>🏷️ 分類管理（新增 / 刪除 / 顏色 / 圖示）</summary>
+        <summary class="ios-set-sum">
+          <span class="ios-set-ico orange"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
+          <span>分類管理（新增 / 刪除 / 顏色 / 圖示）</span>
+        </summary>
         <div class="setting-accordion-body">
           <div id="categoryCustomList" style="margin-top:6px;"></div>
           <div class="add-payment-bar">
             <input type="text" id="newCatName" placeholder="分類名稱（如 旅行）" style="flex:1.5; min-width:110px;">
             <input type="text" id="newCatIcon" placeholder="圖示（如 ✈️）" style="width:86px;">
             <input type="color" id="newCatColor" value="#0ea5e9" style="width:36px; height:34px; border:none; background:none; cursor:pointer;">
-            <button type="button" class="btn-action primary" style="padding:7px 12px;" onclick="addCustomCategoryRow()">➕ 新增</button>
+            <button type="button" class="btn-action primary" style="padding:7px 12px;" onclick="addCustomCategoryRow()">新增</button>
           </div>
           <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">
-            💡 新增或刪除後記得按下方「Save Settings」，快速記帳頁亦會自動同步（刪除唔會影響舊帳單紀錄）。
+            新增或刪除後記得按下方「儲存設定」，快速記帳頁亦會自動同步（刪除唔會影響舊帳單紀錄）。
           </div>
         </div>
       </details>
 
       <details class="setting-accordion">
-        <summary>💳 支付方式管理（新增 / 刪除 / 顏色 / 圖示）</summary>
+        <summary class="ios-set-sum">
+          <span class="ios-set-ico green"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
+          <span>支付方式管理（新增 / 刪除 / 顏色 / 圖示）</span>
+        </summary>
         <div class="setting-accordion-body">
           <div id="paymentCustomList" style="margin-top:6px;"></div>
           <div class="add-payment-bar">
             <input type="text" id="newPayName" placeholder="名稱（如 Suica）" style="flex:1.5; min-width:110px;">
             <input type="text" id="newPayIcon" placeholder="圖示（如 🐧）" style="width:86px;">
             <input type="color" id="newPayColor" value="#22c55e" style="width:36px; height:34px; border:none; background:none; cursor:pointer;">
-            <button type="button" class="btn-action primary" style="padding:7px 12px;" onclick="addCustomPaymentRow()">➕ 新增</button>
+            <button type="button" class="btn-action primary" style="padding:7px 12px;" onclick="addCustomPaymentRow()">新增</button>
           </div>
           <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">
-            💡 新增或刪除後記得按下方「Save Settings」，快速記帳頁亦會自動同步（刪除唔會影響舊帳單紀錄）。
+            新增或刪除後記得按下方「儲存設定」，快速記帳頁亦會自動同步（刪除唔會影響舊帳單紀錄）。
           </div>
         </div>
       </details>
 
       <details class="setting-accordion">
-        <summary>💱 外幣匯率調整（信用卡外幣手續費 %）</summary>
+        <summary class="ios-set-sum">
+          <span class="ios-set-ico teal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.8 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5"/><line x1="12" y1="6" x2="12" y2="18"/></svg></span>
+          <span>外幣匯率調整（信用卡外幣手續費 %）</span>
+        </summary>
         <div class="setting-accordion-body">
           <div class="form-group" style="margin-top:6px;">
             <label>非港幣自動上調百分比（預設 +2%）</label>
@@ -2875,18 +3206,18 @@
               </div>
             </div>
             <div style="font-size:11px; color:var(--text-muted); margin-top:8px; line-height:1.45;">
-              💡 所有非港幣交易（手動記帳、截圖記帳、Apple Pay／通知自動記帳）都會自動以 <strong>即時匯率 × (1 + %)</strong> 計算，更貼近信用卡實收匯率。
+              所有非港幣交易（手動記帳、截圖記帳、Apple Pay／通知自動記帳）都會自動以 <strong>即時匯率 × (1 + %)</strong> 計算，更貼近信用卡實收匯率。
             </div>
           </div>
         </div>
       </details>
 
-            <div style="margin-top:10px;">
-        <button type="button" class="btn-action" style="width:100%; padding:10px; justify-content:center;" onclick="window.WowApiClient && window.WowApiClient.openSetup()">🔗 更改 Google Sheet API 網址 / Token</button>
+      <div style="margin-top:10px;">
+        <button type="button" class="btn-action" style="width:100%; padding:11px; justify-content:center; border-radius:13px;" onclick="window.WowApiClient && window.WowApiClient.openSetup()">更改 Google Sheet API 網址 / Token</button>
       </div>
-      <div style="display:flex; gap:8px; margin-top:14px;">
-        <button class="btn-action primary" style="flex:1; padding:10px; justify-content:center;" onclick="saveSettings()">💾 Save Settings</button>
-        <button class="btn-action" style="flex:1; padding:10px; justify-content:center;" onclick="toggleSettingView()">Cancel</button>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn-action primary" style="flex:1.4; padding:12px; justify-content:center; border-radius:13px; font-size:14.5px;" onclick="saveSettings()">儲存設定</button>
+        <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
     </div>
 
@@ -2894,53 +3225,61 @@
     <!-- ➕ 新增/編輯交易面板 -->
     <div class="form-section" id="formSection">
       <div class="sheet-handle"></div>
-      <div class="panel-title" id="formTitle">➕ New Transaction</div>
+      <div class="panel-title">
+        <span class="panel-title-group" id="formTitle"><svg class="sf-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>新增記帳</span></span>
+      </div>
       <input type="hidden" id="editRowIndex" value="">
       <input type="hidden" id="txType" value="expense">
       <div class="tx-type-toggle">
-        <button type="button" id="btnTypeExpense" class="tx-type-btn active-expense" onclick="setTxType('expense')">💸 支出</button>
-        <button type="button" id="btnTypeRefund" class="tx-type-btn" onclick="setTxType('refund')">💰 退款 / 收入</button>
+        <button type="button" id="btnTypeExpense" class="tx-type-btn active-expense" onclick="setTxType('expense')">支出</button>
+        <button type="button" id="btnTypeRefund" class="tx-type-btn" onclick="setTxType('refund')">退款 / 收入</button>
       </div>
-      <div class="form-group">
-        <label>Date & Time</label>
-        <div style="display:flex; gap:6px;">
-          <input type="date" id="txDate" style="flex:2;">
-          <input type="text" id="txTime" style="flex:1;" placeholder="HH:mm">
+
+      <!-- Hero 大字金額輸入 -->
+      <div class="ios-hero-amount-box">
+        <select id="txCurrency" class="ios-hero-curr" onchange="onCurrencyChange()">
+          <option value="HKD">HKD</option><option value="USD">USD</option><option value="JPY">JPY</option>
+          <option value="CNY">CNY</option><option value="EUR">EUR</option><option value="TWD">TWD</option>
+        </select>
+        <input type="number" id="txOrigAmount" class="ios-hero-input" placeholder="0.00" step="any" inputmode="decimal" oninput="calculateHkd()">
+      </div>
+
+      <!-- 智能外幣匯率折算列（港幣自動收合，外幣自動展開） -->
+      <div class="ios-fx-tray" id="txFxTray">
+        <div class="ios-fx-row">
+          <span>匯率 <span id="rateStatus" style="font-size:10px; color:var(--primary);"></span></span>
+          <input type="number" id="txRate" value="1" step="any" oninput="calculateHkd()">
+          <span class="ios-fx-hkd-preview" id="txHkdPreviewText">≈ HK$ 0.0</span>
+        </div>
+        <input type="hidden" id="txHkdAmount" value="">
+      </div>
+
+      <!-- Inset Grouped 欄位卡 -->
+      <div class="ios-inset-card">
+        <div class="ios-inset-row">
+          <span class="ios-inset-label">分類用途</span>
+          <div class="ios-inset-control"><select id="txCategory"></select></div>
+        </div>
+        <div class="ios-inset-row">
+          <span class="ios-inset-label">付款工具</span>
+          <div class="ios-inset-control"><select id="txPayment"></select></div>
+        </div>
+        <div class="ios-inset-row">
+          <span class="ios-inset-label">日期時間</span>
+          <div class="ios-inset-control">
+            <input type="date" id="txDate" style="width:auto; max-width:138px;">
+            <input type="text" id="txTime" style="width:58px; flex:none;" placeholder="HH:mm">
+          </div>
+        </div>
+        <div class="ios-inset-row">
+          <span class="ios-inset-label">商戶備注</span>
+          <div class="ios-inset-control"><input type="text" id="txNote" placeholder="選填商戶或備注..."></div>
         </div>
       </div>
-      <div class="form-group">
-        <label>Currency & Original Amount <span id="rateStatus" style="font-size:10px; color:var(--primary); font-weight:normal;"></span></label>
-        <div style="display:flex; gap:6px;">
-          <select id="txCurrency" style="flex:1;" onchange="onCurrencyChange()">
-            <option value="HKD">HKD</option><option value="USD">USD</option><option value="JPY">JPY</option>
-            <option value="CNY">CNY</option><option value="EUR">EUR</option><option value="TWD">TWD</option>
-          </select>
-          <input type="number" id="txOrigAmount" style="flex:2;" placeholder="0.00" step="any" oninput="calculateHkd()">
-        </div>
-      </div>
-      <div class="form-group">
-        <label>Exchange Rate (to HKD)</label>
-        <input type="number" id="txRate" value="1" step="any" oninput="calculateHkd()">
-      </div>
-      <div class="form-group">
-        <label>HKD Amount (Calculated)</label>
-        <input type="number" id="txHkdAmount" readonly style="background:#f1f5f9; font-weight:700;">
-      </div>
-      <div class="form-group">
-        <label>Category (用途)</label>
-        <select id="txCategory"></select>
-      </div>
-      <div class="form-group">
-        <label>Payment Method (付款工具)</label>
-        <select id="txPayment"></select>
-      </div>
-      <div class="form-group">
-        <label>Note (備註)</label>
-        <input type="text" id="txNote" placeholder="Optional details...">
-      </div>
-      <div style="display:flex; gap:8px; margin-top:16px;">
-        <button class="btn-action primary" style="flex:1; padding:10px; justify-content:center;" onclick="submitTransaction()" id="submitBtn">🚀 Save Transaction</button>
-        <button class="btn-action" style="flex:1; padding:10px; justify-content:center;" onclick="toggleAddTxView()">Cancel</button>
+
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button class="btn-action primary" style="flex:1.4; padding:12px; justify-content:center; border-radius:13px; font-size:14.5px;" onclick="submitTransaction()" id="submitBtn">儲存記錄</button>
+        <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px; font-size:14px;" onclick="toggleAddTxView()">取消</button>
       </div>
     </div>
 
@@ -2948,77 +3287,98 @@
     <!-- ⏳ 待處理交易審核面板 -->
     <div class="form-section" id="pendingSection">
       <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center;">
-        <span>⏳ 待處理交易（Apple Pay）</span>
-        <button type="button" class="btn-action" style="padding:5px 10px; font-size:12px;" onclick="refreshData()">🔄 重新整理</button>
+        <span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>待處理交易</span></span>
+        <button type="button" class="btn-action" style="padding:6px 11px; font-size:12px; border-radius:99px;" onclick="refreshData()">
+          <svg class="ui-ico" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span>重新整理</span>
+        </button>
       </div>
       <div id="pendingListContainer"></div>
     </div>
 
     <!-- 📤 報表圖片匯出面板 (Export Studio) -->
     <div class="form-section" id="exportSection">
-      <div class="panel-title">📤 匯出精美報表圖片</div>
-
-      <div class="form-group">
-        <label>選擇匯出範圍</label>
-        <select id="exportScopeSelect" onchange="onExportScopeChange()">
-          <option value="current">📅 當前顯示月份 / 年份</option>
-          <option value="custom">🗓️ 自訂日期區間</option>
-        </select>
+      <div class="panel-title">
+        <span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="8 7 12 3 16 7"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg><span>匯出精美報表圖片</span></span>
       </div>
 
-      <div id="exportCustomDates" style="display:none; margin-bottom:10px;">
-        <div style="display:flex; gap:6px; align-items:center;">
-          <input type="date" id="exportStartDate" style="flex:1;">
-          <span style="font-size:12px; color:var(--text-muted);">至</span>
-          <input type="date" id="exportEndDate" style="flex:1;">
+      <div class="ios-inset-card">
+        <div class="ios-inset-row">
+          <span class="ios-inset-label">匯出範圍</span>
+          <div class="ios-inset-control">
+            <select id="exportScopeSelect" onchange="onExportScopeChange()">
+              <option value="current">當前顯示月份 / 年份</option>
+              <option value="custom">自訂日期區間</option>
+            </select>
+          </div>
+        </div>
+        <div id="exportCustomDates" style="display:none; padding: 0 14px 10px;">
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="date" id="exportStartDate" style="flex:1; padding:6px 8px; border-radius:10px; font-size:12.5px;">
+            <span style="font-size:12px; color:var(--text-muted);">至</span>
+            <input type="date" id="exportEndDate" style="flex:1; padding:6px 8px; border-radius:10px; font-size:12.5px;">
+          </div>
+        </div>
+        <div class="ios-inset-row">
+          <span class="ios-inset-label">報表標題</span>
+          <div class="ios-inset-control">
+            <input type="text" id="exportTitleInput" placeholder="例如：日本東京之旅 / 12月結單">
+          </div>
         </div>
       </div>
 
-      <div class="form-group">
-        <label>報表標題（可自訂）</label>
-        <input type="text" id="exportTitleInput" placeholder="例如：🇯🇵 日本東京之旅 / 2026年12月結單">
+      <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin: 2px 4px 6px;">視覺主題</div>
+      <select id="exportThemeSelect" style="display:none;">
+        <option value="brand" selected>brand</option>
+        <option value="dark">dark</option>
+        <option value="clean">clean</option>
+      </select>
+      <div class="ios-theme-grid" id="exportThemeCards">
+        <div class="ios-theme-card active" data-theme="brand" onclick="selectExportTheme('brand', this)">
+          <div class="ios-theme-swatch" style="background:linear-gradient(135deg, #f59e0b, #d97706);"></div>
+          <div class="ios-theme-name">品牌暖金</div>
+        </div>
+        <div class="ios-theme-card" data-theme="dark" onclick="selectExportTheme('dark', this)">
+          <div class="ios-theme-swatch" style="background:linear-gradient(135deg, #1e293b, #0f172a);"></div>
+          <div class="ios-theme-name">極簡深色</div>
+        </div>
+        <div class="ios-theme-card" data-theme="clean" onclick="selectExportTheme('clean', this)">
+          <div class="ios-theme-swatch" style="background:linear-gradient(135deg, #f8fafc, #e2e8f0); border:1px solid rgba(148,163,184,0.3);"></div>
+          <div class="ios-theme-name">清新收據</div>
+        </div>
       </div>
 
-      <div class="form-group">
-        <label>視覺主題</label>
-        <select id="exportThemeSelect">
-          <option value="brand">✨ 跟隨現有主色（暖金 / 卡片色）</option>
-          <option value="dark">🌙 極簡深色質感（Dark Slate）</option>
-          <option value="clean">🤍 清新簡約收據風（Clean Light）</option>
-        </select>
+      <div class="ios-inset-card">
+        <label class="ios-toggle-row"><span>分類佔比排行</span><input type="checkbox" class="ios-switch" id="expIncludeCats" checked></label>
+        <label class="ios-toggle-row"><span>支付方式分佈</span><input type="checkbox" class="ios-switch" id="expIncludePays" checked></label>
+        <label class="ios-toggle-row"><span>消費明細清單</span><input type="checkbox" class="ios-switch" id="expIncludeItems" checked></label>
+        <label class="ios-toggle-row"><span>顯示全部明細</span><input type="checkbox" class="ios-switch" id="expAllItems"></label>
       </div>
 
-      <div class="export-opt-grid">
-        <label class="export-check"><input type="checkbox" id="expIncludeCats" checked> 🏷️ 分類佔比排行</label>
-        <label class="export-check"><input type="checkbox" id="expIncludePays" checked> 💳 支付方式分佈</label>
-        <label class="export-check"><input type="checkbox" id="expIncludeItems" checked> 📋 消費明細清單</label>
-        <label class="export-check"><input type="checkbox" id="expAllItems"> 📑 顯示全部明細</label>
-      </div>
-
-      <button type="button" class="btn-action primary" style="width:100%; padding:12px; justify-content:center; font-size:15px;" onclick="generateExportImage()">🎨 生成高清報表圖片</button>
+      <button type="button" class="btn-action primary" style="width:100%; padding:12px; justify-content:center; font-size:14.5px; border-radius:13px;" onclick="generateExportImage()">生成高清報表圖片</button>
 
       <div class="export-preview-wrap" id="exportPreviewWrap">
-        <div class="export-hint">✅ 已生成高清圖片！可按下方按鈕分享／存相簿，或喺 iPhone 長按圖片直接「儲存到相片」</div>
+        <div class="export-hint">已生成高清圖片！可按下方按鈕分享／存相簿，或喺 iPhone 長按圖片直接「儲存到相片」</div>
         <img id="exportPreviewImg" class="export-preview-img" alt="Export Report Preview">
-        <button type="button" class="btn-action primary" style="width:100%; padding:11px; justify-content:center;" onclick="shareExportImage()">📤 分享 / 存相簿</button>
+        <button type="button" class="btn-action primary" style="width:100%; padding:12px; justify-content:center; border-radius:13px;" onclick="shareExportImage()">分享 / 存相簿</button>
       </div>
     </div>
 
     <!-- 📊 摘要卡片 -->
     <div class="summary-grid" id="summaryGrid">
       <div class="summary-card active-stat" id="cardMonthly" onclick="handleStatClick('monthly')">
-        <div class="title" id="primaryTitle"><span>✨ Selected Total</span></div>
+        <div class="title" id="primaryTitle"><span>本月支出</span></div>
         <div class="amount" id="primaryAmount">$0.0</div>
       </div>
       <div class="summary-card secondary" id="cardYearlyAvg" onclick="handleStatClick('yearlyAvg')">
-        <div class="title" id="secondaryYearTitle"><span>2026 Yearly Total</span></div>
+        <div class="title" id="secondaryYearTitle"><span>全年累計</span></div>
         <div class="amount" id="secondaryYearAmount">$0.0</div>
-        <div class="sub-amount" id="secondaryAvgAmount">$0.0 / mo</div>
+        <div class="sub-amount" id="secondaryAvgAmount">$0.0 / 月</div>
       </div>
       <div class="summary-card" id="cardDesktopInsight">
-        <div class="title"><span>📊 消費筆數與日均</span></div>
+        <div class="title"><span>消費筆數與日均</span></div>
         <div class="amount" id="desktopTxCount">0 筆</div>
-        <div class="sub-amount" id="desktopDailyAvg">$0.0 / 日</div>
+        <div class="sub-amount" id="desktopDailyAvg">$0.0 / 消費日</div>
       </div>
     </div>
 
@@ -3027,6 +3387,13 @@
       <div id="mainView">
         <!-- 📅 日曆卡片區塊 -->
         <div class="calendar-card" id="calendarView">
+          <div class="cal-card-head">
+            <span class="cal-card-title" id="calendarCardTitle"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span>消費日曆</span></span>
+            <button type="button" class="cal-trend-pill" onclick="toggleDailyTrendView()">
+              <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+              <span>每日趨勢</span>
+            </button>
+          </div>
           <div class="calendar-grid">
             <div class="weekday-header" style="color:#ef4444;">SUN</div>
             <div class="weekday-header">MON</div>
@@ -4197,9 +4564,16 @@
       if (exportSec) exportSec.classList.remove('active');
       renderPendingBanner();
 
+      const restoreTopWidget = () => {
+        if (calView) calView.style.display = (activeTopWidgetId === 'calendarView') ? 'block' : 'none';
+        if (dailyCard) dailyCard.style.display = (activeTopWidgetId === 'dailyTrendViewCard') ? 'block' : 'none';
+        if (yearlyCard) yearlyCard.style.display = (activeTopWidgetId === 'yearlyTrendView') ? 'block' : 'none';
+      };
+
       if (currentBottomTab === 'overview') {
         sumGrid.style.display = 'grid';
         mainView.style.display = 'block';
+        restoreTopWidget();
         if (mainChart) mainChart.style.display = 'block';
         if (chartSec && !isPieView) {
           chartSec.style.display = 'none';
@@ -4209,6 +4583,7 @@
       } else if (currentBottomTab === 'charts') {
         sumGrid.style.display = 'grid';
         mainView.style.display = 'block';
+        restoreTopWidget();
         if (mainChart) mainChart.style.display = 'block';
         if (chartSec) {
           chartSec.style.display = 'block';
@@ -4230,32 +4605,36 @@
       }
     }
 
-    const IOS_TAB_ORDER = ['overview', 'charts', 'list', 'pending', 'export', 'settings'];
+    let activeTopWidgetId = 'calendarView';
     let lastVisitedTab = 'overview';
+    let lastFilteredDataForCharts = [];
+    let lastDashboardDataVersion = 0;
+    let lastRenderedAllChartsVersion = -1;
 
-    function triggerIosTabTransition(elements, fromTab, toTab) {
-      const fromIdx = IOS_TAB_ORDER.indexOf(fromTab);
-      const toIdx = IOS_TAB_ORDER.indexOf(toTab);
-      let animClass = 'ios-tab-enter-fade';
-      if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
-        animClass = toIdx > fromIdx ? 'ios-tab-enter-right' : 'ios-tab-enter-left';
-      }
+    function triggerIosTabTransition(elements) {
       elements.forEach(el => {
         if (!el) return;
-        el.classList.remove('ios-tab-enter-right', 'ios-tab-enter-left', 'ios-tab-enter-fade');
+        el.classList.remove('ios-tab-enter-fade');
         void el.offsetWidth;
-        el.classList.add(animClass);
+        el.classList.add('ios-tab-enter-fade');
         const onEnd = () => {
-          el.classList.remove(animClass);
+          el.classList.remove('ios-tab-enter-fade');
           el.removeEventListener('animationend', onEnd);
         };
         el.addEventListener('animationend', onEnd);
       });
     }
 
+    function selectExportTheme(theme, cardEl) {
+      const sel = document.getElementById('exportThemeSelect');
+      if (sel) sel.value = theme;
+      document.querySelectorAll('#exportThemeCards .ios-theme-card').forEach(c => c.classList.remove('active'));
+      if (cardEl) cardEl.classList.add('active');
+    }
+
     function triggerTabIconSpring(tab) {
       const selectors = [
-        `#bottomTabBar .tab-btn[data-tab="${tab}"] .tab-ico`,
+        `#bottomTabBar .tab-item[data-tab="${tab}"] .tab-ico`,
         `#desktopSidebar .ds-nav-item[data-tab="${tab}"] .ds-ico`
       ];
       selectors.forEach(sel => {
@@ -4306,7 +4685,7 @@
         }
         updateBottomTabActive('settings');
         window.scrollTo({ top: 0, behavior: 'instant' });
-        triggerIosTabTransition([settingSec], prevTab, 'settings');
+        triggerIosTabTransition([settingSec]);
         lastVisitedTab = 'settings';
         return;
       }
@@ -4331,18 +4710,38 @@
       applyBottomTabVisibility();
       window.scrollTo({ top: 0, behavior: 'instant' });
 
-      // 針對切入嘅目標容器播放 GPU 絲滑滑入過渡
+      // 只針對新顯示出嚟嘅容器做極輕微交叉淡入，已喺畫面上嘅卡片完全唔閃
       let animTargets = [];
       if (tab === 'pending') animTargets = [pendingSec];
       else if (tab === 'export') animTargets = [exportSec];
-      else animTargets = [document.getElementById('summaryGrid'), document.getElementById('mainView')];
-      triggerIosTabTransition(animTargets, prevTab, tab);
+      else if (tab === 'list') animTargets = [document.getElementById('txListPanel')];
+      else if (tab === 'charts') {
+        animTargets = (prevTab === 'overview')
+          ? [document.getElementById('chartSection')]
+          : [document.getElementById('mainView')];
+      } else {
+        animTargets = (prevTab === 'charts')
+          ? [document.getElementById('txListPanel')]
+          : [document.getElementById('mainView')];
+      }
+      triggerIosTabTransition(animTargets);
       lastVisitedTab = tab;
 
-      // 延遲至下一幀更新圖表，確保切換動畫首幀 60fps 零卡頓
-      if (tab === 'charts' || tab === 'overview') {
+      // 🚀 零重複重載：總覽 ⇄ 圖表 ⇄ 明細 切換時唔會重新 destroy/重建現有圖表
+      if (tab === 'charts') {
+        if (lastRenderedAllChartsVersion !== lastDashboardDataVersion) {
+          requestAnimationFrame(() => {
+            renderCharts(lastFilteredDataForCharts);
+            lastRenderedAllChartsVersion = lastDashboardDataVersion;
+          });
+        } else {
+          requestAnimationFrame(() => {
+            Object.values(charts).forEach(ch => { if (ch && typeof ch.resize === 'function') ch.resize(); });
+          });
+        }
+      } else if (tab === 'overview') {
         requestAnimationFrame(() => {
-          updateDashboard();
+          Object.values(charts).forEach(ch => { if (ch && typeof ch.resize === 'function') ch.resize(); });
         });
       }
     }
@@ -5267,7 +5666,8 @@
       document.getElementById('txRate').value = "1";
       document.getElementById('txHkdAmount').value = "";
       document.getElementById('txNote').value = "";
-      document.getElementById('formTitle').innerText = "➕ New Transaction";
+      document.getElementById('formTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>新增記帳</span>`;
+      updateFxTrayVisibility();
       document.getElementById('submitBtn').innerText = "🚀 Save Transaction";
 
 
@@ -5604,11 +6004,18 @@
     }
 
 
+    function updateFxTrayVisibility() {
+      const curr = document.getElementById('txCurrency') ? document.getElementById('txCurrency').value : 'HKD';
+      const tray = document.getElementById('txFxTray');
+      if (tray) tray.classList.toggle('show', curr !== 'HKD');
+    }
+
     function onCurrencyChange() {
       const curr = document.getElementById('txCurrency').value;
       const rateInput = document.getElementById('txRate');
       const defaultRates = { 'HKD': 1, 'USD': 7.8, 'JPY': 0.052, 'CNY': 1.08, 'EUR': 8.4, 'TWD': 0.24 };
       rateInput.value = exchangeRates[curr] || defaultRates[curr] || 1;
+      updateFxTrayVisibility();
       calculateHkd();
     }
 
@@ -5617,7 +6024,15 @@
       const orig = Math.abs(parseFloat(document.getElementById('txOrigAmount').value) || 0);
       const rate = parseFloat(document.getElementById('txRate').value) || 1;
       const sign = (document.getElementById('txType') && document.getElementById('txType').value === 'refund') ? -1 : 1;
-      document.getElementById('txHkdAmount').value = (sign * orig * rate).toFixed(1);
+      const hkdVal = (sign * orig * rate).toFixed(1);
+      const hkdInput = document.getElementById('txHkdAmount');
+      if (hkdInput) hkdInput.value = hkdVal;
+      const prevEl = document.getElementById('txHkdPreviewText');
+      if (prevEl) {
+        const absFmt = Math.abs(parseFloat(hkdVal) || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        prevEl.innerText = sign < 0 ? `≈ +HK$ ${absFmt}` : `≈ HK$ ${absFmt}`;
+      }
+      updateFxTrayVisibility();
     }
 
 
@@ -5758,7 +6173,8 @@
       calculateHkd();
 
 
-      document.getElementById('formTitle').innerText = `✏️ Edit Transaction (Row ${item.rowIndex})`;
+      document.getElementById('formTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>編輯記錄</span>`;
+      updateFxTrayVisibility();
       document.getElementById('submitBtn').innerText = "💾 Update";
       
       const formSec = document.getElementById('formSection');
@@ -5946,23 +6362,31 @@
       cardYearlyAvg.classList.remove('active-stat');
 
 
-      let primaryTitleText = "Selected Total";
-      if (isRangeMode && activeRange) primaryTitleText = `${activeRange.name} Total`;
-      else if (monthVal === 'ALL') primaryTitleText = `${year} Yearly Total`;
-      else primaryTitleText = `${monthNames[parseInt(monthVal)-1]} Total`;
+      let primaryTitleText = "本月支出";
+      if (isRangeMode && activeRange) primaryTitleText = `${activeRange.name}`;
+      else if (monthVal === 'ALL') primaryTitleText = `${year}年 全年總額`;
+      else primaryTitleText = `${parseInt(monthVal, 10)}月 支出`;
 
       const qmLabel = document.getElementById('quickMonthLabel');
       if (qmLabel) {
-        if (isRangeMode && activeRange) qmLabel.innerText = `🔖 ${activeRange.name}`;
+        if (isRangeMode && activeRange) qmLabel.innerText = `${activeRange.name}`;
         else if (monthVal === 'ALL') qmLabel.innerText = `${year}年 全年`;
         else qmLabel.innerText = `${year}年 ${parseInt(monthVal, 10)}月`;
       }
 
+      const calTitleEl = document.getElementById('calendarCardTitle');
+      if (calTitleEl) {
+        const calText = (isRangeMode && activeRange)
+          ? `${activeRange.name}`
+          : (monthVal === 'ALL' ? `${year}年 消費日曆` : `${year}年${parseInt(monthVal, 10)}月 消費日曆`);
+        calTitleEl.innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span>${escapeHtml(calText)}</span>`;
+      }
+
 
       // 1. 設定右邊 Yearly 卡片既數值
-      document.getElementById('secondaryYearTitle').innerHTML = `<span>${year} Yearly Total</span>`;
-      document.getElementById('secondaryYearAmount').innerText = `$ ${yearTotal.toFixed(1)}`;
-      document.getElementById('secondaryAvgAmount').innerText = `$ ${monthlyAvg.toFixed(1)} / mo`;
+      document.getElementById('secondaryYearTitle').innerHTML = `<span>${year}年 全年累計</span>`;
+      document.getElementById('secondaryYearAmount').innerText = `$${yearTotal.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+      document.getElementById('secondaryAvgAmount').innerText = `$${monthlyAvg.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 月`;
 
 
       // 2. 計算第一張卡（Month / Range）既專屬總金額
@@ -5977,8 +6401,8 @@
       }
       const monthSelectedTotal = monthFilteredData.reduce((sum, d) => sum + d.amount, 0);
       
-      document.getElementById('primaryTitle').innerHTML = `<span>✨ ${primaryTitleText}</span>`;
-      document.getElementById('primaryAmount').innerText = `$ ${monthSelectedTotal.toFixed(1)}`;
+      document.getElementById('primaryTitle').innerHTML = `<span>${escapeHtml(primaryTitleText)}</span>`;
+      document.getElementById('primaryAmount').innerText = `$${monthSelectedTotal.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
 
       // 💻 同步電腦版第 3 張 KPI 卡（筆數 & 日均）與頂部 Segmented Control
       const dsTxEl = document.getElementById('desktopTxCount');
@@ -6046,6 +6470,14 @@
       }
 
 
+      // 記錄目前顯示緊邊一個頂部卡片（方便由明細 Tab 切返嚟時零重載還原）
+      if (document.getElementById('yearlyTrendView').style.display === 'block') activeTopWidgetId = 'yearlyTrendView';
+      else if (document.getElementById('dailyTrendViewCard').style.display === 'block') activeTopWidgetId = 'dailyTrendViewCard';
+      else activeTopWidgetId = 'calendarView';
+
+      lastFilteredDataForCharts = filteredData;
+      lastDashboardDataVersion++;
+
       document.getElementById('barChartReset').style.display = (selectedFilterValue || selectedWeekdayFilter !== null) ? 'inline-flex' : 'none';
       
       // 4. 確保下方 Pie Chart 和 Transactions 列表正常接收 filteredData 渲染
@@ -6055,6 +6487,7 @@
       if (isPieView) {
         document.getElementById('chartSection').style.display = 'block';
         renderCharts(filteredData, year);
+        lastRenderedAllChartsVersion = lastDashboardDataVersion;
       } else {
         document.getElementById('chartSection').style.display = 'none';
       }
@@ -7862,29 +8295,29 @@
   <div id="appToast" role="status" aria-live="polite"></div>
 
   <nav id="bottomTabBar" aria-label="Bottom Navigation">
-    <button type="button" class="tab-item active" id="tabOverview" onclick="switchBottomTab('overview')">
+    <button type="button" class="tab-item active" id="tabOverview" data-tab="overview" onclick="switchBottomTab('overview')">
       <span class="tab-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="M8 14h2M14 14h2M8 18h2"/></svg></span>
       <span>總覽</span>
     </button>
-    <button type="button" class="tab-item" id="tabCharts" onclick="switchBottomTab('charts')">
+    <button type="button" class="tab-item" id="tabCharts" data-tab="charts" onclick="switchBottomTab('charts')">
       <span class="tab-ico"><svg viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span>
       <span>圖表</span>
     </button>
-    <button type="button" class="tab-item" id="tabList" onclick="switchBottomTab('list')">
+    <button type="button" class="tab-item" id="tabList" data-tab="list" onclick="switchBottomTab('list')">
       <span class="tab-ico"><svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v15l-3-2-3 2-2-2-2 2-3-2-3 2V5a1 1 0 0 1 1-1z"/><path d="M8 9h8M8 13h6"/></svg></span>
       <span>明細</span>
     </button>
-    <button type="button" class="tab-add-btn" id="tabAddBtn" onclick="switchBottomTab('add')" title="新增記帳">＋</button>
-    <button type="button" class="tab-item" id="tabPending" onclick="switchBottomTab('pending')">
+    <button type="button" class="tab-add-btn" id="tabAddBtn" data-tab="add" onclick="switchBottomTab('add')" title="新增記帳">＋</button>
+    <button type="button" class="tab-item" id="tabPending" data-tab="pending" onclick="switchBottomTab('pending')">
       <span class="tab-ico"><svg viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>
       <span>待處理</span>
       <span class="tab-badge" id="pendingTabBadge">0</span>
     </button>
-    <button type="button" class="tab-item" id="tabExport" onclick="switchBottomTab('export')">
+    <button type="button" class="tab-item" id="tabExport" data-tab="export" onclick="switchBottomTab('export')">
       <span class="tab-ico"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="8 7 12 3 16 7"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></span>
       <span>匯出</span>
     </button>
-    <button type="button" class="tab-item" id="tabSettings" onclick="switchBottomTab('settings')">
+    <button type="button" class="tab-item" id="tabSettings" data-tab="settings" onclick="switchBottomTab('settings')">
       <span class="tab-ico"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="currentColor" stroke="none"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2" fill="currentColor" stroke="none"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="11" cy="17" r="2.2" fill="currentColor" stroke="none"/></svg></span>
       <span>設定</span>
     </button>
