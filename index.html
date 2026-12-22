@@ -1968,6 +1968,147 @@
         background: rgba(30, 41, 59, 0.96) !important;
       }
     }
+
+    /* ==========================================
+       🍎 Apple Health × Wallet Chart System
+       ========================================== */
+    .chart-container.apple-doughnut-mode {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      height: auto !important;
+      min-height: 220px;
+    }
+    .apple-doughnut-canvas-box {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      margin: 2px auto 0;
+      flex-shrink: 0;
+    }
+    @media (min-width: 560px) {
+      .chart-container.apple-doughnut-mode {
+        display: grid;
+        grid-template-columns: 184px minmax(0, 1fr);
+        align-items: center;
+        gap: 18px;
+      }
+      .apple-doughnut-canvas-box {
+        width: 184px;
+        height: 184px;
+        margin: 0 auto;
+      }
+    }
+    .apple-chart-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      max-height: 230px;
+      overflow-y: auto;
+      padding: 2px 2px 2px 0;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    }
+    .apple-legend-row {
+      cursor: pointer;
+      padding: 6px 9px;
+      border-radius: 10px;
+      transition: background 0.14s ease, opacity 0.14s ease, transform 0.12s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .apple-legend-row:hover {
+      background: rgba(15, 23, 42, 0.045);
+    }
+    .apple-legend-row:active {
+      transform: scale(0.99);
+    }
+    .apple-legend-row.selected {
+      background: rgba(79, 70, 229, 0.09);
+      box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.22);
+    }
+    .apple-legend-row.dimmed {
+      opacity: 0.38;
+    }
+    .apple-legend-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.25;
+    }
+    .apple-legend-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+    .apple-legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+    }
+    .apple-legend-name {
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .apple-legend-right {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .apple-legend-amt {
+      font-weight: 700;
+      color: var(--text);
+      font-size: 12.5px;
+    }
+    .apple-legend-pct {
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 11px;
+      min-width: 38px;
+      text-align: right;
+    }
+    .apple-legend-bar-track {
+      margin-top: 5px;
+      height: 3.5px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+    .apple-legend-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .apple-legend-empty {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      padding: 18px 8px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .apple-legend-row:hover { background: rgba(255, 255, 255, 0.07); }
+      .apple-legend-row.selected {
+        background: rgba(129, 140, 248, 0.18);
+        box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.35);
+      }
+      .apple-legend-dot { box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.75); }
+      .apple-legend-name, .apple-legend-amt { color: #f1f5f9; }
+      .apple-legend-pct { color: #94a3b8; }
+      .apple-legend-bar-track { background: rgba(148, 163, 184, 0.22); }
+    }
   </style>
 </head>
 <body data-tab="overview">
@@ -4273,10 +4414,12 @@
         document.getElementById('bgScaleVal').innerText = sc + "%";
       }
       if (document.getElementById('cfgBgRepeat')) document.getElementById('cfgBgRepeat').value = configData.bgRepeat || "no-repeat";
-      document.getElementById('cfgBgTransparency').value = configData.bgTransparency || "85";
-      document.getElementById('bgTransVal').innerText = (configData.bgTransparency || "85") + "%";
-      document.getElementById('cfgWidgetTransparency').value = configData.widgetTransparency || "92";
-      document.getElementById('widgetTransVal').innerText = (configData.widgetTransparency || "92") + "%";
+      const bgTVal = (configData.bgTransparency !== undefined && configData.bgTransparency !== "") ? String(configData.bgTransparency) : "85";
+      document.getElementById('cfgBgTransparency').value = bgTVal;
+      document.getElementById('bgTransVal').innerText = bgTVal + "%";
+      const widTVal = (configData.widgetTransparency !== undefined && configData.widgetTransparency !== "") ? String(configData.widgetTransparency) : "92";
+      document.getElementById('cfgWidgetTransparency').value = widTVal;
+      document.getElementById('widgetTransVal').innerText = widTVal + "%";
       onBgSizeModeChange();
 
 
@@ -5502,7 +5645,7 @@
         yearAllData.filter(d => d.category === cat).forEach(d => { monthlyData[d.month - 1] += d.amount; });
         const iconInfo = getCategoryInfo(cat);
         let cleanIco = getChartCleanEmoji(iconInfo.emoji, '🏷️');
-        return { label: `${cleanIco} ${cat}`, data: monthlyData, backgroundColor: iconInfo.color, borderRadius: 0 };
+        return { label: `${cleanIco} ${cat}`, data: monthlyData, backgroundColor: iconInfo.color, borderRadius: 4, borderSkipped: false };
       });
 
 
@@ -5514,8 +5657,8 @@
         type: 'line',
         label: `月平均 ($${avgVal.toFixed(1)})`,
         data: Array(12).fill(avgVal),
-        borderColor: '#ef4444',
-        borderWidth: 2,
+        borderColor: '#f43f5e',
+        borderWidth: 1.8,
         borderDash: [5, 5],
         pointRadius: 0,
         fill: false,
@@ -5883,41 +6026,390 @@
     }
 
 
-    function buildUnifiedPieChart(canvasId, labels, data, colors, filterKey) {
-      preloadImagesForChart(labels, filterKey);
+    // ==========================================
+    // 🍎 Apple Health × Wallet Chart Helpers
+    // ==========================================
+    function isDarkModeNow() {
+      return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+
+    function formatCompactCurrency(val) {
+      const n = Number(val) || 0;
+      const abs = Math.abs(n);
+      const sign = n < 0 ? '-' : '';
+      if (abs >= 1000000) return `${sign}$${(abs / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+      if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1).replace(/\.0$/, '')}k`;
+      return `${sign}$${Math.round(abs)}`;
+    }
+
+    function formatExactCurrency(val) {
+      const n = Number(val) || 0;
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    }
+
+    function getAppleTooltipConfig(totalSum) {
+      return {
+        backgroundColor: 'rgba(15, 23, 42, 0.92)',
+        titleColor: '#f8fafc',
+        bodyColor: '#e2e8f0',
+        borderColor: 'rgba(148, 163, 184, 0.24)',
+        borderWidth: 1,
+        cornerRadius: 12,
+        padding: 10,
+        boxPadding: 5,
+        usePointStyle: true,
+        titleFont: { size: 12, weight: '700' },
+        bodyFont: { size: 12, weight: '600' },
+        callbacks: {
+          label: function(ctx) {
+            const val = typeof ctx.parsed === 'number'
+              ? ctx.parsed
+              : (ctx.parsed && typeof ctx.parsed.y === 'number' && ctx.chart.options.indexAxis !== 'y'
+                  ? ctx.parsed.y
+                  : (ctx.parsed && typeof ctx.parsed.x === 'number' ? ctx.parsed.x : 0));
+            const label = ctx.dataset.label || ctx.label || '';
+            if (typeof totalSum === 'number' && totalSum > 0) {
+              const pct = ((val / totalSum) * 100).toFixed(1);
+              return ` ${label}: ${formatExactCurrency(val)} (${pct}%)`;
+            }
+            return ` ${label ? label + ': ' : ''}${formatExactCurrency(val)}`;
+          }
+        }
+      };
+    }
+
+    function getAppleScaleConfig(opts) {
+      const o = opts || {};
+      const dark = isDarkModeNow();
+      const tickColor = dark ? '#94a3b8' : '#64748b';
+      const catTickColor = dark ? '#cbd5e1' : '#334155';
+      const gridColor = dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.18)';
+
+      const valueAxis = {
+        stacked: !!o.stacked,
+        beginAtZero: true,
+        border: { display: false },
+        grid: {
+          color: gridColor,
+          tickLength: 0
+        },
+        ticks: {
+          color: tickColor,
+          font: { size: 11, weight: '500' },
+          maxTicksLimit: 5,
+          padding: 6,
+          callback: function(v) { return formatCompactCurrency(v); }
+        }
+      };
+
+      const categoryAxis = {
+        stacked: !!o.stacked,
+        border: { display: false },
+        grid: { display: false },
+        ticks: {
+          color: catTickColor,
+          font: { size: 11, weight: '600' },
+          padding: 4
+        }
+      };
+
+      return o.horizontal
+        ? { x: valueAxis, y: categoryAxis }
+        : { x: categoryAxis, y: valueAxis };
+    }
+
+    function getAppleLegendConfig(extraOpts) {
+      const dark = isDarkModeNow();
+      return Object.assign({
+        position: 'bottom',
+        labels: {
+          usePointStyle: true,
+          pointStyle: 'circle',
+          boxWidth: 8,
+          boxHeight: 8,
+          padding: 12,
+          color: dark ? '#cbd5e1' : '#475569',
+          font: { size: 11, weight: '600' }
+        }
+      }, extraOpts || {});
+    }
+
+    const appleDoughnutCenterPlugin = {
+      id: 'appleDoughnutCenter',
+      afterDraw(chart) {
+        if (chart.config.type !== 'doughnut') return;
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !meta.data.length) return;
+        const firstArc = meta.data[0];
+        const cx = firstArc.x;
+        const cy = firstArc.y;
+        const dataset = chart.data.datasets[0];
+        const rawData = dataset.data || [];
+        const rawKeys = chart.data.rawKeys || chart.data.labels || [];
+
+        let visibleTotal = 0;
+        let visibleCount = 0;
+        rawData.forEach((v, idx) => {
+          if (chart.getDataVisibility(idx)) {
+            visibleTotal += (Number(v) || 0);
+            if ((Number(v) || 0) > 0) visibleCount++;
+          }
+        });
+
+        const active = chart.getActiveElements();
+        let focusIdx = -1;
+        if (active && active.length > 0) {
+          focusIdx = active[0].index;
+        } else if (chart.data.clickableFilter && selectedFilterValue) {
+          focusIdx = rawKeys.indexOf(selectedFilterValue);
+        }
+
+        let topText = '總支出';
+        let mainVal = visibleTotal;
+        let subText = visibleCount > 0 ? `${visibleCount} 項分類` : '暫無資料';
+
+        if (focusIdx >= 0 && focusIdx < rawData.length && chart.getDataVisibility(focusIdx)) {
+          const rawLabel = String(rawKeys[focusIdx] || chart.data.labels[focusIdx] || '');
+          topText = rawLabel.length > 8 ? rawLabel.slice(0, 8) + '…' : rawLabel;
+          mainVal = Number(rawData[focusIdx]) || 0;
+          const pct = visibleTotal > 0 ? ((mainVal / visibleTotal) * 100).toFixed(1) : '0.0';
+          subText = `${pct}%`;
+        }
+
+        const amountText = mainVal >= 100000
+          ? formatCompactCurrency(mainVal)
+          : ('$' + Math.round(mainVal).toLocaleString('en-US'));
+
+        const dark = isDarkModeNow();
+        const { ctx } = chart;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
+        ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+        ctx.fillText(topText, cx, cy - 18);
+
+        const mainSize = amountText.length > 8 ? 16 : 20;
+        ctx.font = `800 ${mainSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`;
+        ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
+        ctx.fillText(amountText, cx, cy + 2);
+
+        ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
+        ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+        ctx.fillText(subText, cx, cy + 21);
+
+        ctx.restore();
+      }
+    };
+
+    function ensureAppleDoughnutDom(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return null;
+      const container = canvas.closest('.chart-container');
+      if (!container) return null;
+
+      container.classList.add('apple-doughnut-mode');
+
+      if (!canvas.parentElement.classList.contains('apple-doughnut-canvas-box')) {
+        const box = document.createElement('div');
+        box.className = 'apple-doughnut-canvas-box';
+        canvas.parentElement.insertBefore(box, canvas);
+        box.appendChild(canvas);
+      }
+
+      let legendEl = container.querySelector('.apple-chart-legend');
+      if (!legendEl) {
+        legendEl = document.createElement('div');
+        legendEl.className = 'apple-chart-legend';
+        legendEl.id = `legend-${canvasId}`;
+        container.appendChild(legendEl);
+      }
+      return legendEl;
+    }
+
+    function clearAppleChartLegend(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const container = canvas.closest('.chart-container');
+      if (!container) return;
+
+      container.classList.remove('apple-doughnut-mode');
+      const box = container.querySelector('.apple-doughnut-canvas-box');
+      if (box && canvas.parentElement === box) {
+        container.insertBefore(canvas, box);
+        box.remove();
+      }
+      const legendEl = container.querySelector('.apple-chart-legend');
+      if (legendEl) legendEl.remove();
+    }
+
+    function renderAppleDoughnutLegend(canvasId, formattedLabels, rawKeys, data, colors, totalSum, clickableFilter) {
+      const legendEl = ensureAppleDoughnutDom(canvasId);
+      if (!legendEl) return;
+
+      if (!formattedLabels || formattedLabels.length === 0 || totalSum <= 0) {
+        legendEl.innerHTML = '<div class="apple-legend-empty">此時段暫無支出記錄</div>';
+        return;
+      }
+
+      legendEl.innerHTML = '';
+      formattedLabels.forEach((label, i) => {
+        const val = Number(data[i]) || 0;
+        const pctNum = totalSum > 0 ? (val / totalSum) * 100 : 0;
+        const pctStr = pctNum.toFixed(1) + '%';
+        const rawKey = rawKeys[i];
+        const color = Array.isArray(colors) ? colors[i % colors.length] : '#4f46e5';
+
+        const isSelected = clickableFilter && selectedFilterValue === rawKey;
+        const isDimmed = clickableFilter && selectedFilterValue && selectedFilterValue !== rawKey;
+
+        const row = document.createElement('div');
+        row.className = 'apple-legend-row' + (isSelected ? ' selected' : '') + (isDimmed ? ' dimmed' : '');
+        row.innerHTML = `
+          <div class="apple-legend-top">
+            <div class="apple-legend-left">
+              <span class="apple-legend-dot" style="background:${color};"></span>
+              <span class="apple-legend-name">${escapeHtml(label)}</span>
+            </div>
+            <div class="apple-legend-right">
+              <span class="apple-legend-amt">${formatExactCurrency(val)}</span>
+              <span class="apple-legend-pct">${pctStr}</span>
+            </div>
+          </div>
+          <div class="apple-legend-bar-track">
+            <div class="apple-legend-bar-fill" style="width:${Math.max(2, Math.min(100, pctNum))}%; background:${color};"></div>
+          </div>
+        `;
+
+        row.addEventListener('mouseenter', function() {
+          const ch = charts[canvasId];
+          if (ch && ch.getDataVisibility(i)) {
+            ch.setActiveElements([{ datasetIndex: 0, index: i }]);
+            ch.update('none');
+          }
+        });
+        row.addEventListener('mouseleave', function() {
+          const ch = charts[canvasId];
+          if (ch) {
+            ch.setActiveElements([]);
+            ch.update('none');
+          }
+        });
+        row.addEventListener('click', function() {
+          if (clickableFilter) {
+            selectedFilterValue = (selectedFilterValue === rawKey) ? null : rawKey;
+            updateDashboard();
+          } else {
+            const ch = charts[canvasId];
+            if (ch) {
+              ch.toggleDataVisibility(i);
+              row.classList.toggle('dimmed', !ch.getDataVisibility(i));
+              ch.update();
+            }
+          }
+        });
+
+        legendEl.appendChild(row);
+      });
+    }
+
+    function buildAppleDoughnutChart(canvasId, formattedLabels, rawKeys, data, colors, filterKey, clickableFilter) {
+      ensureAppleDoughnutDom(canvasId);
       const ctx = document.getElementById(canvasId).getContext('2d');
       if (charts[canvasId]) charts[canvasId].destroy();
 
+      const totalSum = data.reduce((a, b) => a + (Number(b) || 0), 0);
 
-      const totalSum = data.reduce((a, b) => a + b, 0);
+      charts[canvasId] = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: formattedLabels,
+          rawKeys: rawKeys,
+          filterKey: filterKey,
+          clickableFilter: !!clickableFilter,
+          datasets: [{
+            data: data,
+            backgroundColor: colors,
+            borderWidth: 0,
+            borderRadius: 6,
+            spacing: 3,
+            hoverOffset: 6
+          }]
+        },
+        plugins: [appleDoughnutCenterPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '72%',
+          animation: { duration: 220 },
+          onClick: clickableFilter ? function(e, elements) {
+            if (elements && elements.length > 0) {
+              const clickedVal = rawKeys[elements[0].index];
+              selectedFilterValue = (selectedFilterValue === clickedVal) ? null : clickedVal;
+              updateDashboard();
+            }
+          } : undefined,
+          plugins: {
+            legend: { display: false },
+            tooltip: getAppleTooltipConfig(totalSum)
+          }
+        }
+      });
+
+      renderAppleDoughnutLegend(canvasId, formattedLabels, rawKeys, data, colors, totalSum, !!clickableFilter);
+    }
+
+    function buildUnifiedPieChart(canvasId, labels, data, colors, filterKey) {
       const formattedLabels = labels.map(item => {
         if (filterKey === 'category') {
           let info = getCategoryInfo(item);
           let fallback = DEFAULT_CATEGORY_CONFIG[item] ? DEFAULT_CATEGORY_CONFIG[item].emoji : '🏷️';
-          let cleanEmoji = getChartCleanEmoji(info.emoji, fallback);
-          return `${cleanEmoji} ${item}`;
+          return `${getChartCleanEmoji(info.emoji, fallback)} ${item}`;
         }
         if (filterKey === 'payment') {
           let info = getPaymentInfo(item);
           let fallback = DEFAULT_PAYMENT_CONFIG[item] ? DEFAULT_PAYMENT_CONFIG[item].emoji : '💳';
-          let cleanEmoji = getChartCleanEmoji(info.emoji, fallback);
-          return `${cleanEmoji} ${item}`;
+          return `${getChartCleanEmoji(info.emoji, fallback)} ${item}`;
         }
         if (filterKey === 'currency') {
-          return `${item === 'HKD' ? '🇭🇰' : item === 'USD' ? '🇺🇸' : item === 'JPY' ? '🇯🇵' : item === 'CNY' ? '🇨🇳' : '💶'} ${item}`;
+          const currIcons = { 'HKD': '🇭🇰', 'USD': '🇺🇸', 'JPY': '🇯🇵', 'CNY': '🇨🇳', 'EUR': '💶', 'TWD': '🇹🇼', 'GBP': '🇬🇧', 'KRW': '🇰🇷' };
+          return `${currIcons[item] || '💵'} ${item}`;
         }
         return item;
       });
+      buildAppleDoughnutChart(canvasId, formattedLabels, labels, data, colors, filterKey, true);
+    }
 
+    function buildUnifiedBarChart(canvasId, labels, data, colors) {
+      clearAppleChartLegend(canvasId);
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      if (charts[canvasId]) charts[canvasId].destroy();
+
+      const totalSum = data.reduce((a, b) => a + (Number(b) || 0), 0);
+      const formattedLabels = labels.map(item => {
+        let info = getCategoryInfo(item);
+        return `${getChartCleanEmoji(info.emoji, '🏷️')} ${item}`;
+      });
 
       charts[canvasId] = new Chart(ctx, {
-        type: 'doughnut',
-        data: { labels: formattedLabels, rawKeys: labels, filterKey: filterKey, datasets: [{ data: data, backgroundColor: colors }] },
-        plugins: [sliceImageDrawingPlugin],
+        type: 'bar',
+        data: {
+          labels: formattedLabels,
+          datasets: [{
+            label: '支出',
+            data: data,
+            backgroundColor: colors,
+            borderRadius: 8,
+            borderSkipped: false,
+            maxBarThickness: 22
+          }]
+        },
         options: {
+          indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
-          animation: false,
+          animation: { duration: 200 },
           onClick: function(e, elements) {
             if (elements && elements.length > 0) {
               const clickedVal = labels[elements[0].index];
@@ -5926,67 +6418,21 @@
             }
           },
           plugins: {
-            legend: {
-              position: 'right',
-              onClick: function(e, legendItem, legend) {
-                const index = legendItem.index;
-                const clickedVal = labels[index];
-                selectedFilterValue = (selectedFilterValue === clickedVal) ? null : clickedVal;
-                updateDashboard();
-              },
-              labels: {
-                boxWidth: 10,
-                font: { size: 11 },
-                generateLabels: function(chart) {
-                  return getDoughnutLegendLabels(chart, totalSum, filterKey, labels);
-                }
-              }
-            }
-          }
-        }
-      });
-    }
-
-
-
-
-    function buildUnifiedBarChart(canvasId, labels, data, colors) {
-      preloadImagesForChart(labels, 'category');
-      const ctx = document.getElementById(canvasId).getContext('2d');
-      if (charts[canvasId]) charts[canvasId].destroy();
-
-
-      const formattedLabels = labels.map(item => {
-        let info = getCategoryInfo(item);
-        return `${getChartCleanEmoji(info.emoji, '🏷️')} ${item}`;
-      });
-
-
-      charts[canvasId] = new Chart(ctx, {
-        type: 'bar',
-        data: { labels: formattedLabels, datasets: [{ data: data, backgroundColor: colors, borderRadius: 6 }] },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: false,
-          onClick: function(e, elements) {
-            if (elements && elements.length > 0) {
-              const clickedVal = labels[elements[0].index];
-              selectedFilterValue = (selectedFilterValue === clickedVal) ? null : clickedVal;
-              updateDashboard();
-            }
+            legend: { display: false },
+            tooltip: getAppleTooltipConfig(totalSum)
           },
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true }, x: { grid: { display: false } } }
+          scales: getAppleScaleConfig({ horizontal: true })
         }
       });
     }
-
 
     function buildMainTrendChart(canvasId, datasets) {
+      clearAppleChartLegend(canvasId);
       const ctx = document.getElementById(canvasId).getContext('2d');
       if (charts[canvasId]) charts[canvasId].destroy();
 
+      const legendCfg = getAppleLegendConfig();
+      legendCfg.labels.filter = (item) => !item.text.includes('月平均');
 
       charts[canvasId] = new Chart(ctx, {
         type: 'bar',
@@ -5994,26 +6440,26 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: false,
-          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 }, filter: (item) => !item.text.includes('月平均') } } },
-          scales: { y: { stacked: true, beginAtZero: true }, x: { stacked: true, grid: { display: false } } }
+          animation: { duration: 200 },
+          plugins: {
+            legend: legendCfg,
+            tooltip: getAppleTooltipConfig()
+          },
+          scales: getAppleScaleConfig({ stacked: true })
         }
       });
     }
 
-
     function buildMainSunSatChart(canvasId, targetData) {
+      clearAppleChartLegend(canvasId);
       const ctx = document.getElementById(canvasId).getContext('2d');
       if (charts[canvasId]) charts[canvasId].destroy();
-
 
       const categoryTotals = {};
       targetData.forEach(d => { categoryTotals[d.category] = (categoryTotals[d.category] || 0) + d.amount; });
       const sortedCategories = Object.keys(categoryTotals).sort((a, b) => categoryTotals[b] - categoryTotals[a]);
 
-
       const grayShades = ['#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0', '#f1f5f9'];
-
 
       const datasets = sortedCategories.map((cat, datasetIndex) => {
         const dayData = Array(7).fill(0);
@@ -6033,11 +6479,11 @@
           label: `${getChartCleanEmoji(iconInfo.emoji, '🏷️')} ${cat}`,
           data: dayData,
           backgroundColor: bgColors,
-          borderRadius: 0,
+          borderRadius: 4,
+          borderSkipped: false,
           legendColor: baseColor
         };
       });
-
 
       const totalSunSat = targetData.reduce((sum, d) => sum + d.amount, 0);
       const dailyAvg = totalSunSat / 7;
@@ -6045,8 +6491,8 @@
         type: 'line',
         label: `日平均 ($${dailyAvg.toFixed(1)})`,
         data: Array(7).fill(dailyAvg),
-        borderColor: '#ef4444',
-        borderWidth: 2,
+        borderColor: '#f43f5e',
+        borderWidth: 1.8,
         borderDash: [5, 5],
         pointRadius: 0,
         fill: false,
@@ -6054,6 +6500,21 @@
         order: -1
       });
 
+      const legendCfg = getAppleLegendConfig();
+      legendCfg.labels.filter = (item) => !item.text.includes('日平均');
+      legendCfg.labels.generateLabels = function(chart) {
+        return chart.data.datasets.map((dataset, i) => {
+          if (dataset.type === 'line') return null;
+          return {
+            text: dataset.label,
+            fillStyle: dataset.legendColor || dataset.backgroundColor,
+            strokeStyle: dataset.legendColor || dataset.backgroundColor,
+            fontColor: isDarkModeNow() ? '#cbd5e1' : '#475569',
+            hidden: !chart.isDatasetVisible(i),
+            index: i
+          };
+        }).filter(Boolean);
+      };
 
       charts[canvasId] = new Chart(ctx, {
         type: 'bar',
@@ -6061,7 +6522,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: false,
+          animation: { duration: 200 },
           onClick: function(e, elements) {
             if (elements && elements.length > 0) {
               const dayIndex = elements[0].index;
@@ -6069,29 +6530,11 @@
               updateDashboard();
             }
           },
-          plugins: { 
-            legend: { 
-              position: 'bottom', 
-              labels: { 
-                boxWidth: 10, 
-                font: { size: 10 }, 
-                filter: (item) => !item.text.includes('日平均'),
-                generateLabels: function(chart) {
-                  return chart.data.datasets.map((dataset, i) => {
-                    if (dataset.type === 'line') return null;
-                    return {
-                      text: dataset.label,
-                      fillStyle: dataset.legendColor || dataset.backgroundColor,
-                      strokeStyle: dataset.legendColor || dataset.backgroundColor,
-                      hidden: !chart.isDatasetVisible(i),
-                      index: i
-                    };
-                  }).filter(Boolean);
-                }
-              } 
-            } 
+          plugins: {
+            legend: legendCfg,
+            tooltip: getAppleTooltipConfig()
           },
-          scales: { y: { stacked: true, beginAtZero: true }, x: { stacked: true, grid: { display: false } } }
+          scales: getAppleScaleConfig({ stacked: true })
         }
       });
     }
@@ -6118,110 +6561,18 @@
       const showPayment = currentMainChartMode !== 'payment';
       const showCurrency = currentMainChartMode !== 'currency';
 
-
       document.getElementById('allChartsSunSatCard').style.display = showSunSat ? 'block' : 'none';
       document.getElementById('allChartsCatCard').style.display = showCatShare ? 'block' : 'none';
       document.getElementById('allChartsCatBreakdownCard').style.display = showCatBreakdown ? 'block' : 'none';
       document.getElementById('allChartsPayCard').style.display = showPayment ? 'block' : 'none';
       document.getElementById('allChartsCurrCard').style.display = showCurrency ? 'block' : 'none';
 
-
       // 1. Sun-Sat Stacked Bar Chart
       if (showSunSat) {
-        const categoryTotals = {};
-        targetData.forEach(d => { categoryTotals[d.category] = (categoryTotals[d.category] || 0) + d.amount; });
-        const sortedCategories = Object.keys(categoryTotals).sort((a, b) => categoryTotals[b] - categoryTotals[a]);
-        const grayShades = ['#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0', '#f1f5f9'];
-
-
-        const sunSatDatasets = sortedCategories.map((cat, datasetIndex) => {
-          const dayData = Array(7).fill(0);
-          targetData.filter(d => d.category === cat).forEach(d => {
-            let dayOfWeek = new Date(d.dateStr).getDay();
-            dayData[dayOfWeek] += d.amount;
-          });
-          const baseColor = getCategoryInfo(cat).color;
-          const bgColors = dayData.map((val, dayIndex) => {
-            if (selectedWeekdayFilter !== null && selectedWeekdayFilter !== dayIndex) {
-              return grayShades[datasetIndex % grayShades.length];
-            }
-            return baseColor;
-          });
-          let iconInfo = getCategoryInfo(cat);
-          return {
-            label: `${getChartCleanEmoji(iconInfo.emoji, '🏷️')} ${cat}`,
-            data: dayData,
-            backgroundColor: bgColors,
-            borderRadius: 0,
-            legendColor: baseColor
-          };
-        });
-
-
-        const totalSunSat = targetData.reduce((sum, d) => sum + d.amount, 0);
-        const dailyAvg = totalSunSat / 7;
-        sunSatDatasets.push({
-          type: 'line',
-          label: `日平均 ($${dailyAvg.toFixed(1)})`,
-          data: Array(7).fill(dailyAvg),
-          borderColor: '#ef4444',
-          borderWidth: 2,
-          borderDash: [5, 5],
-          pointRadius: 0,
-          fill: false,
-          stack: 'averageStack',
-          order: -1
-        });
-
-
-        const sunSatCtx = document.getElementById('sunSatChart').getContext('2d');
-        if (charts['sunSatChart']) charts['sunSatChart'].destroy();
-        charts['sunSatChart'] = new Chart(sunSatCtx, {
-          type: 'bar',
-          data: {
-            labels: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-            datasets: sunSatDatasets
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: false,
-            onClick: function(e, elements) {
-              if (elements && elements.length > 0) {
-                const dayIndex = elements[0].index;
-                selectedWeekdayFilter = (selectedWeekdayFilter === dayIndex) ? null : dayIndex;
-                updateDashboard();
-              }
-            },
-            plugins: { 
-              legend: { 
-                position: 'bottom', 
-                labels: { 
-                  boxWidth: 10, 
-                  font: { size: 10 }, 
-                  filter: (item) => !item.text.includes('日平均'),
-                  generateLabels: function(chart) {
-                    return chart.data.datasets.map((dataset, i) => {
-                      if (dataset.type === 'line') return null;
-                      return {
-                        text: dataset.label,
-                        fillStyle: dataset.legendColor || dataset.backgroundColor,
-                        strokeStyle: dataset.legendColor || dataset.backgroundColor,
-                        hidden: !chart.isDatasetVisible(i),
-                        index: i
-                      };
-                    }).filter(Boolean);
-                  }
-                } 
-              } 
-            },
-            scales: { y: { stacked: true, beginAtZero: true }, x: { stacked: true, grid: { display: false } } }
-          }
-        });
+        buildMainSunSatChart('sunSatChart', targetData);
       }
 
-
-      // 2. Category Share Chart
+      // 2. Category Share Chart (Apple 72% Ring + Ranked HTML Legend)
       if (showCatShare) {
         const catMap = {};
         targetData.forEach(d => { catMap[d.category] = (catMap[d.category] || 0) + d.amount; });
@@ -6229,74 +6580,58 @@
         const catLabels = sortedCat.map(x => x.key);
         const catVals = sortedCat.map(x => x.val);
         const catColors = sortedCat.map(x => getCategoryInfo(x.key).color);
-        const catSum = catVals.reduce((a,b)=>a+b,0);
-        preloadImagesForChart(catLabels, 'category');
-
-
         const formattedCatLabels = catLabels.map(item => {
           let info = getCategoryInfo(item);
           return `${getChartCleanEmoji(info.emoji, '🏷️')} ${item}`;
         });
-
-
-        const catCtx = document.getElementById('categoryChart').getContext('2d');
-        if (charts['categoryChart']) charts['categoryChart'].destroy();
-        charts['categoryChart'] = new Chart(catCtx, {
-          type: 'doughnut',
-          data: { labels: formattedCatLabels, rawKeys: catLabels, filterKey: 'category', datasets: [{ data: catVals, backgroundColor: catColors }] },
-          plugins: [sliceImageDrawingPlugin],
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: false,
-            plugins: {
-              legend: {
-                position: 'right',
-                labels: {
-                  boxWidth: 10,
-                  font: { size: 11 },
-                  generateLabels: function(chart) {
-                    return getDoughnutLegendLabels(chart, catSum, 'category', catLabels);
-                  }
-                }
-              }
-            }
-          }
-        });
+        buildAppleDoughnutChart('categoryChart', formattedCatLabels, catLabels, catVals, catColors, 'category', false);
       }
 
-
-      // 3. Category Breakdown Bar Chart
+      // 3. Category Breakdown Horizontal Bar Chart
       if (showCatBreakdown) {
-        const catBDCtx = document.getElementById('categoryBreakdownChart').getContext('2d');
         const catMap = {};
         targetData.forEach(d => { catMap[d.category] = (catMap[d.category] || 0) + d.amount; });
         let sortedCat = Object.keys(catMap).map(k => ({ key: k, val: catMap[k] })).sort((a,b) => b.val - a.val);
         const catLabels = sortedCat.map(x => x.key);
         const catVals = sortedCat.map(x => x.val);
         const catColors = sortedCat.map(x => getCategoryInfo(x.key).color);
+        const catSum = catVals.reduce((a, b) => a + b, 0);
         const formattedCatLabels = catLabels.map(item => {
           let info = getCategoryInfo(item);
           return `${getChartCleanEmoji(info.emoji, '🏷️')} ${item}`;
         });
 
-
+        clearAppleChartLegend('categoryBreakdownChart');
+        const catBDCtx = document.getElementById('categoryBreakdownChart').getContext('2d');
         if (charts['categoryBreakdownChart']) charts['categoryBreakdownChart'].destroy();
         charts['categoryBreakdownChart'] = new Chart(catBDCtx, {
           type: 'bar',
-          data: { labels: formattedCatLabels, datasets: [{ data: catVals, backgroundColor: catColors, borderRadius: 6 }] },
+          data: {
+            labels: formattedCatLabels,
+            datasets: [{
+              label: '支出',
+              data: catVals,
+              backgroundColor: catColors,
+              borderRadius: 8,
+              borderSkipped: false,
+              maxBarThickness: 22
+            }]
+          },
           options: {
+            indexAxis: 'y',
             responsive: true,
             maintainAspectRatio: false,
-            animation: false,
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true }, x: { grid: { display: false } } }
+            animation: { duration: 200 },
+            plugins: {
+              legend: { display: false },
+              tooltip: getAppleTooltipConfig(catSum)
+            },
+            scales: getAppleScaleConfig({ horizontal: true })
           }
         });
       }
 
-
-      // 4. Payment Method Share Chart 修正
+      // 4. Payment Method Share Chart (Apple 72% Ring + Ranked HTML Legend)
       if (showPayment) {
         const payMap = {};
         targetData.forEach(d => { payMap[d.payment] = (payMap[d.payment] || 0) + d.amount; });
@@ -6304,88 +6639,25 @@
         const payLabels = sortedPay.map(x => x.key);
         const payVals = sortedPay.map(x => x.val);
         const payColors = sortedPay.map(x => getPaymentInfo(x.key).color);
-        const paySum = payVals.reduce((a,b)=>a+b,0);
-
-
         const formattedPayLabels = payLabels.map(item => {
           let info = getPaymentInfo(item);
-          // 如果 info.emoji 係圖片，就直接用 DEFAULT_PAYMENT_CONFIG 入面既 Emoji 做 fallback
           let fallbackEmoji = DEFAULT_PAYMENT_CONFIG[item] ? DEFAULT_PAYMENT_CONFIG[item].emoji : '💳';
-          let cleanEmoji = getChartCleanEmoji(info.emoji, fallbackEmoji);
-          return `${cleanEmoji} ${item}`;
+          return `${getChartCleanEmoji(info.emoji, fallbackEmoji)} ${item}`;
         });
-
-
-        const payCtx = document.getElementById('paymentChart').getContext('2d');
-        if (charts['paymentChart']) charts['paymentChart'].destroy();
-        charts['paymentChart'] = new Chart(payCtx, {
-          type: 'doughnut',
-          data: { labels: formattedPayLabels, rawKeys: payLabels, filterKey: 'payment', datasets: [{ data: payVals, backgroundColor: payColors }] },
-          plugins: [sliceImageDrawingPlugin],
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: false,
-            plugins: {
-              legend: {
-                position: 'right',
-                labels: {
-                  boxWidth: 10,
-                  font: { size: 11 },
-                  generateLabels: function(chart) {
-                    const dataset = chart.data.datasets[0];
-                    return chart.data.labels.map((label, i) => {
-                      const value = dataset.data[i];
-                      const pct = paySum > 0 ? ((value / paySum) * 100).toFixed(1) + '%' : '0%';
-                      return { text: `${label} ($${value.toFixed(1)} / ${pct})`, fillStyle: dataset.backgroundColor[i], index: i };
-                    });
-                  }
-                }
-              }
-            }
-          }
-        });
+        buildAppleDoughnutChart('paymentChart', formattedPayLabels, payLabels, payVals, payColors, 'payment', false);
       }
 
-
-
-
-      // 5. Currency Distribution Chart
+      // 5. Currency Distribution Chart (Apple 72% Ring + Ranked HTML Legend)
       if (showCurrency) {
         const currMap = {};
         targetData.forEach(d => { currMap[d.currency] = (currMap[d.currency] || 0) + d.amount; });
         let sortedCurr = Object.keys(currMap).map(k => ({ key: k, val: currMap[k] })).sort((a,b) => b.val - a.val);
-        const currIcons = { 'HKD': '🇭🇰', 'USD': '🇺🇸', 'JPY': '🇯🇵', 'CNY': '🇨🇳', 'EUR': '💶', 'TWD': '🇹🇼' };
+        const currIcons = { 'HKD': '🇭🇰', 'USD': '🇺🇸', 'JPY': '🇯🇵', 'CNY': '🇨🇳', 'EUR': '💶', 'TWD': '🇹🇼', 'GBP': '🇬🇧', 'KRW': '🇰🇷' };
+        const currRawKeys = sortedCurr.map(x => x.key);
         const currLabels = sortedCurr.map(x => `${currIcons[x.key] || '💵'} ${x.key}`);
         const currVals = sortedCurr.map(x => x.val);
-        const currColorsList = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444'];
-        const currSum = currVals.reduce((a,b)=>a+b,0);
-
-
-        const currCtx = document.getElementById('currencyChart').getContext('2d');
-        if (charts['currencyChart']) charts['currencyChart'].destroy();
-        charts['currencyChart'] = new Chart(currCtx, {
-          type: 'doughnut',
-          data: { labels: currLabels, datasets: [{ data: currVals, backgroundColor: currColorsList }] },
-          plugins: [sliceImageDrawingPlugin],
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: false,
-            plugins: {
-              legend: {
-                position: 'right',
-                labels: {
-                  boxWidth: 10,
-                  font: { size: 11 },
-                  generateLabels: function(chart) {
-                    return getDoughnutLegendLabels(chart, currSum, 'currency', sortedCurr.map(x=>x.key));
-                  }
-                }
-              }
-            }
-          }
-        });
+        const currColorsList = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6'];
+        buildAppleDoughnutChart('currencyChart', currLabels, currRawKeys, currVals, currColorsList, 'currency', false);
       }
     }
     // ==========================================
@@ -6635,6 +6907,10 @@
       document.getElementById('dailyTrendTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>${monthNames[month-1]} ${year} Daily Trend (Avg: $${dailyAvg.toFixed(1)})</span>`;
 
 
+      const barGrad = ctx.createLinearGradient(0, 0, 0, 220);
+      barGrad.addColorStop(0, 'rgba(79, 70, 229, 0.92)');
+      barGrad.addColorStop(1, 'rgba(99, 102, 241, 0.35)');
+
       charts[canvasId] = new Chart(ctx, {
         type: 'bar',
         data: {
@@ -6644,8 +6920,8 @@
               type: 'line',
               label: `Daily Avg ($${dailyAvg.toFixed(1)})`,
               data: avgLineData,
-              borderColor: '#ef4444',
-              borderWidth: 2,
+              borderColor: '#f43f5e',
+              borderWidth: 1.8,
               borderDash: [5, 5],
               pointRadius: 0,
               fill: false,
@@ -6655,8 +6931,10 @@
               type: 'bar',
               label: 'Daily Amount',
               data: dailyAmounts,
-              backgroundColor: '#4f46e5',
-              borderRadius: 4,
+              backgroundColor: barGrad,
+              hoverBackgroundColor: '#4f46e5',
+              borderRadius: 6,
+              borderSkipped: false,
               order: 1
             }
           ]
@@ -6664,17 +6942,12 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: false,
+          animation: { duration: 200 },
           plugins: {
-            legend: {
-              position: 'bottom',
-              labels: { boxWidth: 10, font: { size: 10 } }
-            }
+            legend: getAppleLegendConfig(),
+            tooltip: getAppleTooltipConfig()
           },
-          scales: {
-            y: { beginAtZero: true },
-            x: { grid: { display: false } }
-          }
+          scales: getAppleScaleConfig()
         }
       });
     }
