@@ -63,19 +63,15 @@
     
     html {
       background-color: var(--bg);
-      background-image: var(--bg-image);   /* 確保讀取你的背景圖 */
-      background-position: center center;  /* 永遠由正中間開始鋪開 */
-      background-repeat: repeat;           /* 🔄 恢復自動重覆填滿，向四周延伸覆蓋全屏！ */
-      background-attachment: fixed;        /* 固定背景，滾動時質感更好 */
       min-height: 100%;
       overscroll-behavior-y: none; 
+      scrollbar-gutter: stable;
       -webkit-overflow-scrolling: touch;
     }
 
 
     body { 
       background-color: transparent;
-      background-repeat: repeat;           /* body 同步支援重覆填滿 */
       margin: 0; 
       padding: 0; 
       width: 100%; 
@@ -87,18 +83,6 @@
     }
 
 
-    /* 針對電腦版大螢幕，同樣保持自動重覆填滿，確保左右兩邊唔會留白 */
-    @media (min-width: 768px) {
-      html {
-        background-repeat: repeat;
-      }
-    }
-
-
-
-
-
-
     /* 針對所有面板卡片與毛玻璃特效加入 GPU 加速，避免捲動時卡住 */
     .panel-card, .calendar-card, .summary-card {
       transform: translateZ(0);
@@ -108,14 +92,37 @@
     }
 
 
+    /* 🔒 獨立固定視窗背景層：徹底解決 iOS Safari 捲動放大偏移 & 電腦版切分頁跳動 */
+    #bgImageLayer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100lvh;
+      z-index: -2;
+      pointer-events: none;
+      background-color: var(--bg);
+      background-position: center center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+    }
 
 
     #bgOverlay {
       position: fixed;
-      top: -50vh; left: -50vw; width: 200vw; height: 200vh;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100lvh;
       background: rgba(248, 250, 252, 0.85);
       z-index: -1;
       pointer-events: none;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
     }
     
     .container { 
@@ -1351,15 +1358,196 @@
       .bg-preview-toggle button.active { background: #334155; color: #f8fafc; }
     }
 
-    /* 💻 電腦版 / iPad 橫屏自動響應式排版 */
-    @media (min-width: 860px) {
+    /* 🔢 Apple 等寬數字對齊（手機與電腦共用，金額絕不左右跳動） */
+    .summary-card .amount, .summary-card .sub-amount, .day-amt, .detail-amt, .date-group-total, #detailTotalAmount {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 💻 電腦版專屬元件（手機預設隱藏） */
+    #desktopSidebar, #desktopModeSeg, #desktopRefreshBtn, #cardDesktopInsight, #desktopFormBackdrop {
+      display: none;
+    }
+
+    /* 📱 平板中等寬度（768px - 1023px）微調 */
+    @media (min-width: 768px) and (max-width: 1023px) {
+      .container { max-width: 680px; }
+      #bottomTabBar {
+        left: 50%; right: auto; transform: translateX(-50%);
+        width: 540px; bottom: 14px; border-radius: 22px; padding: 6px 12px;
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      }
+    }
+
+    /* 💻 High-End 電腦版設計（macOS × iOS 風格，≥ 1024px 自動啟用） */
+    @media (min-width: 1024px) {
       body {
-        padding-bottom: 104px !important;
+        padding-bottom: 28px !important;
       }
+
+      /* 1. 左側固定毛玻璃 macOS Sidebar */
+      #desktopSidebar {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        bottom: 16px;
+        width: 236px;
+        z-index: 8900;
+        padding: 18px 14px 14px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.80);
+        backdrop-filter: blur(22px) saturate(180%);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        border: 0.5px solid rgba(255, 255, 255, 0.78);
+        box-shadow: 0 14px 40px rgba(15, 23, 42, 0.10);
+      }
+      .ds-brand {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--text);
+        letter-spacing: -0.3px;
+        padding: 6px 10px 14px;
+        cursor: pointer;
+        user-select: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ds-add-btn {
+        width: 100%;
+        border: none;
+        border-radius: 13px;
+        padding: 11px 14px;
+        background: var(--primary);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 34%, transparent);
+        transition: transform 0.15s ease, filter 0.15s ease;
+        margin-bottom: 14px;
+      }
+      .ds-add-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+      .ds-add-btn:active { transform: scale(0.98); }
+      .ds-kbd {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.22);
+        color: #fff;
+      }
+      .ds-nav-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+      }
+      .ds-nav-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--text-muted);
+        padding: 8px 10px 4px;
+      }
+      .ds-nav-item {
+        width: 100%;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 10px 12px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+        text-align: left;
+      }
+      .ds-nav-item svg {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+        opacity: 0.78;
+      }
+      .ds-nav-item:hover {
+        background: rgba(15, 23, 42, 0.055);
+      }
+      .ds-nav-item.active {
+        background: color-mix(in srgb, var(--primary) 13%, transparent);
+        color: var(--primary);
+        font-weight: 700;
+      }
+      .ds-nav-item.active svg { opacity: 1; }
+      .ds-badge {
+        display: none;
+        margin-left: auto;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: #ef4444;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 800;
+        line-height: 20px;
+        text-align: center;
+      }
+      .ds-badge.show { display: inline-block; }
+      .ds-footer {
+        padding-top: 12px;
+        border-top: 0.5px solid rgba(148, 163, 184, 0.35);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .ds-status-pill {
+        width: 100%;
+        border: none;
+        background: rgba(15, 23, 42, 0.045);
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 8px 10px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .ds-status-pill:hover { background: rgba(15, 23, 42, 0.08); color: var(--text); }
+      .ds-status-pill.travel-on {
+        background: color-mix(in srgb, var(--primary) 14%, transparent);
+        color: var(--primary);
+      }
+
+      /* 隱藏手機底部列 */
+      #bottomTabBar { display: none !important; }
+
+      /* 2. 右側主工作區 */
       .container {
-        max-width: 1040px;
-        padding: 24px 28px 24px;
+        margin-left: 268px;
+        margin-right: auto;
+        max-width: 1240px;
+        width: calc(100vw - 292px);
+        padding: 20px 20px 32px;
       }
+
+      /* 3. 頂部 Apple Command Bar */
       .header {
         flex-direction: row;
         flex-wrap: wrap;
@@ -1367,72 +1555,217 @@
         align-items: center;
         gap: 12px;
         margin-bottom: 18px;
+        padding: 0;
       }
-      .header .nav-bar {
-        flex-basis: 100%;
+      .header h1 { display: none; }
+      #quickMonthBar {
+        padding: 4px 8px;
+        gap: 6px;
       }
+      #quickMonthLabel {
+        font-size: 14px;
+        padding: 5px 14px;
+      }
+      #desktopModeSeg {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 0.5px solid rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(16px) saturate(160%);
+        -webkit-backdrop-filter: blur(16px) saturate(160%);
+        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+        gap: 2px;
+      }
+      .ds-seg-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 6px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+      .ds-seg-btn:hover { color: var(--text); }
+      .ds-seg-btn.active {
+        background: var(--primary);
+        color: #fff;
+        box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 35%, transparent);
+      }
+      #desktopRefreshBtn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 0.5px solid rgba(255, 255, 255, 0.78);
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 8px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+        transition: transform 0.15s, background 0.15s;
+      }
+      #desktopRefreshBtn:hover { background: #fff; transform: translateY(-1px); }
+      .header .nav-bar { flex-basis: 100%; }
+
+      /* 4. 頂部 3 格 High-End KPI 摘要列 */
       .summary-grid {
+        grid-template-columns: repeat(3, 1fr);
         gap: 16px;
         margin-bottom: 18px;
       }
       .summary-card {
         padding: 18px 20px;
+        border-radius: 18px;
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
       }
-      #mainView {
+      .summary-card:hover { transform: translateY(-2px); }
+      #cardDesktopInsight {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: var(--card-bg);
+        color: var(--text);
+        border: 0.5px solid rgba(255, 255, 255, 0.75);
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        cursor: default;
+      }
+      #cardDesktopInsight .title { color: var(--text-muted); }
+      #cardDesktopInsight .amount { color: var(--text); }
+      #cardDesktopInsight .sub-amount { color: var(--primary); font-weight: 700; opacity: 1; }
+
+      /* 5. 總覽頁 Bento 黃金雙欄：左(日曆 + 圓餅圖) ｜ 右(固定高度可捲動即時明細) */
+      body[data-tab="overview"] #mainView {
         display: grid;
-        grid-template-columns: 1.15fr 1fr;
+        grid-template-columns: 1.32fr 1fr;
         gap: 18px;
         align-items: start;
       }
-      #calendarView, #dailyTrendViewCard {
+      body[data-tab="overview"] #calendarView,
+      body[data-tab="overview"] #dailyTrendViewCard,
+      body[data-tab="overview"] #yearlyTrendView,
+      body[data-tab="overview"] #mainChartPanel {
         grid-column: 1;
-        margin-bottom: 0;
       }
-      #mainChartPanel {
+      body[data-tab="overview"] #txListPanel {
         grid-column: 2;
+        grid-row: 1 / span 4;
+        position: sticky;
+        top: 18px;
+        max-height: calc(100vh - 140px);
+        display: flex !important;
+        flex-direction: column;
         margin-bottom: 0;
       }
-      #yearlyTrendView, #txListPanel, #chartSection {
-        grid-column: 1 / -1;
+      body[data-tab="overview"] #txListPanel #detailList {
+        overflow-y: auto;
+        flex: 1;
+        padding-right: 4px;
       }
-      #chartSection.active {
-        display: grid !important;
+
+      /* 6. 圖表頁 Bento 2×3 均勻矩陣（頂部全寬日曆/年圖，下方 6 張圖表 2 欄對齊） */
+      body[data-tab="charts"] #mainView {
+        display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 16px;
+        gap: 18px;
+        align-items: start;
       }
-      #chartSection.active .panel-card {
+      body[data-tab="charts"] #calendarView,
+      body[data-tab="charts"] #dailyTrendViewCard,
+      body[data-tab="charts"] #yearlyTrendView {
+        grid-column: 1 / -1;
         margin-bottom: 0;
       }
-      #formSection, #pendingSection, #exportSection, #settingSection {
-        max-width: 680px;
+      body[data-tab="charts"] #mainChartPanel {
+        margin-bottom: 0;
+      }
+      body[data-tab="charts"] #chartSection.active {
+        display: contents !important;
+      }
+      body[data-tab="charts"] #chartSection .panel-card {
+        margin-bottom: 0;
+      }
+
+      /* 7. 明細頁全寬舒適閱讀 */
+      body[data-tab="list"] #txListPanel {
+        max-width: 960px;
+        margin: 0 auto;
+      }
+
+      /* 8. 待處理 / 匯出 / 設定置中寬度 */
+      #pendingSection, #exportSection, #settingSection {
+        max-width: 760px;
         margin-left: auto;
         margin-right: auto;
       }
-      /* 電腦版底部變身置中懸浮 macOS Dock */
-      #bottomTabBar {
+
+      /* 9. 新增 / 編輯帳目改為置中懸浮 macOS Sheet 彈窗（背景保留儀表板微模糊） */
+      #desktopFormBackdrop.show {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 9500;
+        background: rgba(15, 23, 42, 0.36);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        animation: iosBackdropIn 0.16s ease-out;
+      }
+      #formSection.active {
+        position: fixed;
+        top: 50%;
         left: 50%;
-        right: auto;
-        transform: translateX(-50%);
-        width: 560px;
-        bottom: 16px;
+        transform: translate(-50%, -50%);
+        width: 490px;
+        max-width: 92vw;
+        max-height: 88vh;
+        overflow-y: auto;
+        z-index: 9600;
+        margin: 0 !important;
         border-radius: 22px;
-        padding: 6px 12px;
-        border: 1px solid rgba(226, 232, 240, 0.9);
-        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+        box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28) !important;
+        animation: iosAlertPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      #appToast {
-        bottom: 92px;
-      }
+
+      /* 10. 桌面滑鼠懸停微動效 */
+      .day-cell { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+      .day-cell:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08); }
+      .detail-row { transition: background 0.12s ease; border-radius: 10px; }
+      #appToast { bottom: 26px; left: calc(50% + 126px); }
+      #syncStatusPill { top: 20px; right: 24px; }
     }
-    @media (min-width: 860px) and (prefers-color-scheme: dark) {
-      #bottomTabBar {
-        border-color: rgba(71, 85, 105, 0.85);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+    @media (min-width: 1024px) and (prefers-color-scheme: dark) {
+      #desktopSidebar {
+        background: rgba(15, 23, 42, 0.80);
+        border-color: rgba(148, 163, 184, 0.20);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+      }
+      .ds-nav-item:hover { background: rgba(255, 255, 255, 0.07); }
+      .ds-status-pill { background: rgba(255, 255, 255, 0.06); }
+      .ds-status-pill:hover { background: rgba(255, 255, 255, 0.11); }
+      #desktopModeSeg, #desktopRefreshBtn {
+        background: rgba(30, 41, 59, 0.80);
+        border-color: rgba(148, 163, 184, 0.22);
+        color: #f8fafc;
+      }
+      #desktopRefreshBtn:hover { background: rgba(51, 65, 85, 0.9); }
+      #cardDesktopInsight {
+        background: rgba(30, 41, 59, 0.84);
+        border-color: rgba(148, 163, 184, 0.22);
       }
     }
   </style>
 </head>
-<body>
+<body data-tab="overview">
+  <div id="bgImageLayer"></div>
   <div id="bgOverlay"></div>
 
   <!-- 🍎 原生 iOS 風格確認彈窗 -->
@@ -1448,6 +1781,54 @@
       </div>
     </div>
   </div>
+
+  <!-- 💻 電腦版左側毛玻璃 macOS Sidebar -->
+  <aside id="desktopSidebar" aria-label="主導覽">
+    <div class="ds-brand" id="dsBrandTitle" onclick="switchBottomTab('overview')">💸知止</div>
+    <button type="button" class="ds-add-btn" onclick="switchBottomTab('add')">
+      <span>＋ 新增記帳</span>
+      <span class="ds-kbd">N</span>
+    </button>
+    <div class="ds-nav-group">
+      <div class="ds-nav-label">帳本檢視</div>
+      <button type="button" class="ds-nav-item active" id="dsNav-overview" onclick="switchBottomTab('overview')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
+        <span>總覽儀表板</span>
+      </button>
+      <button type="button" class="ds-nav-item" id="dsNav-charts" onclick="switchBottomTab('charts')">
+        <svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/></svg>
+        <span>圖表分析</span>
+      </button>
+      <button type="button" class="ds-nav-item" id="dsNav-list" onclick="switchBottomTab('list')">
+        <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+        <span>消費明細</span>
+      </button>
+
+      <div class="ds-nav-label">工具與管理</div>
+      <button type="button" class="ds-nav-item" id="dsNav-pending" onclick="switchBottomTab('pending')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        <span>待處理交易</span>
+        <span class="ds-badge" id="dsPendingBadge">0</span>
+      </button>
+      <button type="button" class="ds-nav-item" id="dsNav-export" onclick="switchBottomTab('export')">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="7 8 12 3 17 8"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
+        <span>匯出報表</span>
+      </button>
+      <button type="button" class="ds-nav-item" id="dsNav-settings" onclick="switchBottomTab('settings')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>外觀與設定</span>
+      </button>
+    </div>
+    <div class="ds-footer">
+      <button type="button" class="ds-status-pill" id="dsTravelPill" onclick="switchBottomTab('settings')">
+        <span>✈️ 旅行模式</span>
+        <span id="dsTravelVal">關閉</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 💻 電腦版懸浮表單毛玻璃背景遮罩 -->
+  <div id="desktopFormBackdrop" onclick="toggleAddTxView()"></div>
 
   <div class="container">
     
@@ -1472,6 +1853,12 @@
         <button type="button" id="quickMonthLabel" onclick="toggleNavBar()" title="展開月份與日期區間選單">2026年 12月</button>
         <button type="button" class="qm-btn" onclick="stepMonth(1)" title="下個月">›</button>
       </div>
+      <div id="desktopModeSeg" role="tablist" aria-label="檢視模式">
+        <button type="button" class="ds-seg-btn active" id="dsSegMonth" onclick="setDesktopPeriodMode('month')">月度</button>
+        <button type="button" class="ds-seg-btn" id="dsSegYear" onclick="setDesktopPeriodMode('year')">全年</button>
+        <button type="button" class="ds-seg-btn" id="dsSegRange" onclick="setDesktopPeriodMode('range')">自訂區間</button>
+      </div>
+      <button type="button" id="desktopRefreshBtn" onclick="refreshData()" title="立即從雲端同步">🔄 同步</button>
       <div class="nav-bar" id="navBar">
         <div class="nav-top">
           <div class="select-group" id="monthSelectorGroup">
@@ -1842,6 +2229,11 @@
         <div class="title" id="secondaryYearTitle"><span>2026 Yearly Total</span></div>
         <div class="amount" id="secondaryYearAmount">$0.0</div>
         <div class="sub-amount" id="secondaryAvgAmount">$0.0 / mo</div>
+      </div>
+      <div class="summary-card" id="cardDesktopInsight">
+        <div class="title"><span>📊 消費筆數與日均</span></div>
+        <div class="amount" id="desktopTxCount">0 筆</div>
+        <div class="sub-amount" id="desktopDailyAvg">$0.0 / 日</div>
       </div>
     </div>
 
@@ -2238,6 +2630,11 @@
       if (badge) {
         badge.innerText = count > 99 ? '99+' : String(count);
         badge.classList.toggle('show', count > 0);
+      }
+      const dsBadge = document.getElementById('dsPendingBadge');
+      if (dsBadge) {
+        dsBadge.innerText = count > 99 ? '99+' : String(count);
+        dsBadge.classList.toggle('show', count > 0);
       }
 
       if (banner && txt) {
@@ -2853,6 +3250,7 @@
     let lastExportFilename = 'expense_report.png';
 
     function updateBottomTabActive(tabKey) {
+      document.body.dataset.tab = tabKey || 'overview';
       const map = {
         overview: 'tabOverview',
         charts: 'tabCharts',
@@ -2865,7 +3263,62 @@
         const el = document.getElementById(id);
         if (el) el.classList.toggle('active', id === map[tabKey]);
       });
+      ['overview', 'charts', 'list', 'pending', 'export', 'settings'].forEach(k => {
+        const dsEl = document.getElementById('dsNav-' + k);
+        if (dsEl) dsEl.classList.toggle('active', k === tabKey);
+      });
     }
+
+    function setDesktopPeriodMode(mode) {
+      const monthSel = document.getElementById('monthSelect');
+      const navBar = document.getElementById('navBar');
+      const rangePanel = document.getElementById('rangePanel');
+      if (mode === 'month') {
+        isRangeMode = false;
+        activeRange = null;
+        activeStatMode = 'monthly';
+        if (monthSel && monthSel.value === 'ALL') {
+          monthSel.value = String(new Date().getMonth() + 1);
+        }
+        if (rangePanel) rangePanel.classList.remove('active');
+        if (navBar) navBar.classList.remove('active');
+        onMonthChange();
+      } else if (mode === 'year') {
+        isRangeMode = false;
+        activeRange = null;
+        activeStatMode = 'yearlyAvg';
+        if (monthSel) monthSel.value = 'ALL';
+        if (rangePanel) rangePanel.classList.remove('active');
+        if (navBar) navBar.classList.remove('active');
+        updateDashboard();
+        applyBottomTabVisibility();
+      } else if (mode === 'range') {
+        if (navBar) navBar.classList.add('active');
+        if (rangePanel) rangePanel.classList.add('active');
+      }
+    }
+
+    // ⌨️ 電腦版鍵盤快捷鍵（N 新增記帳、Esc 關閉彈窗）
+    document.addEventListener('keydown', function(e) {
+      if (window.innerWidth < 1024) return;
+      const tag = (e.target && e.target.tagName || '').toLowerCase();
+      const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+      if (e.key === 'Escape') {
+        const iosBack = document.getElementById('iosConfirmBackdrop');
+        if (iosBack && iosBack.classList.contains('show')) {
+          const cancelBtn = document.getElementById('iosConfirmCancel');
+          if (cancelBtn) cancelBtn.click();
+          return;
+        }
+        const formSec = document.getElementById('formSection');
+        if (formSec && formSec.classList.contains('active')) {
+          toggleAddTxView();
+        }
+      } else if (!isTyping && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'n' || e.key === 'N')) {
+        e.preventDefault();
+        switchBottomTab('add');
+      }
+    });
 
     function applyBottomTabVisibility() {
       const sumGrid = document.getElementById('summaryGrid');
@@ -2919,15 +3372,19 @@
         sumGrid.style.display = 'grid';
         mainView.style.display = 'block';
         if (mainChart) mainChart.style.display = 'block';
+        if (chartSec && !isPieView) {
+          chartSec.style.display = 'none';
+          chartSec.classList.remove('active');
+        }
         if (txPanel) txPanel.style.display = 'block';
       } else if (currentBottomTab === 'charts') {
         sumGrid.style.display = 'grid';
         mainView.style.display = 'block';
-        if (calView) calView.style.display = 'none';
-        if (dailyCard) dailyCard.style.display = 'none';
-        if (yearlyCard) yearlyCard.style.display = 'none';
         if (mainChart) mainChart.style.display = 'block';
-        if (chartSec) chartSec.style.display = 'block';
+        if (chartSec) {
+          chartSec.style.display = 'block';
+          chartSec.classList.add('active');
+        }
         if (txPanel) txPanel.style.display = 'none';
       } else if (currentBottomTab === 'list') {
         sumGrid.style.display = 'none';
@@ -2936,7 +3393,10 @@
         if (dailyCard) dailyCard.style.display = 'none';
         if (yearlyCard) yearlyCard.style.display = 'none';
         if (mainChart) mainChart.style.display = 'none';
-        if (chartSec) chartSec.style.display = 'none';
+        if (chartSec) {
+          chartSec.style.display = 'none';
+          chartSec.classList.remove('active');
+        }
         if (txPanel) txPanel.style.display = 'block';
       }
     }
@@ -3568,12 +4028,16 @@
         repVal = 'no-repeat';
       }
       const posVal = pos || 'center';
-      [document.documentElement, document.body].forEach(el => {
-        el.style.backgroundImage = urlStr;
-        el.style.backgroundSize = sizeVal;
-        el.style.backgroundRepeat = repVal;
-        el.style.backgroundPosition = posVal;
-      });
+      const bgLayer = document.getElementById('bgImageLayer');
+      if (bgLayer) {
+        bgLayer.style.backgroundImage = urlStr;
+        bgLayer.style.backgroundSize = sizeVal;
+        bgLayer.style.backgroundRepeat = repVal;
+        bgLayer.style.backgroundPosition = posVal;
+      }
+      // 清除舊有 html/body 背景，避免雙層重疊或捲動跳動
+      document.documentElement.style.backgroundImage = 'none';
+      document.body.style.backgroundImage = 'none';
     }
 
     function onBgSizeModeChange() {
@@ -3689,8 +4153,8 @@
 
 
     function previewBgPosition(pos) {
-      document.documentElement.style.backgroundPosition = pos;
-      document.body.style.backgroundPosition = pos;
+      const bgLayer = document.getElementById('bgImageLayer');
+      if (bgLayer) bgLayer.style.backgroundPosition = pos;
       updateBgLivePreview();
     }
 
@@ -3971,6 +4435,16 @@
       refreshParsedConfig();
       if (configData.title) {
         document.getElementById('mainHeaderTitle').innerText = configData.title;
+        const dsBrand = document.getElementById('dsBrandTitle');
+        if (dsBrand) dsBrand.innerText = configData.title;
+      }
+      const dsTravelPill = document.getElementById('dsTravelPill');
+      const dsTravelVal = document.getElementById('dsTravelVal');
+      if (dsTravelPill && dsTravelVal) {
+        const tOn = String(configData.travelMode || '').toLowerCase() === 'true';
+        const tCur = (configData.travelCurrency || 'JPY').toUpperCase();
+        dsTravelPill.classList.toggle('travel-on', tOn);
+        dsTravelVal.innerText = tOn ? `${tCur} 開啟中` : '關閉';
       }
 
 
@@ -4093,6 +4567,8 @@
       const mainView = document.getElementById('mainDashboardView');
       const sumGrid = document.getElementById('summaryGrid');
       const addBtn = document.getElementById('addTxBtn');
+      const backdrop = document.getElementById('desktopFormBackdrop');
+      const isDesktop = window.innerWidth >= 1024;
       const isVisible = formSec.classList.contains('active');
 
 
@@ -4100,17 +4576,23 @@
         settingSec.classList.remove('active');
         initAddTxDefaults();
         formSec.classList.add('active');
-        mainView.style.display = 'none';
-        sumGrid.style.display = 'none';
+        if (isDesktop) {
+          if (backdrop) backdrop.classList.add('show');
+        } else {
+          mainView.style.display = 'none';
+          sumGrid.style.display = 'none';
+        }
         addBtn.classList.add('active');
         addBtn.innerText = '✕';
       } else {
         formSec.classList.remove('active');
+        if (backdrop) backdrop.classList.remove('show');
         mainView.style.display = 'block';
         sumGrid.style.display = 'grid';
         addBtn.classList.remove('active');
         addBtn.innerText = '➕';
         updateDashboard();
+        applyBottomTabVisibility();
       }
     }
 
@@ -4279,10 +4761,15 @@
       const addBtn = document.getElementById('addTxBtn');
 
 
+      const backdrop = document.getElementById('desktopFormBackdrop');
       settingSec.classList.remove('active');
       formSec.classList.add('active');
-      mainView.style.display = 'none';
-      sumGrid.style.display = 'none';
+      if (window.innerWidth >= 1024) {
+        if (backdrop) backdrop.classList.add('show');
+      } else {
+        mainView.style.display = 'none';
+        sumGrid.style.display = 'none';
+      }
       addBtn.classList.add('active');
       addBtn.innerText = '✕';
     }
@@ -4477,6 +4964,24 @@
       
       document.getElementById('primaryTitle').innerHTML = `<span>✨ ${primaryTitleText}</span>`;
       document.getElementById('primaryAmount').innerText = `$ ${monthSelectedTotal.toFixed(1)}`;
+
+      // 💻 同步電腦版第 3 張 KPI 卡（筆數 & 日均）與頂部 Segmented Control
+      const dsTxEl = document.getElementById('desktopTxCount');
+      const dsDailyEl = document.getElementById('desktopDailyAvg');
+      if (dsTxEl && dsDailyEl) {
+        const txCount = monthFilteredData.length;
+        const activeDays = new Set(monthFilteredData.map(d => d.dateStr)).size || 1;
+        dsTxEl.innerText = `${txCount} 筆`;
+        dsDailyEl.innerText = `$ ${(monthSelectedTotal / activeDays).toFixed(1)} / 消費日`;
+      }
+      const segM = document.getElementById('dsSegMonth');
+      const segY = document.getElementById('dsSegYear');
+      const segR = document.getElementById('dsSegRange');
+      if (segM && segY && segR) {
+        segM.classList.toggle('active', !isRangeMode && monthVal !== 'ALL' && activeStatMode !== 'yearlyAvg');
+        segY.classList.toggle('active', !isRangeMode && (monthVal === 'ALL' || activeStatMode === 'yearlyAvg'));
+        segR.classList.toggle('active', Boolean(isRangeMode));
+      }
 
 
       // 3. 處理上方日曆 vs 每日趨勢圖 vs 年度趨勢圖的顯示
