@@ -7,25 +7,30 @@
   <!-- 🎯 iOS 全螢幕 Web App 模式 -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="知止記帳">
+  <meta id="appleAppTitle" name="apple-mobile-web-app-title" content="知止記帳">
   
   <title>知止記帳</title>
   
-  <!-- 🎯 iOS 主畫面 Web App Icon（建議搭配 Imgur 直鏈） -->
-  <link rel="apple-touch-icon" href="./icon.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
-  <link rel="apple-touch-icon-precomposed" href="./icon.png">
-  <link rel="shortcut icon" href="./icon.png">
+  <!-- 🎯 iOS 主畫面 Web App Icon（支援自訂上傳覆蓋） -->
+  <link id="appAppleIcon" rel="apple-touch-icon" href="./icon.png">
+  <link id="appAppleIcon180" rel="apple-touch-icon" sizes="180x180" href="./icon.png">
+  <link id="appAppleIconPre" rel="apple-touch-icon-precomposed" href="./icon.png">
+  <link id="appFavicon" rel="shortcut icon" href="./icon.png">
 
-
-
-
-
-
-  <!-- ... 其它 Script & CSS 保持不變 ... -->
-
-
-  <link rel="manifest" href="./manifest.json">
+  <link id="pwaManifestLink" rel="manifest" href="./manifest.json">
+  <script>
+    (function() {
+      try {
+        var cachedIcon = localStorage.getItem('wow_custom_icon_data_v1');
+        if (cachedIcon) {
+          ['appAppleIcon', 'appAppleIcon180', 'appAppleIconPre', 'appFavicon'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.href = cachedIcon;
+          });
+        }
+      } catch (e) {}
+    })();
+  </script>
 
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -1216,6 +1221,215 @@
       .ios-alert-btn.confirm.destructive { color: #ff453a; }
       .ios-alert-btn:active { background: rgba(255, 255, 255, 0.08); }
     }
+
+    /* 📱 自訂 App Icon 與背景即時預覽器 */
+    .icon-uploader-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: rgba(248, 250, 252, 0.85);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      margin-bottom: 6px;
+    }
+    .icon-squircle-preview {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      object-fit: cover;
+      background: #e2e8f0;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+      flex-shrink: 0;
+    }
+    .bg-preview-card {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(241, 245, 249, 0.8);
+      border: 1px solid #e2e8f0;
+    }
+    .bg-preview-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .bg-preview-toggle {
+      display: inline-flex;
+      background: rgba(226, 232, 240, 0.85);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .bg-preview-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .bg-preview-toggle button.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+    .bg-preview-stage {
+      position: relative;
+      margin: 0 auto;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1.5px solid rgba(148, 163, 184, 0.45);
+      background-color: var(--bg);
+      transition: width 0.2s ease, height 0.2s ease;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+    }
+    .bg-preview-stage.mobile {
+      width: 148px;
+      height: 240px;
+    }
+    .bg-preview-stage.desktop {
+      width: 100%;
+      height: 170px;
+    }
+    .bg-preview-mask {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .bg-preview-mock {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .bg-preview-mock-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--card-bg);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .bg-preview-mock-card {
+      width: 82%;
+      max-width: 210px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .bg-preview-mock-card strong {
+      display: block;
+      font-size: 15px;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .icon-uploader-box, .bg-preview-card {
+        background: rgba(15, 23, 42, 0.65);
+        border-color: #334155;
+      }
+      .bg-preview-toggle { background: rgba(30, 41, 59, 0.9); }
+      .bg-preview-toggle button.active { background: #334155; color: #f8fafc; }
+    }
+
+    /* 💻 電腦版 / iPad 橫屏自動響應式排版 */
+    @media (min-width: 860px) {
+      body {
+        padding-bottom: 104px !important;
+      }
+      .container {
+        max-width: 1040px;
+        padding: 24px 28px 24px;
+      }
+      .header {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .header .nav-bar {
+        flex-basis: 100%;
+      }
+      .summary-grid {
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+      .summary-card {
+        padding: 18px 20px;
+      }
+      #mainView {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+      #calendarView, #dailyTrendViewCard {
+        grid-column: 1;
+        margin-bottom: 0;
+      }
+      #mainChartPanel {
+        grid-column: 2;
+        margin-bottom: 0;
+      }
+      #yearlyTrendView, #txListPanel, #chartSection {
+        grid-column: 1 / -1;
+      }
+      #chartSection.active {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      #chartSection.active .panel-card {
+        margin-bottom: 0;
+      }
+      #formSection, #pendingSection, #exportSection, #settingSection {
+        max-width: 680px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      /* 電腦版底部變身置中懸浮 macOS Dock */
+      #bottomTabBar {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        width: 560px;
+        bottom: 16px;
+        border-radius: 22px;
+        padding: 6px 12px;
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      }
+      #appToast {
+        bottom: 92px;
+      }
+    }
+    @media (min-width: 860px) and (prefers-color-scheme: dark) {
+      #bottomTabBar {
+        border-color: rgba(71, 85, 105, 0.85);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      }
+    }
   </style>
 </head>
 <body>
@@ -1315,6 +1529,25 @@
             <label>Dashboard Title (App 名稱)</label>
             <input type="text" id="cfgTitle" placeholder="App Title">
           </div>
+
+          <div class="form-group">
+            <label>📱 主畫面 App Icon（自訂桌面圖示）</label>
+            <div class="icon-uploader-box">
+              <img id="cfgAppIconPreview" class="icon-squircle-preview" src="./icon.png" alt="App Icon">
+              <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:6px;">
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <input type="file" id="appIconFilePicker" accept="image/*" style="display:none;" onchange="handleAppIconUpload(this)">
+                  <button type="button" class="btn-action primary" style="padding:7px 11px; font-size:12px;" onclick="document.getElementById('appIconFilePicker').click()">📁 上傳 Icon</button>
+                  <button type="button" class="btn-action" style="padding:7px 10px; font-size:12px;" onclick="resetAppIcon()">↺ 還原預設</button>
+                </div>
+                <input type="text" id="cfgAppIcon" placeholder="或貼上圖片直鏈（自動轉 180×180）" style="padding:6px 10px; font-size:12px;" oninput="previewAppIconUrl(this.value)">
+              </div>
+            </div>
+            <div style="font-size:11px; color:var(--text-muted); line-height:1.45;">
+              💡 儲存後，喺 iPhone Safari 打開網頁再按「分享 → 加入主畫面」就會顯示你嘅自訂圖示！
+            </div>
+          </div>
+
           <div class="form-group">
             <label>Title Font Size (px)</label>
             <div class="slider-container">
@@ -1330,34 +1563,82 @@
             </div>
           </div>
           <div class="form-group">
-            <label>Background Image (Google Drive Link or Upload)</label>
-            <div style="display:flex; gap:6px; margin-bottom:6px;">
-              <input type="text" id="cfgBgPhoto" placeholder="Paste link or upload photo" style="flex:1;">
+            <label>🖼️ Background Image（自訂背景相）</label>
+            <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+              <input type="text" id="cfgBgPhoto" placeholder="貼上圖片連結或上傳相片" style="flex:1; min-width:150px;" oninput="updateBgLivePreview()">
               <input type="file" id="bgImageFilePicker" accept="image/*" style="display:none;" onchange="handleBgImageUpload(this)">
-              <button type="button" class="btn-action primary" onclick="document.getElementById('bgImageFilePicker').click()">📁 上傳原圖</button>
+              <button type="button" class="btn-action primary" onclick="document.getElementById('bgImageFilePicker').click()">📁 上傳</button>
+              <button type="button" class="btn-action" onclick="cropCurrentInputBg()" title="裁剪顯示範圍">✂️ 裁剪</button>
+              <button type="button" class="btn-action danger" onclick="clearBgPhoto()" title="清除背景相">🗑️</button>
             </div>
-            <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
-              <label style="font-size:12px; color:var(--text-muted); margin:0;">對齊位置 (Focus Area):</label>
-              <select id="cfgBgPosition" style="flex:1; padding:6px; font-size:12px;" onchange="previewBgPosition(this.value)">
-                <option value="center">🎯 置中 (Center)</option>
-                <option value="top">⬆️ 顯示頂部 (Top)</option>
-                <option value="bottom">⬇️ 顯示底部 (Bottom)</option>
-                <option value="left">⬅️ 顯示左側 (Left)</option>
-                <option value="right">➡️ 顯示右側 (Right)</option>
-              </select>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
+              <div>
+                <label style="font-size:11px; color:var(--text-muted); margin-bottom:3px; display:block;">顯示模式</label>
+                <select id="cfgBgSizeMode" style="padding:7px 8px; font-size:12px;" onchange="onBgSizeModeChange()">
+                  <option value="cover">🖼️ 全屏鋪滿（推薦）</option>
+                  <option value="custom">🔍 自訂縮放大小</option>
+                  <option value="contain">📐 完整顯示（不裁切）</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:11px; color:var(--text-muted); margin-bottom:3px; display:block;">對齊位置</label>
+                <select id="cfgBgPosition" style="padding:7px 8px; font-size:12px;" onchange="updateBgLivePreview()">
+                  <option value="center">🎯 置中 (Center)</option>
+                  <option value="top">⬆️ 靠頂 (Top)</option>
+                  <option value="bottom">⬇️ 靠底 (Bottom)</option>
+                  <option value="left">⬅️ 靠左 (Left)</option>
+                  <option value="right">➡️ 靠右 (Right)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="bgCustomScaleRow" style="margin-top:8px; display:none;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <label style="font-size:11px; color:var(--text-muted); margin:0;">背景縮放大小（Zoom %）</label>
+                <select id="cfgBgRepeat" style="width:auto; flex:none; padding:4px 8px; font-size:11px;" onchange="updateBgLivePreview()">
+                  <option value="repeat">🔄 平鋪重複</option>
+                  <option value="no-repeat">1️⃣ 單張不重複</option>
+                </select>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="cfgBgScale" min="30" max="220" step="5" value="100" oninput="document.getElementById('bgScaleVal').innerText = this.value + '%'; updateBgLivePreview();">
+                <span class="slider-value" id="bgScaleVal">100%</span>
+              </div>
+            </div>
+
+            <!-- 👁️ 即時雙裝置背景預覽 -->
+            <div class="bg-preview-card">
+              <div class="bg-preview-bar">
+                <span style="font-size:12px; font-weight:700; color:var(--text);">👁️ 背景即時預覽</span>
+                <div class="bg-preview-toggle">
+                  <button type="button" id="bgPrevBtnMobile" class="active" onclick="setBgPreviewDevice('mobile')">📱 手機</button>
+                  <button type="button" id="bgPrevBtnDesktop" onclick="setBgPreviewDevice('desktop')">💻 電腦</button>
+                </div>
+              </div>
+              <div id="bgPreviewStage" class="bg-preview-stage mobile">
+                <div id="bgPreviewMask" class="bg-preview-mask"></div>
+                <div class="bg-preview-mock">
+                  <div class="bg-preview-mock-pill">💸知止 · 2026年 12月</div>
+                  <div class="bg-preview-mock-card" id="bgPreviewMockCard">
+                    本月支出
+                    <strong>$12,480</strong>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
           <div class="form-group">
             <label>BG Photo Opacity / Mask Transparency (%)</label>
             <div class="slider-container">
-              <input type="range" id="cfgBgTransparency" min="0" max="100" value="85" oninput="previewBgTransparency(this.value)">
+              <input type="range" id="cfgBgTransparency" min="0" max="100" value="85" oninput="previewBgTransparency(this.value); updateBgLivePreview();">
               <span class="slider-value" id="bgTransVal">85%</span>
             </div>
           </div>
           <div class="form-group">
             <label>Widget Card Opacity (%)</label>
             <div class="slider-container">
-              <input type="range" id="cfgWidgetTransparency" min="20" max="100" value="92" oninput="previewWidgetTransparency(this.value)">
+              <input type="range" id="cfgWidgetTransparency" min="20" max="100" value="92" oninput="previewWidgetTransparency(this.value); updateBgLivePreview();">
               <span class="slider-value" id="widgetTransVal">92%</span>
             </div>
           </div>
@@ -3195,15 +3476,34 @@
 
     function populateSettingForm() {
       document.getElementById('cfgTitle').value = configData.title || "⚡ WoW Dashboard HKD$ 🪙";
+      const iconInput = document.getElementById('cfgAppIcon');
+      const iconPrev = document.getElementById('cfgAppIconPreview');
+      const savedIcon = configData.appIcon || "";
+      if (iconInput) iconInput.value = savedIcon;
+      if (iconPrev) {
+        let cachedData = "";
+        try { cachedData = localStorage.getItem('wow_custom_icon_data_v1') || ""; } catch (e) {}
+        iconPrev.src = savedIcon ? (savedIcon.includes('imgur.com') ? savedIcon : parseDriveLink(savedIcon)) : (cachedData || './icon.png');
+      }
+
       document.getElementById('cfgTitleFontSize').value = configData.titleFontSize || "20";
       document.getElementById('fontSizeVal').innerText = (configData.titleFontSize || "20") + "px";
       document.getElementById('cfgWidgetFontScale').value = configData.widgetFontScale || "1.0";
       document.getElementById('fontScaleVal').innerText = (configData.widgetFontScale || "1.0") + "x";
       document.getElementById('cfgBgPhoto').value = configData.bgPhoto || "";
+      if (document.getElementById('cfgBgPosition')) document.getElementById('cfgBgPosition').value = configData.bgPosition || "center";
+      if (document.getElementById('cfgBgSizeMode')) document.getElementById('cfgBgSizeMode').value = configData.bgSizeMode || "cover";
+      if (document.getElementById('cfgBgScale')) {
+        const sc = configData.bgScale || "100";
+        document.getElementById('cfgBgScale').value = sc;
+        document.getElementById('bgScaleVal').innerText = sc + "%";
+      }
+      if (document.getElementById('cfgBgRepeat')) document.getElementById('cfgBgRepeat').value = configData.bgRepeat || "no-repeat";
       document.getElementById('cfgBgTransparency').value = configData.bgTransparency || "85";
       document.getElementById('bgTransVal').innerText = (configData.bgTransparency || "85") + "%";
       document.getElementById('cfgWidgetTransparency').value = configData.widgetTransparency || "92";
       document.getElementById('widgetTransVal').innerText = (configData.widgetTransparency || "92") + "%";
+      onBgSizeModeChange();
 
 
       let mColor = configData.monthlyCardColor || "linear-gradient(135deg, #6366f1, #4f46e5)";
@@ -3253,8 +3553,108 @@
       document.getElementById('cfgWaterFillColor').value = waterColor.startsWith('#') ? waterColor : '#4f46e5';
     }
 
+    function applyBgStyles(bgPhoto, mode, scale, repeat, pos) {
+      const urlStr = bgPhoto ? `url('${parseDriveLink(bgPhoto)}')` : 'none';
+      let sizeVal = 'cover';
+      let repVal = 'no-repeat';
+      if (mode === 'contain') {
+        sizeVal = 'contain';
+        repVal = 'no-repeat';
+      } else if (mode === 'custom') {
+        sizeVal = (parseInt(scale, 10) || 100) + '% auto';
+        repVal = repeat || 'repeat';
+      } else {
+        sizeVal = 'cover';
+        repVal = 'no-repeat';
+      }
+      const posVal = pos || 'center';
+      [document.documentElement, document.body].forEach(el => {
+        el.style.backgroundImage = urlStr;
+        el.style.backgroundSize = sizeVal;
+        el.style.backgroundRepeat = repVal;
+        el.style.backgroundPosition = posVal;
+      });
+    }
 
-    // 1. 本地檔案上傳 -> 自動開啟 Crop 視窗
+    function onBgSizeModeChange() {
+      const modeEl = document.getElementById('cfgBgSizeMode');
+      const customRow = document.getElementById('bgCustomScaleRow');
+      if (modeEl && customRow) {
+        customRow.style.display = (modeEl.value === 'custom') ? 'block' : 'none';
+      }
+      updateBgLivePreview();
+    }
+
+    function setBgPreviewDevice(device) {
+      const stage = document.getElementById('bgPreviewStage');
+      const btnM = document.getElementById('bgPrevBtnMobile');
+      const btnD = document.getElementById('bgPrevBtnDesktop');
+      if (!stage) return;
+      stage.classList.toggle('mobile', device !== 'desktop');
+      stage.classList.toggle('desktop', device === 'desktop');
+      if (btnM) btnM.classList.toggle('active', device !== 'desktop');
+      if (btnD) btnD.classList.toggle('active', device === 'desktop');
+    }
+
+    function updateBgLivePreview() {
+      const rawUrl = (document.getElementById('cfgBgPhoto') ? document.getElementById('cfgBgPhoto').value.trim() : '');
+      const mode = (document.getElementById('cfgBgSizeMode') ? document.getElementById('cfgBgSizeMode').value : 'cover');
+      const scale = (document.getElementById('cfgBgScale') ? document.getElementById('cfgBgScale').value : '100');
+      const repeat = (document.getElementById('cfgBgRepeat') ? document.getElementById('cfgBgRepeat').value : 'no-repeat');
+      const pos = (document.getElementById('cfgBgPosition') ? document.getElementById('cfgBgPosition').value : 'center');
+      const bgTrans = (parseFloat(document.getElementById('cfgBgTransparency') ? document.getElementById('cfgBgTransparency').value : 85) || 0) / 100;
+      const widgetTrans = (parseFloat(document.getElementById('cfgWidgetTransparency') ? document.getElementById('cfgWidgetTransparency').value : 92) || 92) / 100;
+
+      // 即時套用到實際頁面背景
+      applyBgStyles(rawUrl, mode, scale, repeat, pos);
+
+      // 同步更新預覽視窗
+      const stage = document.getElementById('bgPreviewStage');
+      const mask = document.getElementById('bgPreviewMask');
+      const mockCard = document.getElementById('bgPreviewMockCard');
+      if (stage) {
+        stage.style.backgroundImage = rawUrl ? `url('${parseDriveLink(rawUrl)}')` : 'none';
+        stage.style.backgroundPosition = pos;
+        if (mode === 'contain') {
+          stage.style.backgroundSize = 'contain';
+          stage.style.backgroundRepeat = 'no-repeat';
+        } else if (mode === 'custom') {
+          stage.style.backgroundSize = (parseInt(scale, 10) || 100) + '% auto';
+          stage.style.backgroundRepeat = repeat;
+        } else {
+          stage.style.backgroundSize = 'cover';
+          stage.style.backgroundRepeat = 'no-repeat';
+        }
+      }
+      if (mask) mask.style.background = `rgba(248, 250, 252, ${bgTrans})`;
+      if (mockCard) mockCard.style.background = `rgba(255, 255, 255, ${widgetTrans})`;
+    }
+
+    function clearBgPhoto() {
+      const inp = document.getElementById('cfgBgPhoto');
+      if (inp) inp.value = '';
+      updateBgLivePreview();
+      showToast('已清除背景相（記得按 Save Settings）');
+    }
+
+    function previewAppIconUrl(val) {
+      const prev = document.getElementById('cfgAppIconPreview');
+      if (!prev) return;
+      const v = String(val || '').trim();
+      prev.src = v ? (v.includes('imgur.com') ? v : parseDriveLink(v)) : './icon.png';
+    }
+
+    function resetAppIcon() {
+      const inp = document.getElementById('cfgAppIcon');
+      const prev = document.getElementById('cfgAppIconPreview');
+      if (inp) inp.value = '';
+      if (prev) prev.src = './icon.png';
+      try { localStorage.removeItem('wow_custom_icon_data_v1'); } catch (e) {}
+      updateAppIconAndManifest('./icon.png', document.getElementById('cfgTitle').value.trim());
+      showToast('已還原預設 App Icon（記得按 Save Settings）');
+    }
+
+    // 1. 本地檔案上傳 -> 自動上傳到 Google Drive 並即時預覽
     function handleBgImageUpload(input) {
       if (input.files && input.files[0]) {
         let file = input.files[0];
@@ -3275,9 +3675,8 @@
               document.getElementById('loadingOverlay').classList.remove('active');
               if (res && res.status === "Success") {
                 document.getElementById('cfgBgPhoto').value = res.url;
-                document.documentElement.style.backgroundImage = `url('${res.url}')`;
-                document.body.style.backgroundImage = `url('${res.url}')`;
-                showToast('✅ 背景圖片已上傳並套用', 'success');
+                updateBgLivePreview();
+                showToast('✅ 背景圖片已上傳，可即時調校大小及預覽', 'success');
               } else {
                 alert("Upload failed: " + (res ? res.message : "Unknown error"));
               }
@@ -3292,6 +3691,7 @@
     function previewBgPosition(pos) {
       document.documentElement.style.backgroundPosition = pos;
       document.body.style.backgroundPosition = pos;
+      updateBgLivePreview();
     }
 
 
@@ -3329,10 +3729,14 @@
 
       const newConfig = {
         title: document.getElementById('cfgTitle').value.trim(),
-        appIcon: configData.appIcon || "",
+        appIcon: document.getElementById('cfgAppIcon') ? document.getElementById('cfgAppIcon').value.trim() : (configData.appIcon || ""),
         titleFontSize: document.getElementById('cfgTitleFontSize').value,
         widgetFontScale: document.getElementById('cfgWidgetFontScale').value,
         bgPhoto: document.getElementById('cfgBgPhoto').value.trim(),
+        bgPosition: document.getElementById('cfgBgPosition') ? document.getElementById('cfgBgPosition').value : "center",
+        bgSizeMode: document.getElementById('cfgBgSizeMode') ? document.getElementById('cfgBgSizeMode').value : "cover",
+        bgScale: document.getElementById('cfgBgScale') ? document.getElementById('cfgBgScale').value : "100",
+        bgRepeat: document.getElementById('cfgBgRepeat') ? document.getElementById('cfgBgRepeat').value : "no-repeat",
         bgTransparency: document.getElementById('cfgBgTransparency').value,
         widgetTransparency: document.getElementById('cfgWidgetTransparency').value,
         monthlyCardColor: document.getElementById('monthlyColorText').value.trim(),
@@ -3586,11 +3990,13 @@
       if (configData.widgetFontScale) {
         document.documentElement.style.setProperty('--font-scale', configData.widgetFontScale);
       }
-      if (configData.bgPhoto) {
-        let bgUrl = parseDriveLink(configData.bgPhoto);
-        document.documentElement.style.backgroundImage = `url('${bgUrl}')`;
-        document.body.style.backgroundImage = `url('${bgUrl}')`;
-      }
+      applyBgStyles(
+        configData.bgPhoto || "",
+        configData.bgSizeMode || "cover",
+        configData.bgScale || "100",
+        configData.bgRepeat || "no-repeat",
+        configData.bgPosition || "center"
+      );
       let bgTrans = parseFloat(configData.bgTransparency) / 100;
       if (!isNaN(bgTrans)) document.getElementById('bgOverlay').style.background = `rgba(248, 250, 252, ${bgTrans})`;
 
@@ -5418,13 +5824,9 @@
           if (res && res.status === "Success") {
             // 成功獲得 Google Drive 輕量直鏈！
             document.getElementById('cfgBgPhoto').value = res.url;
-            
-            // 即時預覽背景
-            document.documentElement.style.backgroundImage = `url('${res.url}')`;
-            document.body.style.backgroundImage = `url('${res.url}')`;
-            
+            updateBgLivePreview();
             closeCropModal();
-            alert("背景裁剪並上載成功！記得點擊「💾 Save Settings」儲存設定。");
+            showToast('✅ 背景裁剪已上載！記得按 Save Settings 儲存', 'success');
           } else {
             alert("上載失敗: " + (res ? res.message : "未知錯誤"));
           }
@@ -5433,9 +5835,7 @@
     }
 
 
-        // 處理 App Icon 上傳至 Drive
-    // 處理 App Icon 上傳至 Drive
-    // 🎯 強制將上傳圖片壓縮轉化為 iOS 專用的 180x180 PNG 正方形 App Icon
+    // 🎯 強制將上傳圖片壓縮轉化為 iOS 專用的 180x180 PNG 正方形 App Icon，並即時緩存 Data URI 供 Safari 加入主畫面使用
     function handleAppIconUpload(input) {
       if (input.files && input.files[0]) {
         let file = input.files[0];
@@ -5455,35 +5855,38 @@
             let ctx = canvas.getContext('2d');
 
 
-            // 滿版繪製正方形圖片
+            // 滿版置中裁切繪製正方形圖片
             let minSide = Math.min(img.width, img.height);
             let sx = (img.width - minSide) / 2;
             let sy = (img.height - minSide) / 2;
             ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 180, 180);
 
 
-            // 轉成純正 PNG Base64 數據
-            let pngBase64 = canvas.toDataURL('image/png').split(',')[1];
+            // 轉成純正 PNG Data URI 與 Base64
+            let pngDataUrl = canvas.toDataURL('image/png');
+            let pngBase64 = pngDataUrl.split(',')[1];
 
+            // ⚡ 即時存入本地供 iOS Safari「加入主畫面」秒讀，免跨域延遲
+            try { localStorage.setItem('wow_custom_icon_data_v1', pngDataUrl); } catch (err) {}
+            const prev = document.getElementById('cfgAppIconPreview');
+            if (prev) prev.src = pngDataUrl;
+            const currentTitle = document.getElementById('cfgTitle').value.trim();
+            updateAppIconAndManifest(pngDataUrl, currentTitle);
 
             google.script.run
               .withFailureHandler(err => {
                 document.getElementById('loadingOverlay').classList.remove('active');
-                alert("Icon 上傳失敗: " + err.message);
+                showToast('⚠️ 雲端備份失敗，但本地 Icon 已套用', 'warn');
               })
               .withSuccessHandler(res => {
                 document.getElementById('loadingOverlay').classList.remove('active');
                 if (res && res.status === "Success") {
-                  document.getElementById('cfgAppIcon').value = res.url;
-                  document.getElementById('cfgAppIconPreview').src = res.url;
-                  document.getElementById('cfgAppIconPreview').style.display = 'inline-block';
-                  
-                  let currentTitle = document.getElementById('cfgTitle').value.trim();
-                  updateAppIconAndManifest(res.url, currentTitle);
-                  
-                  alert("App Icon 已自動優化為 iOS 180x180 格式！請務必點擊「💾 Save Settings」！");
+                  const inp = document.getElementById('cfgAppIcon');
+                  if (inp) inp.value = res.url;
+                  updateAppIconAndManifest(pngDataUrl, currentTitle);
+                  showToast('✅ App Icon 已優化為 180×180！記得按 Save Settings', 'success');
                 } else {
-                  alert("Upload failed: " + (res ? res.message : "Unknown error"));
+                  showToast('⚠️ 雲端備份失敗，但本地 Icon 已套用', 'warn');
                 }
               })
               .uploadImageToDrive(pngBase64, "image/png", "app_icon_180.png");
@@ -5495,55 +5898,54 @@
     }
 
 
-
-
-
-
-    // 動態更新 iOS Touch Icon 與 PWA Web Manifest
-    // 動態更新 iOS Touch Icon 與 PWA Web Manifest
+    // 動態更新全部 iOS Touch Icon 與 PWA Web Manifest
     function updateAppIconAndManifest(iconUrl, appTitle) {
       if (!iconUrl) return;
-      
-      // 🎯 確保如果是 Imgur / 外部直鏈，直接讀取原始 URL，不經過 parseDriveLink 破壞
-      let parsedUrl = iconUrl.includes('imgur.com') ? iconUrl : parseDriveLink(iconUrl);
+      const isDataOrRelative = iconUrl.startsWith('data:') || iconUrl.startsWith('./') || iconUrl.startsWith('/');
+      const parsedUrl = isDataOrRelative ? iconUrl : (iconUrl.includes('imgur.com') ? iconUrl : parseDriveLink(iconUrl));
 
+      // 優先使用本地 180x180 Data URI 供 Safari 直接讀取，無 CORS 問題
+      let effectiveIcon = parsedUrl;
+      if (!isDataOrRelative) {
+        try {
+          const cached = localStorage.getItem('wow_custom_icon_data_v1');
+          if (cached) effectiveIcon = cached;
+        } catch (e) {}
+      }
 
-      // 1. 更新 Apple Touch Icon 與 Favicon
-      let appleIcon = document.getElementById('appAppleIcon');
-      let favicon = document.getElementById('appFavicon');
-      if (appleIcon) appleIcon.href = parsedUrl;
-      if (favicon) favicon.href = parsedUrl;
-
+      // 1. 更新全部 Apple Touch Icon 與 Favicon
+      ['appAppleIcon', 'appAppleIcon180', 'appAppleIconPre', 'appFavicon'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.href = effectiveIcon;
+      });
 
       // 2. 更新 App 標題
-      let appleTitleMeta = document.getElementById('appleAppTitle');
-      if (appleTitleMeta) appleTitleMeta.content = appTitle || "WoW Dashboard";
-
+      const titleVal = appTitle || "知止記帳";
+      const appleTitleMeta = document.getElementById('appleAppTitle');
+      if (appleTitleMeta) appleTitleMeta.content = titleVal;
+      document.title = titleVal;
 
       // 3. 動態建構 PWA Web Manifest
       const manifestObj = {
-        name: appTitle || "WoW Dashboard",
-        short_name: appTitle || "WoW Dashboard",
+        name: titleVal,
+        short_name: titleVal,
         start_url: window.location.href,
         display: "standalone",
         background_color: "#f8fafc",
-        theme_color: "#4f46e5",
+        theme_color: (configData && configData.monthlyCardColor && configData.monthlyCardColor.startsWith('#')) ? configData.monthlyCardColor : "#d38301",
         icons: [
           {
-            src: parsedUrl,
-            sizes: "192x192 512x512",
+            src: effectiveIcon,
+            sizes: "180x180 192x192 512x512",
             type: "image/png",
             purpose: "any maskable"
           }
         ]
       };
 
-
-      const stringManifest = JSON.stringify(manifestObj);
-      const blob = new Blob([stringManifest], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
       const manifestURL = URL.createObjectURL(blob);
-      
-      let manifestLink = document.getElementById('pwaManifestLink');
+      const manifestLink = document.getElementById('pwaManifestLink');
       if (manifestLink) manifestLink.href = manifestURL;
     }
 
