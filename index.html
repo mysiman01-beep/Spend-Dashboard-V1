@@ -263,9 +263,200 @@
     .btn-action:active { opacity: 0.8; transform: scale(0.98); }
 
 
-    .range-panel { display: none; background: rgba(241, 245, 249, 0.95); padding: 12px; border-radius: 12px; gap: 8px; flex-direction: column; margin-top: 4px; border: 1px solid #e2e8f0; }
+    /* 🍎 Apple 風格自訂日期區間卡片 (Inset Grouped Frosted Popover) */
+    .btn-action svg.ui-ico, svg.sf-ico {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      vertical-align: -2px;
+    }
+    .panel-title-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .panel-title-group svg.sf-ico {
+      width: 16px;
+      height: 16px;
+      stroke: var(--primary);
+    }
+    .panel-action-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--primary);
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .range-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 0.5px solid rgba(255, 255, 255, 0.82);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.09);
+      text-align: left;
+      animation: tabFadeIn 0.16s ease-out;
+    }
     .range-panel.active { display: flex; }
-    .range-row { display: flex; gap: 6px; align-items: center; }
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .range-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .range-title svg {
+      width: 16px;
+      height: 16px;
+      stroke: var(--primary);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .range-presets {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .range-preset-chip {
+      border: none;
+      background: rgba(15, 23, 42, 0.055);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .range-preset-chip:hover {
+      background: color-mix(in srgb, var(--primary) 14%, transparent);
+      color: var(--primary);
+    }
+    .range-close-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(15, 23, 42, 0.06);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .range-close-btn:hover { background: rgba(15, 23, 42, 0.12); color: var(--text); }
+    .range-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .range-date-tray {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.04);
+      border: 0.5px solid rgba(148, 163, 184, 0.25);
+    }
+    .range-date-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .range-date-field span {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding-left: 2px;
+      letter-spacing: 0.3px;
+    }
+    .range-date-field input[type="date"] {
+      padding: 7px 9px;
+      border-radius: 10px;
+      border: 0.5px solid rgba(148, 163, 184, 0.35);
+      background: rgba(255, 255, 255, 0.92);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .range-arrow {
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      padding-top: 14px;
+    }
+    .range-arrow svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .range-pill-btn {
+      border-radius: 11px !important;
+      padding: 9px 13px !important;
+      font-size: 12.5px !important;
+      gap: 5px !important;
+    }
+    @media (min-width: 1024px) {
+      .nav-bar.desktop-range-only {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        padding: 0 !important;
+      }
+      .nav-bar.desktop-range-only .nav-top {
+        display: none !important;
+      }
+      .nav-bar.desktop-range-only .range-panel {
+        max-width: 620px;
+        margin: 2px auto 0;
+        width: 100%;
+      }
+    }
+    @media (prefers-color-scheme: dark) {
+      .range-panel {
+        background: rgba(30, 41, 59, 0.88);
+        border-color: rgba(148, 163, 184, 0.22);
+      }
+      .range-date-tray {
+        background: rgba(15, 23, 42, 0.55);
+        border-color: rgba(148, 163, 184, 0.2);
+      }
+      .range-preset-chip, .range-close-btn {
+        background: rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
+      }
+    }
 
 
     .form-section { display: none; background: var(--card-bg); backdrop-filter: blur(8px); padding: 16px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; }
@@ -1858,7 +2049,10 @@
         <button type="button" class="ds-seg-btn" id="dsSegYear" onclick="setDesktopPeriodMode('year')">全年</button>
         <button type="button" class="ds-seg-btn" id="dsSegRange" onclick="setDesktopPeriodMode('range')">自訂區間</button>
       </div>
-      <button type="button" id="desktopRefreshBtn" onclick="refreshData()" title="立即從雲端同步">🔄 同步</button>
+      <button type="button" id="desktopRefreshBtn" onclick="refreshData()" title="立即從雲端同步">
+        <svg class="ui-ico" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <span>同步</span>
+      </button>
       <div class="nav-bar" id="navBar">
         <div class="nav-top">
           <div class="select-group" id="monthSelectorGroup">
@@ -1866,37 +2060,68 @@
             <select id="monthSelect" onchange="onMonthChange()"></select>
           </div>
           <div class="btn-group">
-            <button class="btn-action" id="addTxBtn" onclick="toggleAddTxView()" title="Add">➕</button>
-            <button class="btn-action" id="rangeBtn" onclick="toggleRangePanel()">📅 Range</button>
-            <button class="btn-action" id="settingBtn" onclick="toggleSettingView()" title="App Settings">⚙️</button>
-            <!-- 🛠️ 修改這行，加入 ontouchstart 確保手機點擊秒速響應 -->
-            <!-- ✅ 修正後的寫法：加上 onclick 並確保支援觸控秒速響應 -->
-            <button class="btn-action" id="refreshBtn" onclick="refreshData()" title="Refresh Data">
-              <span id="refreshIcon">🔄</span>
+            <button class="btn-action" id="addTxBtn" onclick="toggleAddTxView()" title="新增記帳">
+              <svg class="ui-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
-
-
+            <button class="btn-action" id="rangeBtn" onclick="toggleRangePanel()">
+              <svg class="ui-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
+              <span>區間</span>
+            </button>
+            <button class="btn-action" id="settingBtn" onclick="toggleSettingView()" title="外觀與設定">
+              <svg class="ui-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+            <button class="btn-action" id="refreshBtn" onclick="refreshData()" title="立即同步">
+              <span id="refreshIcon" style="display:inline-flex;align-items:center;"><svg class="ui-ico" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span>
+            </button>
           </div>
-
-
         </div>
 
-
         <div class="range-panel" id="rangePanel">
+          <div class="range-header">
+            <div class="range-title">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
+              <span>自訂日期區間</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <div class="range-presets">
+                <button type="button" class="range-preset-chip" onclick="applyQuickRangePreset(7)">近 7 日</button>
+                <button type="button" class="range-preset-chip" onclick="applyQuickRangePreset(30)">近 30 日</button>
+                <button type="button" class="range-preset-chip" onclick="applyQuickRangePreset('month')">本月</button>
+              </div>
+              <button type="button" class="range-close-btn" onclick="closeRangePanel()" title="收起">✕</button>
+            </div>
+          </div>
+
           <div class="range-row">
-            <select id="savedRangeSelect" onchange="onSavedRangeSelect()">
-              <option value="">-- Select Saved Date Range --</option>
+            <select id="savedRangeSelect" onchange="onSavedRangeSelect()" style="border-radius:11px; font-size:13px;">
+              <option value="">選擇已儲存的日期區間…</option>
             </select>
-            <button class="btn-action danger" onclick="handleDeleteDateRange()">🗑️ Delete</button>
+            <button type="button" class="btn-action danger range-pill-btn" onclick="handleDeleteDateRange()" title="刪除已儲存區間">
+              <svg class="ui-ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              <span>刪除</span>
+            </button>
           </div>
-          <div class="range-row">
-            <input type="date" id="startDateInput" onchange="onCustomDateChange()">
-            <span style="font-size:12px; color:var(--text-muted);">to</span>
-            <input type="date" id="endDateInput" onchange="onCustomDateChange()">
+
+          <div class="range-date-tray">
+            <div class="range-date-field">
+              <span>開始日期</span>
+              <input type="date" id="startDateInput" onchange="onCustomDateChange()">
+            </div>
+            <div class="range-arrow">
+              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
+            </div>
+            <div class="range-date-field">
+              <span>結束日期</span>
+              <input type="date" id="endDateInput" onchange="onCustomDateChange()">
+            </div>
           </div>
+
           <div class="range-row">
-            <input type="text" id="rangeNoteInput" placeholder="Note (e.g. 記帳備註)">
-            <button class="btn-action primary" onclick="handleSaveDateRange()">💾 Save Range</button>
+            <input type="text" id="rangeNoteInput" placeholder="區間名稱（例如：日本東京之旅）" style="border-radius:11px; font-size:13px;">
+            <button type="button" class="btn-action primary range-pill-btn" onclick="handleSaveDateRange()">
+              <svg class="ui-ico" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+              <span>儲存區間</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1950,13 +2175,22 @@
             </div>
           </div>
           <div class="form-group">
-            <label>🖼️ Background Image（自訂背景相）</label>
-            <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+            <label>📱 手機版背景相（直度 9:18）</label>
+            <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
               <input type="text" id="cfgBgPhoto" placeholder="貼上圖片連結或上傳相片" style="flex:1; min-width:150px;" oninput="updateBgLivePreview()">
-              <input type="file" id="bgImageFilePicker" accept="image/*" style="display:none;" onchange="handleBgImageUpload(this)">
+              <input type="file" id="bgImageFilePicker" accept="image/*" style="display:none;" onchange="handleBgImageUpload(this, 'mobile')">
               <button type="button" class="btn-action primary" onclick="document.getElementById('bgImageFilePicker').click()">📁 上傳</button>
-              <button type="button" class="btn-action" onclick="cropCurrentInputBg()" title="裁剪顯示範圍">✂️ 裁剪</button>
-              <button type="button" class="btn-action danger" onclick="clearBgPhoto()" title="清除背景相">🗑️</button>
+              <button type="button" class="btn-action" onclick="cropCurrentInputBg('mobile')" title="裁剪手機直度範圍">✂️ 裁剪</button>
+              <button type="button" class="btn-action danger" onclick="clearBgPhoto('mobile')" title="清除手機背景">🗑️</button>
+            </div>
+
+            <label style="margin-top:6px;">💻 電腦版專屬背景相（橫度 16:9，留空則沿用手機版）</label>
+            <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+              <input type="text" id="cfgBgPhotoDesktop" placeholder="留空沿用手機版，或按「✂️ 裁剪」直接裁成 16:9" style="flex:1; min-width:150px;" oninput="updateBgLivePreview()">
+              <input type="file" id="bgDesktopImageFilePicker" accept="image/*" style="display:none;" onchange="handleBgImageUpload(this, 'desktop')">
+              <button type="button" class="btn-action primary" onclick="document.getElementById('bgDesktopImageFilePicker').click()">📁 上傳</button>
+              <button type="button" class="btn-action" onclick="cropCurrentInputBg('desktop')" title="裁剪電腦 16:9 範圍（若空白會自動載入手機背景原圖）">✂️ 裁剪</button>
+              <button type="button" class="btn-action danger" onclick="clearBgPhoto('desktop')" title="清除電腦專屬背景">🗑️</button>
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
@@ -2255,11 +2489,11 @@
         </div>
 
 
-        <!-- 📈 每日金額趨勢圖卡片（英文版） -->
+        <!-- 每日金額趨勢圖卡片 -->
         <div class="calendar-card" id="dailyTrendViewCard" style="display: none;">
           <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center;">
-            <span id="dailyTrendTitle">📈 Daily Spending Trend </span>
-            <span style="font-size:11px; color:var(--primary); cursor:pointer;" onclick="toggleDailyTrendView()">🔄 Back to Calendar</span>
+            <span class="panel-title-group" id="dailyTrendTitle"><svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>Daily Spending Trend</span></span>
+            <span class="panel-action-link" onclick="toggleDailyTrendView()"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg><span>Back to Calendar</span></span>
           </div>
           <div class="chart-container" style="height: 240px;">
             <canvas id="dailyTrendCanvas"></canvas>
@@ -2269,7 +2503,7 @@
 
         <div class="calendar-card" id="yearlyTrendView" style="display: none;">
           <div class="panel-title" style="margin-bottom:8px; border-left:none; padding-left:0;">
-            <span id="yearlyTrendTitle">📈 Yearly Monthly Spending Trend</span>
+            <span class="panel-title-group" id="yearlyTrendTitle"><svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>Yearly Monthly Spending Trend</span></span>
           </div>
           <div class="chart-container" style="height: 220px;">
             <canvas id="yearlyTrendCanvas"></canvas>
@@ -2279,13 +2513,13 @@
 
         <div class="panel-card" id="mainChartPanel">
           <div class="panel-title">
-            <span style="display:flex; align-items:center; gap:6px;">
-              <span id="chartTypeToggleBtn" style="cursor:pointer; font-size:16px;" onclick="cycleMainChartType()" title="Click to switch chart type">🥧</span>
+            <span class="panel-title-group">
+              <span id="chartTypeToggleBtn" style="cursor:pointer; display:inline-flex; align-items:center;" onclick="cycleMainChartType()" title="點擊切換圖表類型"><svg class="sf-ico" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/></svg></span>
               <span id="chartCardTitle">Category Share</span>
             </span>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <span id="barChartReset" style="font-size:11px; color:var(--primary); cursor:pointer; display:none;" onclick="resetFilter()">🔄 Clear Filter</span>
-              <span id="allChartsToggleBtn" style="font-size:11px; color:var(--primary); cursor:pointer; font-weight:700;" onclick="toggleView()" title="Toggle All Charts">📊 All Charts</span>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <span id="barChartReset" class="panel-action-link" style="display:none;" onclick="resetFilter()"><svg class="sf-ico" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span>Clear Filter</span></span>
+              <span id="allChartsToggleBtn" class="panel-action-link" onclick="toggleView()" title="切換全部圖表"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>All Charts</span></span>
             </div>
           </div>
           <div class="chart-container">
@@ -2296,23 +2530,23 @@
 
         <div class="chart-section" id="chartSection">
           <div class="panel-card" id="allChartsSunSatCard">
-            <div class="panel-title" id="sunSatTitle">☀️ Sun-Sat Spending Trend</div>
+            <div class="panel-title" id="sunSatTitle"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg><span>Sun-Sat Spending Trend</span></span></div>
             <div class="chart-container"><canvas id="sunSatChart"></canvas></div>
           </div>
           <div class="panel-card" id="allChartsCatCard">
-            <div class="panel-title" id="allChartsCatTitle">🏷️ Category Share</div>
+            <div class="panel-title" id="allChartsCatTitle"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/></svg><span>Category Share</span></span></div>
             <div class="chart-container"><canvas id="categoryChart"></canvas></div>
           </div>
           <div class="panel-card" id="allChartsCatBreakdownCard">
-            <div class="panel-title" id="allChartsCatBreakdownTitle">📊 Category Breakdown</div>
+            <div class="panel-title" id="allChartsCatBreakdownTitle"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Category Breakdown</span></span></div>
             <div class="chart-container"><canvas id="categoryBreakdownChart"></canvas></div>
           </div>
           <div class="panel-card" id="allChartsPayCard">
-            <div class="panel-title">💳 Payment Method Share</div>
+            <div class="panel-title"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Payment Method Share</span></span></div>
             <div class="chart-container"><canvas id="paymentChart"></canvas></div>
           </div>
           <div class="panel-card" id="allChartsCurrCard">
-            <div class="panel-title">💱 Currency Distribution</div>
+            <div class="panel-title"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="2.5" y1="12" x2="21.5" y2="12"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg><span>Currency Distribution</span></span></div>
             <div class="chart-container"><canvas id="currencyChart"></canvas></div>
           </div>
         </div>
@@ -2320,7 +2554,7 @@
 
         <div class="panel-card" id="txListPanel">
           <div class="panel-title">
-            <span id="detailListTitle">📋 Transactions</span>
+            <span class="panel-title-group" id="detailListTitle"><svg class="sf-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Transactions</span></span>
             <span id="detailTotalAmount" style="color:var(--primary); font-size:14px;">$0.0</span>
           </div>
 
@@ -3281,7 +3515,7 @@
           monthSel.value = String(new Date().getMonth() + 1);
         }
         if (rangePanel) rangePanel.classList.remove('active');
-        if (navBar) navBar.classList.remove('active');
+        if (navBar) { navBar.classList.remove('active'); navBar.classList.remove('desktop-range-only'); }
         onMonthChange();
       } else if (mode === 'year') {
         isRangeMode = false;
@@ -3289,13 +3523,53 @@
         activeStatMode = 'yearlyAvg';
         if (monthSel) monthSel.value = 'ALL';
         if (rangePanel) rangePanel.classList.remove('active');
-        if (navBar) navBar.classList.remove('active');
+        if (navBar) { navBar.classList.remove('active'); navBar.classList.remove('desktop-range-only'); }
         updateDashboard();
         applyBottomTabVisibility();
       } else if (mode === 'range') {
-        if (navBar) navBar.classList.add('active');
-        if (rangePanel) rangePanel.classList.add('active');
+        const isOpen = rangePanel && rangePanel.classList.contains('active') && navBar && navBar.classList.contains('active');
+        if (isOpen) {
+          closeRangePanel();
+        } else {
+          if (navBar) { navBar.classList.add('active'); navBar.classList.add('desktop-range-only'); }
+          if (rangePanel) rangePanel.classList.add('active');
+        }
       }
+    }
+
+    function closeRangePanel() {
+      const navBar = document.getElementById('navBar');
+      const rangePanel = document.getElementById('rangePanel');
+      const rangeBtn = document.getElementById('rangeBtn');
+      if (rangePanel) rangePanel.classList.remove('active');
+      if (rangeBtn) rangeBtn.classList.remove('active');
+      if (navBar && navBar.classList.contains('desktop-range-only')) {
+        navBar.classList.remove('active');
+        navBar.classList.remove('desktop-range-only');
+      }
+    }
+
+    function applyQuickRangePreset(preset) {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      let startDate = new Date(now);
+      let label = '';
+      if (preset === 'month') {
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        label = '本月至今';
+      } else {
+        const days = parseInt(preset, 10) || 7;
+        startDate.setDate(now.getDate() - (days - 1));
+        label = `近 ${days} 日`;
+      }
+      const startEl = document.getElementById('startDateInput');
+      const endEl = document.getElementById('endDateInput');
+      const noteEl = document.getElementById('rangeNoteInput');
+      if (startEl) startEl.value = fmt(startDate);
+      if (endEl) endEl.value = fmt(now);
+      if (noteEl && !noteEl.value.trim()) noteEl.value = label;
+      onCustomDateChange();
     }
 
     // ⌨️ 電腦版鍵盤快捷鍵（N 新增記帳、Esc 關閉彈窗）
@@ -3951,6 +4225,7 @@
       document.getElementById('cfgWidgetFontScale').value = configData.widgetFontScale || "1.0";
       document.getElementById('fontScaleVal').innerText = (configData.widgetFontScale || "1.0") + "x";
       document.getElementById('cfgBgPhoto').value = configData.bgPhoto || "";
+      if (document.getElementById('cfgBgPhotoDesktop')) document.getElementById('cfgBgPhotoDesktop').value = configData.bgPhotoDesktop || "";
       if (document.getElementById('cfgBgPosition')) document.getElementById('cfgBgPosition').value = configData.bgPosition || "center";
       if (document.getElementById('cfgBgSizeMode')) document.getElementById('cfgBgSizeMode').value = configData.bgSizeMode || "cover";
       if (document.getElementById('cfgBgScale')) {
@@ -4013,8 +4288,14 @@
       document.getElementById('cfgWaterFillColor').value = waterColor.startsWith('#') ? waterColor : '#4f46e5';
     }
 
-    function applyBgStyles(bgPhoto, mode, scale, repeat, pos) {
-      const urlStr = bgPhoto ? `url('${parseDriveLink(bgPhoto)}')` : 'none';
+    let currentBgPreviewDevice = 'mobile';
+    let lastAppliedBgState = null;
+
+    function applyBgStyles(bgPhoto, mode, scale, repeat, pos, bgPhotoDesktop) {
+      lastAppliedBgState = { bgPhoto, mode, scale, repeat, pos, bgPhotoDesktop: bgPhotoDesktop || "" };
+      const isDesktop = window.innerWidth >= 1024;
+      const effectivePhoto = (isDesktop && bgPhotoDesktop) ? bgPhotoDesktop : bgPhoto;
+      const urlStr = effectivePhoto ? `url('${parseDriveLink(effectivePhoto)}')` : 'none';
       let sizeVal = 'cover';
       let repVal = 'no-repeat';
       if (mode === 'contain') {
@@ -4040,6 +4321,19 @@
       document.body.style.backgroundImage = 'none';
     }
 
+    window.addEventListener('resize', function() {
+      if (lastAppliedBgState) {
+        applyBgStyles(
+          lastAppliedBgState.bgPhoto,
+          lastAppliedBgState.mode,
+          lastAppliedBgState.scale,
+          lastAppliedBgState.repeat,
+          lastAppliedBgState.pos,
+          lastAppliedBgState.bgPhotoDesktop
+        );
+      }
+    });
+
     function onBgSizeModeChange() {
       const modeEl = document.getElementById('cfgBgSizeMode');
       const customRow = document.getElementById('bgCustomScaleRow');
@@ -4050,18 +4344,21 @@
     }
 
     function setBgPreviewDevice(device) {
+      currentBgPreviewDevice = (device === 'desktop') ? 'desktop' : 'mobile';
       const stage = document.getElementById('bgPreviewStage');
       const btnM = document.getElementById('bgPrevBtnMobile');
       const btnD = document.getElementById('bgPrevBtnDesktop');
       if (!stage) return;
-      stage.classList.toggle('mobile', device !== 'desktop');
-      stage.classList.toggle('desktop', device === 'desktop');
-      if (btnM) btnM.classList.toggle('active', device !== 'desktop');
-      if (btnD) btnD.classList.toggle('active', device === 'desktop');
+      stage.classList.toggle('mobile', currentBgPreviewDevice !== 'desktop');
+      stage.classList.toggle('desktop', currentBgPreviewDevice === 'desktop');
+      if (btnM) btnM.classList.toggle('active', currentBgPreviewDevice !== 'desktop');
+      if (btnD) btnD.classList.toggle('active', currentBgPreviewDevice === 'desktop');
+      updateBgLivePreview();
     }
 
     function updateBgLivePreview() {
-      const rawUrl = (document.getElementById('cfgBgPhoto') ? document.getElementById('cfgBgPhoto').value.trim() : '');
+      const mobileUrl = (document.getElementById('cfgBgPhoto') ? document.getElementById('cfgBgPhoto').value.trim() : '');
+      const desktopUrl = (document.getElementById('cfgBgPhotoDesktop') ? document.getElementById('cfgBgPhotoDesktop').value.trim() : '');
       const mode = (document.getElementById('cfgBgSizeMode') ? document.getElementById('cfgBgSizeMode').value : 'cover');
       const scale = (document.getElementById('cfgBgScale') ? document.getElementById('cfgBgScale').value : '100');
       const repeat = (document.getElementById('cfgBgRepeat') ? document.getElementById('cfgBgRepeat').value : 'no-repeat');
@@ -4069,15 +4366,16 @@
       const bgTrans = (parseFloat(document.getElementById('cfgBgTransparency') ? document.getElementById('cfgBgTransparency').value : 85) || 0) / 100;
       const widgetTrans = (parseFloat(document.getElementById('cfgWidgetTransparency') ? document.getElementById('cfgWidgetTransparency').value : 92) || 92) / 100;
 
-      // 即時套用到實際頁面背景
-      applyBgStyles(rawUrl, mode, scale, repeat, pos);
+      // 即時套用到實際頁面背景（自動按當前螢幕寬度揀手機/電腦圖）
+      applyBgStyles(mobileUrl, mode, scale, repeat, pos, desktopUrl);
 
-      // 同步更新預覽視窗
+      // 同步更新預覽視窗（手機預覽顯示手機圖，電腦預覽優先顯示電腦圖）
+      const previewUrl = (currentBgPreviewDevice === 'desktop' && desktopUrl) ? desktopUrl : mobileUrl;
       const stage = document.getElementById('bgPreviewStage');
       const mask = document.getElementById('bgPreviewMask');
       const mockCard = document.getElementById('bgPreviewMockCard');
       if (stage) {
-        stage.style.backgroundImage = rawUrl ? `url('${parseDriveLink(rawUrl)}')` : 'none';
+        stage.style.backgroundImage = previewUrl ? `url('${parseDriveLink(previewUrl)}')` : 'none';
         stage.style.backgroundPosition = pos;
         if (mode === 'contain') {
           stage.style.backgroundSize = 'contain';
@@ -4094,11 +4392,12 @@
       if (mockCard) mockCard.style.background = `rgba(255, 255, 255, ${widgetTrans})`;
     }
 
-    function clearBgPhoto() {
-      const inp = document.getElementById('cfgBgPhoto');
+    function clearBgPhoto(target) {
+      const isDesk = (target === 'desktop');
+      const inp = document.getElementById(isDesk ? 'cfgBgPhotoDesktop' : 'cfgBgPhoto');
       if (inp) inp.value = '';
       updateBgLivePreview();
-      showToast('已清除背景相（記得按 Save Settings）');
+      showToast(isDesk ? '已清除電腦專屬背景（將沿用手機版）' : '已清除手機背景相（記得按 Save Settings）');
     }
 
     function previewAppIconUrl(val) {
@@ -4118,13 +4417,14 @@
       showToast('已還原預設 App Icon（記得按 Save Settings）');
     }
 
-    // 1. 本地檔案上傳 -> 自動上傳到 Google Drive 並即時預覽
-    function handleBgImageUpload(input) {
+    // 1. 本地檔案上傳 -> 自動上傳到 Google Drive 並即時預覽（支援手機 / 電腦獨立上傳）
+    function handleBgImageUpload(input, target) {
       if (input.files && input.files[0]) {
+        const isDesk = (target === 'desktop');
         let file = input.files[0];
         let reader = new FileReader();
         
-        logStatus("Uploading HD image to Drive...", 30);
+        logStatus(isDesk ? "Uploading desktop BG to Drive..." : "Uploading mobile BG to Drive...", 30);
         document.getElementById('loadingOverlay').classList.add('active');
 
 
@@ -4138,14 +4438,15 @@
             .withSuccessHandler(res => {
               document.getElementById('loadingOverlay').classList.remove('active');
               if (res && res.status === "Success") {
-                document.getElementById('cfgBgPhoto').value = res.url;
-                updateBgLivePreview();
-                showToast('✅ 背景圖片已上傳，可即時調校大小及預覽', 'success');
+                const targetInput = document.getElementById(isDesk ? 'cfgBgPhotoDesktop' : 'cfgBgPhoto');
+                if (targetInput) targetInput.value = res.url;
+                setBgPreviewDevice(isDesk ? 'desktop' : 'mobile');
+                showToast(isDesk ? '✅ 電腦版背景已上傳，可按「✂️ 裁剪」調校 16:9 範圍' : '✅ 手機版背景已上傳，可按「✂️ 裁剪」調校範圍', 'success');
               } else {
                 alert("Upload failed: " + (res ? res.message : "Unknown error"));
               }
             })
-            .uploadImageToDrive(base64Data, file.type, file.name);
+            .uploadImageToDrive(base64Data, file.type, (isDesk ? 'desktop_' : 'mobile_') + file.name);
         };
         reader.readAsDataURL(file);
       }
@@ -4159,14 +4460,18 @@
     }
 
 
-    function cropCurrentInputBg() {
-      let val = document.getElementById('cfgBgPhoto').value.trim();
+    function cropCurrentInputBg(target) {
+      const isDesk = (target === 'desktop');
+      let val = isDesk
+        ? ((document.getElementById('cfgBgPhotoDesktop') ? document.getElementById('cfgBgPhotoDesktop').value.trim() : '') ||
+           (document.getElementById('cfgBgPhoto') ? document.getElementById('cfgBgPhoto').value.trim() : ''))
+        : (document.getElementById('cfgBgPhoto') ? document.getElementById('cfgBgPhoto').value.trim() : '');
       if (!val) {
-        alert("請先貼上圖片連結或上傳圖片！");
+        showToast('⚠️ 請先貼上圖片連結或上傳相片', 'warn');
         return;
       }
       let parsedUrl = parseDriveLink(val);
-      openCropModal(parsedUrl);
+      openCropModal(parsedUrl, isDesk ? 'desktop' : 'mobile');
     }
 
 
@@ -4197,6 +4502,7 @@
         titleFontSize: document.getElementById('cfgTitleFontSize').value,
         widgetFontScale: document.getElementById('cfgWidgetFontScale').value,
         bgPhoto: document.getElementById('cfgBgPhoto').value.trim(),
+        bgPhotoDesktop: document.getElementById('cfgBgPhotoDesktop') ? document.getElementById('cfgBgPhotoDesktop').value.trim() : "",
         bgPosition: document.getElementById('cfgBgPosition') ? document.getElementById('cfgBgPosition').value : "center",
         bgSizeMode: document.getElementById('cfgBgSizeMode') ? document.getElementById('cfgBgSizeMode').value : "cover",
         bgScale: document.getElementById('cfgBgScale') ? document.getElementById('cfgBgScale').value : "100",
@@ -4469,7 +4775,8 @@
         configData.bgSizeMode || "cover",
         configData.bgScale || "100",
         configData.bgRepeat || "no-repeat",
-        configData.bgPosition || "center"
+        configData.bgPosition || "center",
+        configData.bgPhotoDesktop || ""
       );
       let bgTrans = parseFloat(configData.bgTransparency) / 100;
       if (!isNaN(bgTrans)) document.getElementById('bgOverlay').style.background = `rgba(248, 250, 252, ${bgTrans})`;
@@ -4545,9 +4852,9 @@
 
 
       const savedSelect = document.getElementById('savedRangeSelect');
-      let savedHtml = `<option value="">-- Select Saved Date Range --</option>`;
+      let savedHtml = `<option value="">選擇已儲存的日期區間…</option>`;
       savedRanges.forEach((r, idx) => {
-        savedHtml += `<option value="${idx}">🌴 ${r.name} (${r.startDate} ~ ${r.endDate})</option>`;
+        savedHtml += `<option value="${idx}">${r.name}（${r.startDate} ~ ${r.endDate}）</option>`;
       });
       savedSelect.innerHTML = savedHtml;
     }
@@ -4850,25 +5157,33 @@
     }
 
 
-    function handleDeleteDateRange() {
+    async function handleDeleteDateRange() {
       const idx = document.getElementById('savedRangeSelect').value;
-      if (idx === "") { alert("Please select a saved range."); return; }
+      if (idx === "") { showToast('⚠️ 請先選擇要刪除的已儲存區間', 'warn'); return; }
       const range = savedRanges[parseInt(idx)];
-      if (range && range.sheetRow && confirm(`Delete saved range "${range.name}"?`)) {
-        logStatus("Deleting range...", 40);
-        document.getElementById('loadingOverlay').classList.add('active');
+      if (!range || !range.sheetRow) return;
+      const confirmed = await showIosConfirm({
+        title: '確定刪除此日期區間？',
+        message: `${range.name}\n（${range.startDate} ~ ${range.endDate}）`,
+        cancelText: '取消',
+        confirmText: '刪除',
+        destructive: true
+      });
+      if (!confirmed) return;
 
+      logStatus("Deleting range...", 40);
+      document.getElementById('loadingOverlay').classList.add('active');
 
-        google.script.run.withSuccessHandler(function(response) {
-          document.getElementById('loadingOverlay').classList.remove('active');
-          if (response && response.status === "Success") {
-            isRangeMode = false;
-            activeRange = null;
-            document.getElementById('rangePanel').classList.remove('active');
-            handleDataResponse(response);
-          }
-        }).deleteDateRangeRow(range.sheetRow);
-      }
+      google.script.run.withSuccessHandler(function(response) {
+        document.getElementById('loadingOverlay').classList.remove('active');
+        if (response && response.status === "Success") {
+          isRangeMode = false;
+          activeRange = null;
+          closeRangePanel();
+          handleDataResponse(response);
+          showToast('✅ 已刪除日期區間', 'success');
+        }
+      }).deleteDateRangeRow(range.sheetRow);
     }
 
 
@@ -5031,7 +5346,7 @@
       }
 
 
-      document.getElementById('barChartReset').style.display = (selectedFilterValue || selectedWeekdayFilter !== null) ? 'inline' : 'none';
+      document.getElementById('barChartReset').style.display = (selectedFilterValue || selectedWeekdayFilter !== null) ? 'inline-flex' : 'none';
       
       // 4. 確保下方 Pie Chart 和 Transactions 列表正常接收 filteredData 渲染
       renderSubPanels(filteredData, year);
@@ -5093,7 +5408,7 @@
       });
 
 
-      document.getElementById('yearlyTrendTitle').innerText = `📈 ${year} Monthly Spending Trend (Avg: $${avgVal.toFixed(1)})`;
+      document.getElementById('yearlyTrendTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>${year} Monthly Spending Trend (Avg: $${avgVal.toFixed(1)})</span>`;
       buildMainTrendChart('yearlyTrendCanvas', datasets);
     }
 
@@ -5210,12 +5525,20 @@
         if (selectedFilterValue) displayData = displayData.filter(d => d.category === selectedFilterValue);
 
 
+        const SF_ICO = {
+          pie: '<svg class="sf-ico" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/></svg>',
+          bar: '<svg class="sf-ico" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+          payment: '<svg class="sf-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
+          currency: '<svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="2.5" y1="12" x2="21.5" y2="12"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>',
+          sunsat: '<svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>'
+        };
+
         if (currentMainChartMode === 'pie') {
-          toggleBtn.innerText = '🥧';
+          toggleBtn.innerHTML = SF_ICO.pie;
           cardTitle.innerText = selectedFilterValue ? `Category (${selectedFilterValue})` : 'Category Share';
           buildUnifiedPieChart('categoryUnifiedChart', labels, amounts, colors, filterKey);
         } else {
-          toggleBtn.innerText = '📊';
+          toggleBtn.innerHTML = SF_ICO.bar;
           cardTitle.innerText = selectedFilterValue ? `Breakdown (${selectedFilterValue})` : 'Category Breakdown';
           buildUnifiedBarChart('categoryUnifiedChart', labels, amounts, colors);
         }
@@ -5232,7 +5555,7 @@
         if (selectedFilterValue) displayData = displayData.filter(d => d.payment === selectedFilterValue);
 
 
-        toggleBtn.innerText = '💳';
+        toggleBtn.innerHTML = '<svg class="sf-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
         cardTitle.innerText = selectedFilterValue ? `Payment (${selectedFilterValue})` : 'Payment Method Share';
         buildUnifiedPieChart('categoryUnifiedChart', labels, amounts, colors, filterKey);
       } else if (currentMainChartMode === 'currency') {
@@ -5249,11 +5572,11 @@
         if (selectedFilterValue) displayData = displayData.filter(d => d.currency === selectedFilterValue);
 
 
-        toggleBtn.innerText = '💱';
+        toggleBtn.innerHTML = '<svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="2.5" y1="12" x2="21.5" y2="12"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>';
         cardTitle.innerText = selectedFilterValue ? `Currency (${selectedFilterValue})` : 'Currency Distribution';
         buildUnifiedPieChart('categoryUnifiedChart', labels, amounts, colors, filterKey);
       } else if (currentMainChartMode === 'sunsat') {
-        toggleBtn.innerText = '☀️';
+        toggleBtn.innerHTML = '<svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>';
         cardTitle.innerText = selectedWeekdayFilter !== null ? `Sun-Sat Trend (${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][selectedWeekdayFilter]})` : 'Sun-Sat Spending Trend';
         buildMainSunSatChart('categoryUnifiedChart', activeData);
       }
@@ -5660,8 +5983,12 @@
 
     function toggleView() {
       isPieView = !isPieView;
-      document.getElementById('chartSection').style.display = isPieView ? 'block' : 'none';
-      document.getElementById('allChartsToggleBtn').innerText = isPieView ? '↩️ Hide Charts' : '📊 All Charts';
+      const chartSec = document.getElementById('chartSection');
+      chartSec.style.display = isPieView ? 'block' : 'none';
+      chartSec.classList.toggle('active', isPieView);
+      document.getElementById('allChartsToggleBtn').innerHTML = isPieView
+        ? '<svg class="sf-ico" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg><span>Hide Charts</span>'
+        : '<svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>All Charts</span>';
       if (isPieView) {
         renderCharts(allData);
       }
@@ -6189,7 +6516,7 @@
 
 
       const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      document.getElementById('dailyTrendTitle').innerText = `📈 ${monthNames[month-1]} ${year} Daily Trend (Avg: $${dailyAvg.toFixed(1)})`;
+      document.getElementById('dailyTrendTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>${monthNames[month-1]} ${year} Daily Trend (Avg: $${dailyAvg.toFixed(1)})</span>`;
 
 
       charts[canvasId] = new Chart(ctx, {
@@ -6239,10 +6566,33 @@
     let cropState = { scale: 1, x: 0, y: 0 };
     let originalImgWidth = 0;
     let originalImgHeight = 0;
+    let cropTarget = 'mobile';
 
 
-    // 1. 當用戶選取檔案或貼上圖片時，開啟裁剪視窗
-    function openCropModal(imgSrc) {
+    // 1. 當用戶選取檔案或貼上圖片時，開啟裁剪視窗（支援 mobile 直度 / desktop 16:9 橫度）
+    function openCropModal(imgSrc, target) {
+      cropTarget = (target === 'desktop') ? 'desktop' : 'mobile';
+      const modalCard = document.getElementById('bgCropModalCard');
+      const titleEl = document.getElementById('cropModalTitle');
+      const viewport = document.getElementById('cropViewport');
+      if (cropTarget === 'desktop') {
+        if (modalCard) modalCard.style.maxWidth = '540px';
+        if (titleEl) titleEl.innerText = '💻 裁剪電腦版背景（16:9 橫度比例）';
+        if (viewport) {
+          viewport.style.width = '100%';
+          viewport.style.height = '220px';
+          viewport.style.aspectRatio = '16 / 9';
+        }
+      } else {
+        if (modalCard) modalCard.style.maxWidth = '360px';
+        if (titleEl) titleEl.innerText = '📱 裁剪手機版背景（9:18 直度比例）';
+        if (viewport) {
+          viewport.style.width = '210px';
+          viewport.style.height = '400px';
+          viewport.style.aspectRatio = '';
+        }
+      }
+
       cropImg.crossOrigin = "anonymous";
       cropImg.onload = function() {
         originalImgWidth = cropImg.width;
@@ -6257,7 +6607,7 @@
         document.getElementById('cropPanYRange').value = 0;
         
         document.getElementById('bgCropModal').style.display = 'flex';
-        drawCropCanvas();
+        requestAnimationFrame(() => drawCropCanvas());
       };
       cropImg.src = imgSrc;
     }
@@ -6283,13 +6633,13 @@
       const ctx = canvas.getContext('2d');
       
       // 設定畫布大小與預覽框一致
-      canvas.width = viewport.clientWidth;
-      canvas.height = viewport.clientHeight;
+      canvas.width = viewport.clientWidth || (cropTarget === 'desktop' ? 480 : 210);
+      canvas.height = viewport.clientHeight || (cropTarget === 'desktop' ? 270 : 400);
       
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       
-      // 🎯 關鍵修改：改用 Math.min（Contain 模式），確保整張高解像度圖片 100% 完整完整放入框內，絕不被強行切走！
-      let baseScale = Math.min(canvas.width / originalImgWidth, canvas.height / originalImgHeight);
+      // 預設使用 Cover 填滿比例，縮放 1.0 即無黑邊，亦可縮小或拖曳微調
+      let baseScale = Math.max(canvas.width / originalImgWidth, canvas.height / originalImgHeight);
       let currentScale = baseScale * cropState.scale;
       
       let drawWidth = originalImgWidth * currentScale;
@@ -6302,23 +6652,38 @@
     }
 
 
-
-
-    // 3. 用戶確認裁剪後，將畫面裁出並轉為 Base64 填入設定框或直接上傳
-    // 3. 用戶確認裁剪後，自動上載至 Google Drive 取得輕量直鏈（絕不卡 25%！）
+    // 3. 高清輸出裁剪結果（手機 720x1380 / 電腦 1600x900）並上載至 Google Drive
     function confirmCropImage() {
-      const canvas = document.getElementById('cropCanvas');
-      // 輸出裁剪後的圖片 (JPEG, 壓縮品質 0.85 保持清晰又輕量)
-      let croppedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const previewCanvas = document.getElementById('cropCanvas');
+      const isDesk = (cropTarget === 'desktop');
+      const outW = isDesk ? 1600 : 720;
+      const outH = isDesk ? 900 : 1380;
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = outW;
+      outCanvas.height = outH;
+      const octx = outCanvas.getContext('2d');
+      octx.fillStyle = '#0f172a';
+      octx.fillRect(0, 0, outW, outH);
+
+      // 按預覽畫布與輸出畫布嘅等比放大重繪原圖，確保電腦大螢幕都極致清晰！
+      const ratioX = outW / (previewCanvas.width || 1);
+      const ratioY = outH / (previewCanvas.height || 1);
+      const baseScale = Math.max(previewCanvas.width / originalImgWidth, previewCanvas.height / originalImgHeight);
+      const currentScale = baseScale * cropState.scale;
+      const drawW = originalImgWidth * currentScale * ratioX;
+      const drawH = originalImgHeight * currentScale * ratioY;
+      const drawX = (outW - drawW) / 2 + (cropState.x * ratioX);
+      const drawY = (outH - drawH) / 2 + (cropState.y * ratioY);
+      octx.drawImage(cropImg, drawX, drawY, drawW, drawH);
+
+      let croppedDataUrl = outCanvas.toDataURL('image/jpeg', 0.88);
       let base64Data = croppedDataUrl.split(',')[1];
+      let fileName = isDesk ? 'dashboard_bg_desktop_16x9.jpg' : 'dashboard_bg_mobile_cropped.jpg';
 
-
-      // 顯示上載中提示
       document.getElementById('loadingOverlay').classList.add('active');
-      logStatus("Uploading cropped background to Drive...", 40);
+      logStatus(isDesk ? "Uploading desktop 16:9 BG..." : "Uploading mobile BG...", 40);
 
-
-      // 透過現有的後端函數上載到 Google Drive 根目錄
       google.script.run
         .withFailureHandler(err => {
           document.getElementById('loadingOverlay').classList.remove('active');
@@ -6327,16 +6692,16 @@
         .withSuccessHandler(res => {
           document.getElementById('loadingOverlay').classList.remove('active');
           if (res && res.status === "Success") {
-            // 成功獲得 Google Drive 輕量直鏈！
-            document.getElementById('cfgBgPhoto').value = res.url;
-            updateBgLivePreview();
+            const targetInput = document.getElementById(isDesk ? 'cfgBgPhotoDesktop' : 'cfgBgPhoto');
+            if (targetInput) targetInput.value = res.url;
+            setBgPreviewDevice(isDesk ? 'desktop' : 'mobile');
             closeCropModal();
-            showToast('✅ 背景裁剪已上載！記得按 Save Settings 儲存', 'success');
+            showToast(isDesk ? '✅ 電腦版 16:9 背景已裁剪上載！記得按 Save Settings' : '✅ 手機版背景已裁剪上載！記得按 Save Settings', 'success');
           } else {
             alert("上載失敗: " + (res ? res.message : "未知錯誤"));
           }
         })
-        .uploadImageToDrive(base64Data, 'image/jpeg', 'dashboard_bg_cropped.jpg');
+        .uploadImageToDrive(base64Data, 'image/jpeg', fileName);
     }
 
 
@@ -6464,13 +6829,13 @@
   </script>
   <!-- 🖼️ 背景圖片裁剪與範圍調整彈出視窗 -->
   <div id="bgCropModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.85); z-index:10000; justify-content:center; align-items:center; flex-direction:column; padding:16px;">
-    <div style="background:#fff; width:100%; max-width:360px; border-radius:18px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,0.3); display:flex; flex-direction:column; gap:10px;">
-      <div style="font-weight:700; font-size:14px; color:var(--primary); text-align:center;">
+    <div id="bgCropModalCard" style="background:#fff; width:100%; max-width:360px; border-radius:18px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,0.3); display:flex; flex-direction:column; gap:10px;">
+      <div id="cropModalTitle" style="font-weight:700; font-size:14px; color:var(--primary); text-align:center;">
         🖼️ 調整背景顯示範圍 (Crop Background)
       </div>
       
-      <!-- 🎯 貼近手機 9:18.5 長條比例預覽框 -->
-      <div id="cropViewport" style="width:100%; height:420px; background:#0f172a; border-radius:12px; position:relative; overflow:hidden; display:flex; justify-content:center; align-items:center; border:2px solid var(--primary); box-shadow: inset 0 0 10px rgba(0,0,0,0.5);">
+      <!-- 🎯 動態切換手機 9:18 直度 / 電腦 16:9 橫度預覽框 -->
+      <div id="cropViewport" style="width:210px; height:400px; margin:0 auto; background:#0f172a; border-radius:12px; position:relative; overflow:hidden; display:flex; justify-content:center; align-items:center; border:2px solid var(--primary); box-shadow: inset 0 0 10px rgba(0,0,0,0.5);">
         <canvas id="cropCanvas" style="cursor:grab; touch-action:none;"></canvas>
       </div>
 
