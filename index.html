@@ -1733,9 +1733,10 @@
       .container {
         margin-left: 268px;
         margin-right: auto;
-        max-width: 1240px;
+        max-width: 1520px;
         width: calc(100vw - 292px);
-        padding: 20px 20px 32px;
+        padding: 20px 24px 32px;
+        z-index: auto;
       }
 
       /* 3. 頂部 Apple Command Bar */
@@ -1833,11 +1834,11 @@
       #cardDesktopInsight .amount { color: var(--text); }
       #cardDesktopInsight .sub-amount { color: var(--primary); font-weight: 700; opacity: 1; }
 
-      /* 5. 總覽頁 Bento 黃金雙欄：左(日曆 + 圓餅圖) ｜ 右(固定高度可捲動即時明細) */
+      /* 5. 總覽頁 Bento 黃金雙欄：左(日曆 + 圓餅圖) ｜ 右(寬敞固定高度可捲動即時明細) */
       body[data-tab="overview"] #mainView {
         display: grid;
-        grid-template-columns: 1.32fr 1fr;
-        gap: 18px;
+        grid-template-columns: minmax(0, 1.35fr) minmax(380px, 1fr);
+        gap: 20px;
         align-items: start;
       }
       body[data-tab="overview"] #calendarView,
@@ -1845,10 +1846,12 @@
       body[data-tab="overview"] #yearlyTrendView,
       body[data-tab="overview"] #mainChartPanel {
         grid-column: 1;
+        min-width: 0;
       }
       body[data-tab="overview"] #txListPanel {
         grid-column: 2;
         grid-row: 1 / span 4;
+        min-width: 0;
         position: sticky;
         top: 18px;
         max-height: calc(100vh - 140px);
@@ -1865,7 +1868,7 @@
       /* 6. 圖表頁 Bento 2×3 均勻矩陣（頂部全寬日曆/年圖，下方 6 張圖表 2 欄對齊） */
       body[data-tab="charts"] #mainView {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 18px;
         align-items: start;
       }
@@ -1874,39 +1877,42 @@
       body[data-tab="charts"] #yearlyTrendView {
         grid-column: 1 / -1;
         margin-bottom: 0;
+        min-width: 0;
       }
       body[data-tab="charts"] #mainChartPanel {
         margin-bottom: 0;
+        min-width: 0;
       }
       body[data-tab="charts"] #chartSection.active {
         display: contents !important;
       }
       body[data-tab="charts"] #chartSection .panel-card {
         margin-bottom: 0;
+        min-width: 0;
       }
 
       /* 7. 明細頁全寬舒適閱讀 */
       body[data-tab="list"] #txListPanel {
-        max-width: 960px;
+        max-width: 980px;
         margin: 0 auto;
       }
 
       /* 8. 待處理 / 匯出 / 設定置中寬度 */
       #pendingSection, #exportSection, #settingSection {
-        max-width: 760px;
+        max-width: 780px;
         margin-left: auto;
         margin-right: auto;
       }
 
-      /* 9. 新增 / 編輯帳目改為置中懸浮 macOS Sheet 彈窗（背景保留儀表板微模糊） */
+      /* 9. 新增 / 編輯帳目置中懸浮 macOS Sheet 彈窗（確保永遠位於模糊遮罩正上方） */
       #desktopFormBackdrop.show {
         display: block;
         position: fixed;
         inset: 0;
         z-index: 9500;
-        background: rgba(15, 23, 42, 0.36);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
+        background: rgba(15, 23, 42, 0.42);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         animation: iosBackdropIn 0.16s ease-out;
       }
       #formSection.active {
@@ -1914,14 +1920,16 @@
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        width: 490px;
+        width: 500px;
         max-width: 92vw;
         max-height: 88vh;
         overflow-y: auto;
         z-index: 9600;
         margin: 0 !important;
+        padding: 20px 22px;
         border-radius: 22px;
-        box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28) !important;
+        background: rgba(255, 255, 255, 0.96) !important;
+        box-shadow: 0 24px 64px rgba(15, 23, 42, 0.30) !important;
         animation: iosAlertPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
@@ -1951,6 +1959,9 @@
       #cardDesktopInsight {
         background: rgba(30, 41, 59, 0.84);
         border-color: rgba(148, 163, 184, 0.22);
+      }
+      #formSection.active {
+        background: rgba(30, 41, 59, 0.96) !important;
       }
     }
   </style>
