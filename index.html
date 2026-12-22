@@ -1915,6 +1915,10 @@
         -webkit-backdrop-filter: blur(8px);
         animation: iosBackdropIn 0.16s ease-out;
       }
+      @keyframes desktopSheetPop {
+        from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+        to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      }
       #formSection.active {
         position: fixed;
         top: 50%;
@@ -1930,7 +1934,7 @@
         border-radius: 22px;
         background: rgba(255, 255, 255, 0.96) !important;
         box-shadow: 0 24px 64px rgba(15, 23, 42, 0.30) !important;
-        animation: iosAlertPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        animation: desktopSheetPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
       /* 10. 桌面滑鼠懸停微動效 */
@@ -3068,9 +3072,10 @@
         if (!bgSyncHadError && res && res.status === 'Success' && res.data) {
           allData = res.data.expenses || [];
           savedRanges = res.data.ranges || [];
-          configData = res.data.config || {};
+          configData = mergeLocalBgOverride(res.data.config || {});
           pendingList = res.data.pending || [];
-          saveDashboardCache(res.data);
+          saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+          applyConfig();
           renderPendingBanner();
           if (currentBottomTab !== 'pending') updateDashboard();
           else renderPendingList();
@@ -3096,6 +3101,8 @@
         runner.addTransaction(task.payload);
       } else if (task.type === 'deleteTx') {
         runner.deleteExpenseRow(task.payload);
+      } else if (task.type === 'saveConfig') {
+        runner.saveConfigData(task.payload);
       } else {
         onDone({ status: 'Error' }, null);
       }
@@ -4403,10 +4410,37 @@
       if (mockCard) mockCard.style.background = `rgba(255, 255, 255, ${widgetTrans})`;
     }
 
+    const BG_LOCAL_OVERRIDE_KEY = 'wow_bg_local_override_v1';
+    function saveLocalBgOverride(patch) {
+      try {
+        const cur = JSON.parse(localStorage.getItem(BG_LOCAL_OVERRIDE_KEY) || '{}');
+        Object.assign(cur, patch || {});
+        localStorage.setItem(BG_LOCAL_OVERRIDE_KEY, JSON.stringify(cur));
+      } catch (e) {}
+    }
+    function mergeLocalBgOverride(cfg) {
+      const merged = Object.assign({}, cfg || {});
+      try {
+        const ov = JSON.parse(localStorage.getItem(BG_LOCAL_OVERRIDE_KEY) || '{}');
+        ['bgPhotoDesktop', 'bgPosition', 'bgSizeMode', 'bgScale', 'bgRepeat', 'appIcon'].forEach(k => {
+          if ((!merged[k] || merged[k] === '') && ov[k] !== undefined && ov[k] !== '') {
+            merged[k] = ov[k];
+          }
+        });
+      } catch (e) {}
+      return merged;
+    }
+
     function clearBgPhoto(target) {
       const isDesk = (target === 'desktop');
       const inp = document.getElementById(isDesk ? 'cfgBgPhotoDesktop' : 'cfgBgPhoto');
       if (inp) inp.value = '';
+      if (isDesk) {
+        saveLocalBgOverride({ bgPhotoDesktop: '' });
+        configData.bgPhotoDesktop = '';
+      } else {
+        configData.bgPhoto = '';
+      }
       updateBgLivePreview();
       showToast(isDesk ? '已清除電腦專屬背景（將沿用手機版）' : '已清除手機背景相（記得按 Save Settings）');
     }
@@ -4424,37 +4458,57 @@
       if (inp) inp.value = '';
       if (prev) prev.src = './icon.png';
       try { localStorage.removeItem('wow_custom_icon_data_v1'); } catch (e) {}
+      saveLocalBgOverride({ appIcon: '' });
       updateAppIconAndManifest('./icon.png', document.getElementById('cfgTitle').value.trim());
       showToast('已還原預設 App Icon（記得按 Save Settings）');
     }
 
-    // 1. 本地檔案上傳 -> 自動上傳到 Google Drive 並即時預覽（支援手機 / 電腦獨立上傳）
+    // 1. 本地檔案上傳 -> 0ms 即時預覽 + 背景靜默上傳並自動儲存（唔鎖畫面、唔使等兩次！）
     function handleBgImageUpload(input, target) {
       if (input.files && input.files[0]) {
         const isDesk = (target === 'desktop');
         let file = input.files[0];
         let reader = new FileReader();
-        
-        logStatus(isDesk ? "Uploading desktop BG to Drive..." : "Uploading mobile BG to Drive...", 30);
-        document.getElementById('loadingOverlay').classList.add('active');
-
 
         reader.onload = function(e) {
-          let base64Data = e.target.result.split(',')[1];
+          const dataUrl = e.target.result;
+          const base64Data = dataUrl.split(',')[1];
+
+          // ⚡ 0ms 即時先喺畫面顯示你揀嘅相片（零等待！）
+          const bgLayer = document.getElementById('bgImageLayer');
+          const stage = document.getElementById('bgPreviewStage');
+          setBgPreviewDevice(isDesk ? 'desktop' : 'mobile');
+          if (stage) stage.style.backgroundImage = `url('${dataUrl}')`;
+          if (bgLayer && ((isDesk && window.innerWidth >= 1024) || (!isDesk && window.innerWidth < 1024))) {
+            bgLayer.style.backgroundImage = `url('${dataUrl}')`;
+          }
+          showSyncPill(isDesk ? '🔄 正在背景上傳並儲存電腦背景…' : '🔄 正在背景上傳並儲存手機背景…', 0);
+
           google.script.run
             .withFailureHandler(err => {
-              document.getElementById('loadingOverlay').classList.remove('active');
-              alert("Upload failed: " + err.message);
+              showSyncPill('⚠️ 背景上傳失敗', 2500);
+              showToast('⚠️ 上傳失敗：' + err.message, 'warn');
             })
             .withSuccessHandler(res => {
-              document.getElementById('loadingOverlay').classList.remove('active');
               if (res && res.status === "Success") {
                 const targetInput = document.getElementById(isDesk ? 'cfgBgPhotoDesktop' : 'cfgBgPhoto');
                 if (targetInput) targetInput.value = res.url;
-                setBgPreviewDevice(isDesk ? 'desktop' : 'mobile');
-                showToast(isDesk ? '✅ 電腦版背景已上傳，可按「✂️ 裁剪」調校 16:9 範圍' : '✅ 手機版背景已上傳，可按「✂️ 裁剪」調校範圍', 'success');
+                if (isDesk) {
+                  configData.bgPhotoDesktop = res.url;
+                  saveLocalBgOverride({ bgPhotoDesktop: res.url });
+                } else {
+                  configData.bgPhoto = res.url;
+                }
+                saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+                updateBgLivePreview();
+
+                // ⚡ 自動背景排隊寫入 Google Sheet Config，唔使再額外撳一次 Save 等多次！
+                const patchCfg = Object.assign({}, configData);
+                enqueueBgSync({ type: 'saveConfig', payload: patchCfg });
+                showToast(isDesk ? '✅ 電腦版背景已自動套用並儲存！' : '✅ 手機版背景已自動套用並儲存！', 'success');
               } else {
-                alert("Upload failed: " + (res ? res.message : "Unknown error"));
+                showSyncPill('⚠️ 背景上傳失敗', 2500);
+                showToast('⚠️ 上傳失敗：' + (res ? res.message : '未知錯誤'), 'warn');
               }
             })
             .uploadImageToDrive(base64Data, file.type, (isDesk ? 'desktop_' : 'mobile_') + file.name);
@@ -4531,23 +4585,23 @@
         paymentIcons: JSON.stringify(payIcons)
       };
 
+      // ⚡ 樂觀即時套用並寫入本地備份（零等待、絕唔會彈返舊背景！）
+      saveLocalBgOverride({
+        bgPhotoDesktop: newConfig.bgPhotoDesktop,
+        bgPosition: newConfig.bgPosition,
+        bgSizeMode: newConfig.bgSizeMode,
+        bgScale: newConfig.bgScale,
+        bgRepeat: newConfig.bgRepeat,
+        appIcon: newConfig.appIcon
+      });
+      configData = Object.assign({}, configData, newConfig);
+      saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+      applyConfig();
+      toggleSettingView();
+      showToast('✅ 設定已即時套用', 'success');
 
-      logStatus("Saving settings...", 50);
-      document.getElementById('loadingOverlay').classList.add('active');
-
-
-      google.script.run
-        .withFailureHandler(err => {
-          document.getElementById('loadingOverlay').classList.remove('active');
-          alert("Error saving settings: " + err.message);
-        })
-        .withSuccessHandler(function(response) {
-          document.getElementById('loadingOverlay').classList.remove('active');
-          if (response && response.status === "Success") {
-            toggleSettingView();
-            handleDataResponse(response);
-          }
-        }).saveConfigData(newConfig);
+      // 排隊送去背景寫入 Google Sheet Config
+      enqueueBgSync({ type: 'saveConfig', payload: newConfig });
     }
 
 
@@ -4749,6 +4803,7 @@
     }
 
     function applyConfig() {
+      configData = mergeLocalBgOverride(configData || {});
       refreshParsedConfig();
       if (configData.title) {
         document.getElementById('mainHeaderTitle').innerText = configData.title;
@@ -6692,24 +6747,42 @@
       let base64Data = croppedDataUrl.split(',')[1];
       let fileName = isDesk ? 'dashboard_bg_desktop_16x9.jpg' : 'dashboard_bg_mobile_cropped.jpg';
 
-      document.getElementById('loadingOverlay').classList.add('active');
-      logStatus(isDesk ? "Uploading desktop 16:9 BG..." : "Uploading mobile BG...", 40);
+      // ⚡ 0ms 立即關閉裁剪窗並先套用高清預覽，完全唔鎖畫面！
+      closeCropModal();
+      setBgPreviewDevice(isDesk ? 'desktop' : 'mobile');
+      const bgLayer = document.getElementById('bgImageLayer');
+      const stage = document.getElementById('bgPreviewStage');
+      if (stage) stage.style.backgroundImage = `url('${croppedDataUrl}')`;
+      if (bgLayer && ((isDesk && window.innerWidth >= 1024) || (!isDesk && window.innerWidth < 1024))) {
+        bgLayer.style.backgroundImage = `url('${croppedDataUrl}')`;
+      }
+      showSyncPill(isDesk ? '🔄 正在背景上傳並儲存電腦 16:9 背景…' : '🔄 正在背景上傳並儲存手機背景…', 0);
 
       google.script.run
         .withFailureHandler(err => {
-          document.getElementById('loadingOverlay').classList.remove('active');
-          alert("裁剪背景上載失敗: " + err.message);
+          showSyncPill('⚠️ 裁剪背景上載失敗', 2500);
+          showToast('⚠️ 裁剪上載失敗：' + err.message, 'warn');
         })
         .withSuccessHandler(res => {
-          document.getElementById('loadingOverlay').classList.remove('active');
           if (res && res.status === "Success") {
             const targetInput = document.getElementById(isDesk ? 'cfgBgPhotoDesktop' : 'cfgBgPhoto');
             if (targetInput) targetInput.value = res.url;
-            setBgPreviewDevice(isDesk ? 'desktop' : 'mobile');
-            closeCropModal();
-            showToast(isDesk ? '✅ 電腦版 16:9 背景已裁剪上載！記得按 Save Settings' : '✅ 手機版背景已裁剪上載！記得按 Save Settings', 'success');
+            if (isDesk) {
+              configData.bgPhotoDesktop = res.url;
+              saveLocalBgOverride({ bgPhotoDesktop: res.url });
+            } else {
+              configData.bgPhoto = res.url;
+            }
+            saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+            updateBgLivePreview();
+
+            // ⚡ 自動排隊寫入 Google Sheet Config，完全唔使再撳 Save 等多一次！
+            const patchCfg = Object.assign({}, configData);
+            enqueueBgSync({ type: 'saveConfig', payload: patchCfg });
+            showToast(isDesk ? '✅ 電腦版 16:9 背景已自動儲存！' : '✅ 手機版背景已自動儲存！', 'success');
           } else {
-            alert("上載失敗: " + (res ? res.message : "未知錯誤"));
+            showSyncPill('⚠️ 裁剪背景上載失敗', 2500);
+            showToast('⚠️ 上載失敗：' + (res ? res.message : '未知錯誤'), 'warn');
           }
         })
         .uploadImageToDrive(base64Data, 'image/jpeg', fileName);
