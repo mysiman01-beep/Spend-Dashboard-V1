@@ -1044,9 +1044,14 @@
       }
 
       rateBox.classList.add('show');
+      const pct = (typeof quickFxMarkupPct === 'number' && isFinite(quickFxMarkupPct) && quickFxMarkupPct >= 0) ? quickFxMarkupPct : 2;
+      const mult = 1 + pct / 100;
+      const pctTag = pct > 0 ? `（含 +${pct}% 調整）` : '';
+
       if (rateCache[cur]) {
-        rateInput.value = rateCache[cur];
-        rateStatus.textContent = '快取匯率：1 ' + cur + ' = ' + rateCache[cur] + ' HKD（可手動修改）';
+        const adj = Number((rateCache[cur] * mult).toFixed(4));
+        rateInput.value = adj;
+        rateStatus.textContent = '快取匯率' + pctTag + '：1 ' + cur + ' = ' + adj + ' HKD（可手動修改）';
         updateHkdPreview();
         return;
       }
@@ -1057,11 +1062,12 @@
         const json = await res.json();
         const r = json && json.rates && json.rates.HKD;
         if (r) {
-          const rounded = Number(r.toFixed(4));
-          rateCache[cur] = rounded;
-          saveCachedRate(cur, rounded);
-          rateInput.value = rounded;
-          rateStatus.textContent = '即時匯率：1 ' + cur + ' = ' + rounded + ' HKD';
+          const rawMid = Number(r.toFixed(6));
+          rateCache[cur] = rawMid;
+          saveCachedRate(cur, rawMid);
+          const adj = Number((rawMid * mult).toFixed(4));
+          rateInput.value = adj;
+          rateStatus.textContent = '即時匯率' + pctTag + '：1 ' + cur + ' = ' + adj + ' HKD';
         } else {
           rateStatus.textContent = '未能取得匯率，請手動輸入';
         }
@@ -1336,11 +1342,17 @@
         .addPendingTransaction(txData);
     }
 
+    let quickFxMarkupPct = 2;
+
     (function init() {
       loadTravelMode();
       loadCachedRates();
 
       const cfg = safeParseConfig();
+      if (cfg && cfg.fxMarkupPct !== undefined && cfg.fxMarkupPct !== '') {
+        const parsedPct = parseFloat(cfg.fxMarkupPct);
+        if (isFinite(parsedPct) && parsedPct >= 0) quickFxMarkupPct = parsedPct;
+      }
       activeCategoriesList = buildCategories(cfg);
       activePaymentsList = buildPayments(cfg);
       if (activeCategoriesList.length > 0 && !activeCategoriesList.some(c => c.name === selectedCategory)) {
@@ -1427,6 +1439,14 @@
               cached.config = res.config;
               localStorage.setItem('wow_dashboard_cache_v1', JSON.stringify(cached));
             } catch (e) {}
+            if (res.config.fxMarkupPct !== undefined && res.config.fxMarkupPct !== '') {
+              const p = parseFloat(res.config.fxMarkupPct);
+              if (isFinite(p) && p >= 0 && p !== quickFxMarkupPct) {
+                quickFxMarkupPct = p;
+                const curSel = document.getElementById('txCurrency');
+                if (curSel && curSel.value && curSel.value !== 'HKD') fetchRate(curSel.value);
+              }
+            }
           }
         }).getConfigData();
       }

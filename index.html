@@ -2345,6 +2345,27 @@
         </div>
       </details>
 
+      <details class="setting-accordion">
+        <summary>💱 外幣匯率調整（信用卡外幣手續費 %）</summary>
+        <div class="setting-accordion-body">
+          <div class="form-group" style="margin-top:6px;">
+            <label>非港幣自動上調百分比（預設 +2%）</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="number" id="cfgFxMarkupPct" min="0" max="15" step="0.05" value="2" style="width:110px; flex:none; text-align:center; font-weight:700;">
+              <span style="font-size:14px; font-weight:700; color:var(--text-muted);">%</span>
+              <div style="display:flex; gap:5px; flex-wrap:wrap; margin-left:auto;">
+                <button type="button" class="range-preset-chip" onclick="document.getElementById('cfgFxMarkupPct').value='0'">0% 免手續費</button>
+                <button type="button" class="range-preset-chip" onclick="document.getElementById('cfgFxMarkupPct').value='1.95'">1.95%</button>
+                <button type="button" class="range-preset-chip" onclick="document.getElementById('cfgFxMarkupPct').value='2'">2% 標準</button>
+              </div>
+            </div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:8px; line-height:1.45;">
+              💡 所有非港幣交易（手動記帳、截圖記帳、Apple Pay／通知自動記帳）都會自動以 <strong>即時匯率 × (1 + %)</strong> 計算，更貼近信用卡實收匯率。
+            </div>
+          </div>
+        </div>
+      </details>
+
             <div style="margin-top:10px;">
         <button type="button" class="btn-action" style="width:100%; padding:10px; justify-content:center;" onclick="window.WowApiClient && window.WowApiClient.openSetup()">🔗 更改 Google Sheet API 網址 / Token</button>
       </div>
@@ -4304,6 +4325,12 @@
       let waterColor = configData.waterFillColor || "#4f46e5";
       document.getElementById('waterFillColorText').value = waterColor;
       document.getElementById('cfgWaterFillColor').value = waterColor.startsWith('#') ? waterColor : '#4f46e5';
+
+      const fxInp = document.getElementById('cfgFxMarkupPct');
+      if (fxInp) {
+        const pctVal = (configData.fxMarkupPct !== undefined && configData.fxMarkupPct !== "") ? configData.fxMarkupPct : "2";
+        fxInp.value = pctVal;
+      }
     }
 
     let currentBgPreviewDevice = 'mobile';
@@ -4422,8 +4449,8 @@
       const merged = Object.assign({}, cfg || {});
       try {
         const ov = JSON.parse(localStorage.getItem(BG_LOCAL_OVERRIDE_KEY) || '{}');
-        ['bgPhotoDesktop', 'bgPosition', 'bgSizeMode', 'bgScale', 'bgRepeat', 'appIcon'].forEach(k => {
-          if ((!merged[k] || merged[k] === '') && ov[k] !== undefined && ov[k] !== '') {
+        ['bgPhotoDesktop', 'bgPosition', 'bgSizeMode', 'bgScale', 'bgRepeat', 'appIcon', 'fxMarkupPct'].forEach(k => {
+          if ((merged[k] === undefined || merged[k] === '') && ov[k] !== undefined && ov[k] !== '') {
             merged[k] = ov[k];
           }
         });
@@ -4582,7 +4609,10 @@
         categoryColors: JSON.stringify(catColors),
         categoryIcons: JSON.stringify(catIcons),
         paymentColors: JSON.stringify(payColors),
-        paymentIcons: JSON.stringify(payIcons)
+        paymentIcons: JSON.stringify(payIcons),
+        fxMarkupPct: (document.getElementById('cfgFxMarkupPct') && document.getElementById('cfgFxMarkupPct').value !== "")
+          ? String(Math.max(0, parseFloat(document.getElementById('cfgFxMarkupPct').value) || 0))
+          : "2"
       };
 
       // ⚡ 樂觀即時套用並寫入本地備份（零等待、絕唔會彈返舊背景！）
@@ -4592,11 +4622,13 @@
         bgSizeMode: newConfig.bgSizeMode,
         bgScale: newConfig.bgScale,
         bgRepeat: newConfig.bgRepeat,
-        appIcon: newConfig.appIcon
+        appIcon: newConfig.appIcon,
+        fxMarkupPct: newConfig.fxMarkupPct
       });
       configData = Object.assign({}, configData, newConfig);
       saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
       applyConfig();
+      applyFxMarkupToRates();
       toggleSettingView();
       showToast('✅ 設定已即時套用', 'success');
 
@@ -4605,19 +4637,36 @@
     }
 
 
-    function fetchLiveExchangeRates() {
+    let rawMidExchangeRates = {};
+    function getFxMarkupPct() {
+      const v = parseFloat(configData && configData.fxMarkupPct !== undefined && configData.fxMarkupPct !== "" ? configData.fxMarkupPct : 2);
+      return (isFinite(v) && v >= 0) ? v : 2;
+    }
+
+    function applyFxMarkupToRates() {
+      const pct = getFxMarkupPct();
+      const mult = 1 + pct / 100;
       const statusEl = document.getElementById('rateStatus');
+      exchangeRates['HKD'] = 1;
+      Object.keys(rawMidExchangeRates).forEach(cur => {
+        if (cur === 'HKD') exchangeRates['HKD'] = 1;
+        else exchangeRates[cur] = Number((rawMidExchangeRates[cur] * mult).toFixed(4));
+      });
+      if (statusEl && Object.keys(rawMidExchangeRates).length > 0) {
+        statusEl.innerText = pct > 0 ? `(✅ Live rates +${pct}%)` : '(✅ Live rates)';
+      }
+    }
+
+    function fetchLiveExchangeRates() {
       fetch('https://open.er-api.com/v6/latest/HKD')
         .then(res => res.json())
         .then(data => {
           if (data && data.rates) {
-            exchangeRates['HKD'] = 1;
-            if (data.rates['USD']) exchangeRates['USD'] = Number((1 / data.rates['USD']).toFixed(4));
-            if (data.rates['JPY']) exchangeRates['JPY'] = Number((1 / data.rates['JPY']).toFixed(4));
-            if (data.rates['CNY']) exchangeRates['CNY'] = Number((1 / data.rates['CNY']).toFixed(4));
-            if (data.rates['EUR']) exchangeRates['EUR'] = Number((1 / data.rates['EUR']).toFixed(4));
-            if (data.rates['TWD']) exchangeRates['TWD'] = Number((1 / data.rates['TWD']).toFixed(4));
-            statusEl.innerText = '(✅ Live rates)';
+            rawMidExchangeRates = { HKD: 1 };
+            ['USD', 'JPY', 'CNY', 'EUR', 'TWD'].forEach(cur => {
+              if (data.rates[cur]) rawMidExchangeRates[cur] = 1 / data.rates[cur];
+            });
+            applyFxMarkupToRates();
           }
         }).catch(e => {});
     }
@@ -4805,6 +4854,7 @@
     function applyConfig() {
       configData = mergeLocalBgOverride(configData || {});
       refreshParsedConfig();
+      if (typeof applyFxMarkupToRates === 'function') applyFxMarkupToRates();
       if (configData.title) {
         document.getElementById('mainHeaderTitle').innerText = configData.title;
         const dsBrand = document.getElementById('dsBrandTitle');
