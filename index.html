@@ -2005,11 +2005,12 @@
       flex-direction: column;
       gap: 4px;
       min-width: 0;
-      max-height: 230px;
-      overflow-y: auto;
-      padding: 2px 2px 2px 0;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+      padding: 2px 0;
+    }
+    @media (max-width: 1023px) {
+      body[data-tab="overview"] #txListPanel {
+        display: none !important;
+      }
     }
     .apple-legend-row {
       cursor: pointer;
@@ -7779,14 +7780,14 @@
       const monthNames = ['Jan 1月', 'Feb 2月', 'Mar 3月', 'Apr 4月', 'May 5月', 'Jun 6月', 'Jul 7月', 'Aug 8月', 'Sep 9月', 'Oct 10月', 'Nov 11月', 'Dec 12月'];
 
 
-      let html = `<div class="radial-header">🗓️ Select Month (選擇月份)</div><div class="grid-options-3x4">`;
+      let html = `<div class="radial-header" style="display:flex; align-items:center; justify-content:center; gap:7px;"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span>選擇月份</span></div><div class="grid-options-3x4">`;
       
       for (let m = 1; m <= 12; m++) {
         let isSel = m === currentMonth ? 'selected' : '';
         // 同時綁定 ontouchstart 同 onclick，確保手機上點擊 / 觸摸第一下即刻生效！
         html += `<div class="grid-btn ${isSel}" ontouchstart="selectMonth(${m}); event.preventDefault();" onclick="selectMonth(${m})">
-                   <span style="font-size:16px; font-weight:800;">${m}</span>
-                   <span style="font-size:10px; opacity:0.8;">${monthNames[m-1].split(' ')[0]}</span>
+                   <span style="font-size:16px; font-weight:800;">${m}月</span>
+                   <span style="font-size:10px; opacity:0.75;">${monthNames[m-1].split(' ')[0]}</span>
                  </div>`;
       }
       html += `</div>`;
@@ -7807,7 +7808,6 @@
 
 
 
-    // 📊 主圖表類型 3x2 網格選單
     // 📊 主圖表類型 3x2 網格選單（加入 ontouchstart 確保一按即切換）
     function openChartGridMenu() {
       const overlay = document.getElementById('radialMenuOverlay');
@@ -7816,22 +7816,22 @@
 
 
       const chartOptions = [
-        { mode: 'pie', label: '🏷️', name: 'Category Share' },
-        { mode: 'bar', label: '📊', name: 'Category Bar' },
-        { mode: 'sunsat', label: '☀️', name: 'Sun-Sat Trend' },
-        { mode: 'payment', label: '💳', name: 'Payment Method' },
-        { mode: 'currency', label: '💱', name: 'Currency Dist' }
+        { mode: 'pie', icon: '<svg class="sf-ico" style="width:22px;height:22px;" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>', name: '分類佔比' },
+        { mode: 'bar', icon: '<svg class="sf-ico" style="width:22px;height:22px;" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="12" y2="18"/></svg>', name: '分類排行' },
+        { mode: 'sunsat', icon: '<svg class="sf-ico" style="width:22px;height:22px;" viewBox="0 0 24 24"><rect x="4" y="13" width="3" height="7" rx="1"/><rect x="10.5" y="7" width="3" height="13" rx="1"/><rect x="17" y="10" width="3" height="10" rx="1"/></svg>', name: '星期趨勢' },
+        { mode: 'payment', icon: '<svg class="sf-ico" style="width:22px;height:22px;" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg>', name: '支付方式' },
+        { mode: 'currency', icon: '<svg class="sf-ico" style="width:22px;height:22px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.8 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5"/><line x1="12" y1="6" x2="12" y2="18"/></svg>', name: '貨幣分佈' }
       ];
 
 
-      let html = `<div class="radial-header">📊 Select Chart Type (選擇圖表)</div><div class="grid-options-3x4" style="grid-template-columns: repeat(2, 1fr);">`;
+      let html = `<div class="radial-header" style="display:flex; align-items:center; justify-content:center; gap:7px;"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>選擇圖表</span></div><div class="grid-options-3x4" style="grid-template-columns: repeat(2, 1fr);">`;
       
       chartOptions.forEach(opt => {
         let isSel = currentMainChartMode === opt.mode ? 'selected' : '';
         // 同時綁定 ontouchstart 同 onclick，確保手機上第一下點擊 / 觸摸即刻生效！
         html += `<div class="grid-btn ${isSel}" ontouchstart="selectChartMode('${opt.mode}'); event.preventDefault();" onclick="selectChartMode('${opt.mode}')">
-                   <span style="font-size:20px;">${opt.label}</span>
-                   <span style="font-size:12px; margin-top:2px;">${opt.name}</span>
+                   <span style="display:inline-flex; align-items:center; justify-content:center;">${opt.icon}</span>
+                   <span style="font-size:12.5px; font-weight:650; margin-top:4px;">${opt.name}</span>
                  </div>`;
       });
       html += `</div>`;
