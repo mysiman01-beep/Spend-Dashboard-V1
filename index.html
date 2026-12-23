@@ -2900,6 +2900,232 @@
         color: #e2e8f0;
       }
     }
+
+    /* ==========================================
+       🔖 已儲存區間支出 Quick View
+       ========================================== */
+    .range-qv-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid rgba(79, 70, 229, 0.24);
+      background: rgba(79, 70, 229, 0.09);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .range-qv-toggle.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .range-qv-list {
+      display: none;
+      flex-direction: column;
+      border-radius: 13px;
+      background: rgba(15, 23, 42, 0.035);
+      border: 0.5px solid rgba(148, 163, 184, 0.24);
+      overflow: hidden;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .range-qv-list.show {
+      display: flex;
+      animation: iosDrawerIn 0.16s ease;
+    }
+    .range-qv-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.14s ease;
+    }
+    .range-qv-item + .range-qv-item::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 12px;
+      right: 12px;
+      height: 1px;
+      background: rgba(148, 163, 184, 0.18);
+    }
+    .range-qv-item:hover { background: rgba(15, 23, 42, 0.04); }
+    .range-qv-item.selected { background: rgba(79, 70, 229, 0.09); }
+    .range-qv-left {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .range-qv-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .range-qv-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .range-qv-amt {
+      flex-shrink: 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .range-qv-empty {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 14px 10px;
+    }
+
+    /* ==========================================
+       🎡 iOS 原生年月滾輪選擇器（Scroll Wheel Picker）
+       ========================================== */
+    #ymWheelOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9800;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    #ymWheelOverlay.active {
+      display: flex;
+      animation: iosTabFadeIn 0.16s ease;
+    }
+    .ym-wheel-sheet {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-radius: 24px 24px 0 0;
+      padding: 12px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.18);
+    }
+    @media (min-width: 640px) {
+      #ymWheelOverlay { align-items: center; padding: 16px; }
+      .ym-wheel-sheet {
+        border-radius: 22px;
+        padding: 14px 18px 20px;
+        box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+      }
+    }
+    .ym-wheel-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 6px;
+      border-bottom: 0.5px solid rgba(148, 163, 184, 0.22);
+    }
+    .ym-wheel-title {
+      font-size: 14.5px;
+      font-weight: 750;
+      color: var(--text);
+    }
+    .ym-wheel-btn {
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .ym-wheel-btn.primary {
+      color: var(--primary);
+      font-weight: 750;
+    }
+    .ym-wheel-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      height: 200px;
+      overflow: hidden;
+    }
+    .ym-wheel-highlight {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 80px;
+      height: 40px;
+      border-radius: 11px;
+      background: rgba(148, 163, 184, 0.15);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .ym-wheel-col {
+      position: relative;
+      z-index: 2;
+      height: 200px;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 80px 0;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%);
+    }
+    .ym-wheel-col::-webkit-scrollbar { display: none; }
+    .ym-wheel-item {
+      height: 40px;
+      line-height: 40px;
+      text-align: center;
+      scroll-snap-align: center;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-muted);
+      opacity: 0.48;
+      transform: scale(0.92);
+      transition: opacity 0.12s ease, transform 0.12s ease, color 0.12s ease;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .ym-wheel-item.active {
+      color: var(--text);
+      font-weight: 800;
+      opacity: 1;
+      transform: scale(1.02);
+    }
+    @media (prefers-color-scheme: dark) {
+      .range-qv-list {
+        background: rgba(15, 23, 42, 0.55);
+        border-color: rgba(148, 163, 184, 0.22);
+      }
+      .range-qv-item:hover { background: rgba(255, 255, 255, 0.05); }
+      .range-qv-item.selected { background: rgba(129, 140, 248, 0.18); }
+      .range-qv-name { color: #f8fafc; }
+      .range-qv-amt { color: #a5b4fc; }
+      .ym-wheel-sheet {
+        background: rgba(30, 41, 59, 0.96);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+      }
+      .ym-wheel-title, .ym-wheel-item.active { color: #f8fafc; }
+      .ym-wheel-highlight { background: rgba(148, 163, 184, 0.18); }
+      .ym-wheel-btn.primary { color: #a5b4fc; }
+    }
   </style>
 </head>
 <body data-tab="overview">
@@ -2989,7 +3215,7 @@
       <div class="mobile-header-pills">
         <div id="quickMonthBar">
           <button type="button" class="qm-btn" onclick="stepMonth(-1)" title="上個月">‹</button>
-          <button type="button" id="quickMonthLabel" onclick="openMonthGridMenu()" title="快速選擇月份">2026年 12月</button>
+          <button type="button" id="quickMonthLabel" onclick="openYearMonthWheelPicker()" title="滾動選擇年份與月份">2026年 12月</button>
           <button type="button" class="qm-btn" onclick="stepMonth(1)" title="下個月">›</button>
         </div>
         <button type="button" id="mobileRangePillBtn" onclick="toggleMobileRangeOnly()" title="自訂日期區間">
@@ -3035,15 +3261,18 @@
               <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
               <span>自訂日期區間</span>
             </div>
-            <div style="display:flex; align-items:center; gap:6px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <div class="range-presets">
                 <button type="button" class="range-preset-chip" onclick="applyQuickRangePreset(7)">近 7 日</button>
                 <button type="button" class="range-preset-chip" onclick="applyQuickRangePreset(30)">近 30 日</button>
                 <button type="button" class="range-preset-chip" onclick="applyQuickRangePreset('month')">本月</button>
+                <button type="button" id="rangeQvToggleBtn" class="range-qv-toggle" onclick="toggleSavedRangeQuickView()">區間總覽</button>
               </div>
               <button type="button" class="range-close-btn" onclick="closeRangePanel()" title="收起">✕</button>
             </div>
           </div>
+
+          <div id="savedRangeQuickView" class="range-qv-list"></div>
 
           <div class="range-row">
             <select id="savedRangeSelect" onchange="onSavedRangeSelect()" style="border-radius:11px; font-size:13px;">
@@ -4568,6 +4797,142 @@
       }
     }
 
+    function renderSavedRangeQuickView() {
+      const box = document.getElementById('savedRangeQuickView');
+      if (!box) return;
+      if (!savedRanges || savedRanges.length === 0) {
+        box.innerHTML = `<div class="range-qv-empty">暫無已儲存區間，可於下方輸入名稱並儲存</div>`;
+        return;
+      }
+      box.innerHTML = savedRanges.map((r, idx) => {
+        const matched = (allData || []).filter(d => d.dateStr >= r.startDate && d.dateStr <= r.endDate);
+        const total = matched.reduce((s, d) => s + (Number(d.amount) || 0), 0);
+        const amtStr = total < 0
+          ? `+$${Math.abs(total).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+          : `$${total.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+        const isSel = isRangeMode && activeRange && activeRange.start === r.startDate && activeRange.end === r.endDate && activeRange.name === r.name;
+        return `
+          <div class="range-qv-item${isSel ? ' selected' : ''}" onclick="selectSavedRangeQuick(${idx})">
+            <div class="range-qv-left">
+              <span class="range-qv-name">${escapeHtml(r.name)}</span>
+              <span class="range-qv-sub">${escapeHtml(r.startDate)} ~ ${escapeHtml(r.endDate)} · ${matched.length} 筆</span>
+            </div>
+            <span class="range-qv-amt">${amtStr}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleSavedRangeQuickView() {
+      const box = document.getElementById('savedRangeQuickView');
+      const btn = document.getElementById('rangeQvToggleBtn');
+      if (!box) return;
+      const willShow = !box.classList.contains('show');
+      if (willShow) renderSavedRangeQuickView();
+      box.classList.toggle('show', willShow);
+      if (btn) btn.classList.toggle('active', willShow);
+    }
+
+    function selectSavedRangeQuick(idx) {
+      const sel = document.getElementById('savedRangeSelect');
+      if (sel) sel.value = String(idx);
+      onSavedRangeSelect();
+      closeRangePanel();
+    }
+
+    // 🎡 iOS 原生年月滾輪選擇器邏輯
+    let ymWheelYears = [];
+    const ymWheelMonths = [
+      { val: 'ALL', label: '全年' },
+      { val: '1', label: '1月' }, { val: '2', label: '2月' }, { val: '3', label: '3月' },
+      { val: '4', label: '4月' }, { val: '5', label: '5月' }, { val: '6', label: '6月' },
+      { val: '7', label: '7月' }, { val: '8', label: '8月' }, { val: '9', label: '9月' },
+      { val: '10', label: '10月' }, { val: '11', label: '11月' }, { val: '12', label: '12月' }
+    ];
+    let ymWheelState = { yearIdx: 0, monthIdx: 0 };
+
+    function syncWheelColActive(colEl, itemCount, onIndexChange) {
+      const idx = Math.max(0, Math.min(itemCount - 1, Math.round(colEl.scrollTop / 40)));
+      const items = colEl.querySelectorAll('.ym-wheel-item');
+      items.forEach((el, i) => el.classList.toggle('active', i === idx));
+      onIndexChange(idx);
+    }
+
+    function openYearMonthWheelPicker() {
+      const overlay = document.getElementById('ymWheelOverlay');
+      const yearCol = document.getElementById('ymWheelYear');
+      const monthCol = document.getElementById('ymWheelMonth');
+      const yearSel = document.getElementById('yearSelect');
+      const monthSel = document.getElementById('monthSelect');
+      if (!overlay || !yearCol || !monthCol || !yearSel || !monthSel) return;
+
+      ymWheelYears = Array.from(yearSel.options).map(o => ({ val: String(o.value), label: `${o.value}年` }));
+      if (ymWheelYears.length === 0) {
+        const curY = String(new Date().getFullYear());
+        ymWheelYears = [{ val: curY, label: `${curY}年` }];
+      }
+
+      const curYearVal = String(yearSel.value);
+      const curMonthVal = String(monthSel.value);
+      ymWheelState.yearIdx = Math.max(0, ymWheelYears.findIndex(y => y.val === curYearVal));
+      ymWheelState.monthIdx = Math.max(0, ymWheelMonths.findIndex(m => m.val === curMonthVal));
+
+      yearCol.innerHTML = ymWheelYears.map((y, i) =>
+        `<div class="ym-wheel-item${i === ymWheelState.yearIdx ? ' active' : ''}" onclick="scrollWheelTo('ymWheelYear', ${i})">${y.label}</div>`
+      ).join('');
+      monthCol.innerHTML = ymWheelMonths.map((m, i) =>
+        `<div class="ym-wheel-item${i === ymWheelState.monthIdx ? ' active' : ''}" onclick="scrollWheelTo('ymWheelMonth', ${i})">${m.label}</div>`
+      ).join('');
+
+      let rafY = null, rafM = null;
+      yearCol.onscroll = () => {
+        if (rafY) cancelAnimationFrame(rafY);
+        rafY = requestAnimationFrame(() => syncWheelColActive(yearCol, ymWheelYears.length, idx => { ymWheelState.yearIdx = idx; }));
+      };
+      monthCol.onscroll = () => {
+        if (rafM) cancelAnimationFrame(rafM);
+        rafM = requestAnimationFrame(() => syncWheelColActive(monthCol, ymWheelMonths.length, idx => { ymWheelState.monthIdx = idx; }));
+      };
+
+      overlay.classList.add('active');
+      requestAnimationFrame(() => {
+        yearCol.scrollTop = ymWheelState.yearIdx * 40;
+        monthCol.scrollTop = ymWheelState.monthIdx * 40;
+        syncWheelColActive(yearCol, ymWheelYears.length, idx => { ymWheelState.yearIdx = idx; });
+        syncWheelColActive(monthCol, ymWheelMonths.length, idx => { ymWheelState.monthIdx = idx; });
+      });
+    }
+
+    function scrollWheelTo(colId, idx) {
+      const col = document.getElementById(colId);
+      if (col) col.scrollTo({ top: idx * 40, behavior: 'smooth' });
+    }
+
+    function closeYearMonthWheelPicker() {
+      const overlay = document.getElementById('ymWheelOverlay');
+      if (overlay) overlay.classList.remove('active');
+    }
+
+    function confirmYearMonthWheelPicker() {
+      const yObj = ymWheelYears[ymWheelState.yearIdx];
+      const mObj = ymWheelMonths[ymWheelState.monthIdx];
+      const yearSel = document.getElementById('yearSelect');
+      const monthSel = document.getElementById('monthSelect');
+      if (yObj && yearSel) yearSel.value = yObj.val;
+      if (mObj && monthSel) monthSel.value = mObj.val;
+
+      isRangeMode = false;
+      activeRange = null;
+      selectedDay = null;
+      selectedFilterValue = null;
+      selectedWeekdayFilter = null;
+      activeStatMode = (mObj && mObj.val === 'ALL') ? 'yearlyAvg' : 'monthly';
+      closeRangePanel();
+      closeYearMonthWheelPicker();
+      updateDashboard();
+      applyBottomTabVisibility();
+    }
+
     function toggleMobileRangeOnly() {
       const navBar = document.getElementById('navBar');
       const rangePanel = document.getElementById('rangePanel');
@@ -4579,6 +4944,8 @@
         if (navBar) { navBar.classList.add('active'); navBar.classList.add('desktop-range-only'); }
         if (rangePanel) rangePanel.classList.add('active');
         if (mobBtn) mobBtn.classList.add('active');
+        const qvBox = document.getElementById('savedRangeQuickView');
+        if (qvBox && qvBox.classList.contains('show')) renderSavedRangeQuickView();
       }
     }
 
@@ -8415,6 +8782,22 @@
 
 
 
+
+  <!-- 🎡 iOS 原生年月滾輪選擇器 -->
+  <div id="ymWheelOverlay" onclick="if(event.target.id==='ymWheelOverlay') closeYearMonthWheelPicker()">
+    <div class="ym-wheel-sheet" onclick="event.stopPropagation()">
+      <div class="ym-wheel-bar">
+        <button type="button" class="ym-wheel-btn" onclick="closeYearMonthWheelPicker()">取消</button>
+        <span class="ym-wheel-title">選擇年份與月份</span>
+        <button type="button" class="ym-wheel-btn primary" onclick="confirmYearMonthWheelPicker()">確定</button>
+      </div>
+      <div class="ym-wheel-stage">
+        <div class="ym-wheel-highlight"></div>
+        <div class="ym-wheel-col" id="ymWheelYear"></div>
+        <div class="ym-wheel-col" id="ymWheelMonth"></div>
+      </div>
+    </div>
+  </div>
 
   <div id="appToast" role="status" aria-live="polite"></div>
 
