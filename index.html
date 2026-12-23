@@ -3130,6 +3130,59 @@
       .ym-wheel-highlight { background: rgba(148, 163, 184, 0.18); }
       .ym-wheel-btn.primary { color: #a5b4fc; }
     }
+
+    /* ⏳ 待處理卡片：真自訂 Logo 付款方式膠囊列 */
+    .pending-pay-pills {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      gap: 6px;
+      padding: 2px 0 4px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .pending-pay-pills::-webkit-scrollbar { display: none; }
+    .pending-pay-pill {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      background: rgba(255, 255, 255, 0.84);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pending-pay-pill img {
+      width: 16px !important;
+      height: 16px !important;
+      object-fit: contain;
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+    .pending-pay-pill.active {
+      border-color: var(--primary);
+      background: rgba(79, 70, 229, 0.11);
+      color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.18);
+    }
+    @media (prefers-color-scheme: dark) {
+      .pending-pay-pill {
+        background: rgba(30, 41, 59, 0.78);
+        border-color: rgba(148, 163, 184, 0.24);
+        color: #e2e8f0;
+      }
+      .pending-pay-pill.active {
+        background: rgba(129, 140, 248, 0.20);
+        border-color: #818cf8;
+        color: #c7d2fe;
+      }
+    }
   </style>
 </head>
 <body data-tab="overview">
@@ -4158,11 +4211,21 @@
       }
     }
 
+    function selectPendingPay(idx, payVal, btnEl) {
+      const hiddenInput = document.getElementById('pPay-' + idx);
+      if (hiddenInput) hiddenInput.value = payVal;
+      const wrap = document.getElementById('pPayPills-' + idx);
+      if (wrap) {
+        wrap.querySelectorAll('.pending-pay-pill').forEach(b => b.classList.remove('active'));
+      }
+      if (btnEl) btnEl.classList.add('active');
+    }
+
     function renderPendingList() {
       const container = document.getElementById('pendingListContainer');
       if (!container) return;
       if (!pendingList || pendingList.length === 0) {
-        container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:16px; font-size:13px;">全部待處理交易已清空 🎉</div>';
+        container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:20px 12px; font-size:13px;">全部待處理交易已清空</div>';
         return;
       }
 
@@ -4179,18 +4242,21 @@
           catOpts += `<option value="${escapeHtml(c)}" ${p.category === c ? 'selected' : ''}>${emo} ${escapeHtml(c)}</option>`;
         });
 
-        let payOpts = '';
-        const payChoices = activePays.includes(p.payment) ? activePays : activePays.concat([p.payment || 'CreditCard']);
-        payChoices.forEach(pay => {
+        const selectedPay = p.payment || 'CreditCard';
+        const payChoices = activePays.includes(selectedPay) ? activePays : activePays.concat([selectedPay]);
+        // 將目前選中嘅支付方式排喺最前面，方便一眼睇到真 Logo
+        const orderedPays = [selectedPay].concat(payChoices.filter(x => x !== selectedPay));
+        const payPillsHtml = orderedPays.map(pay => {
           const info = getPaymentInfo(pay);
-          const emo = isDriveImageUrl(info.emoji) ? (info.defaultEmoji || '💳') : info.emoji;
-          payOpts += `<option value="${escapeHtml(pay)}" ${p.payment === pay ? 'selected' : ''}>${emo} ${escapeHtml(pay)}</option>`;
-        });
+          const isSel = pay === selectedPay;
+          const safePayJs = escapeHtml(pay).replace(/'/g, "\\'");
+          return `<button type="button" class="pending-pay-pill${isSel ? ' active' : ''}" onclick="selectPendingPay(${idx}, '${safePayJs}', this)">${renderIconHtml(info.emoji)}<span>${escapeHtml(pay)}</span></button>`;
+        }).join('');
 
         html += `
           <div class="pending-card" id="pcard-${idx}">
             <div class="pending-card-top">
-              <span>🕒 ${escapeHtml(p.dateStr)} ${escapeHtml(p.timeStr)}</span>
+              <span>${escapeHtml(p.dateStr)} ${escapeHtml(p.timeStr)}</span>
               <span class="pending-reason">${escapeHtml(p.reason || '待確認')}</span>
             </div>
             <div class="pending-grid">
@@ -4203,14 +4269,11 @@
                 <input type="number" step="any" id="pAmt-${idx}" value="${p.origAmount}" placeholder="金額">
               </div>
             </div>
-            <div class="pending-grid">
-              <div>
-                <select id="pCat-${idx}" style="border-color:${p.category ? '#e2e8f0' : '#f59e0b'};">${catOpts}</select>
-              </div>
-              <div>
-                <select id="pPay-${idx}">${payOpts}</select>
-              </div>
+            <div style="margin-bottom:8px;">
+              <select id="pCat-${idx}" style="border-color:${p.category ? '#e2e8f0' : '#f59e0b'};">${catOpts}</select>
             </div>
+            <div class="pending-pay-pills" id="pPayPills-${idx}">${payPillsHtml}</div>
+            <input type="hidden" id="pPay-${idx}" value="${escapeHtml(selectedPay)}">
             <div style="margin-bottom:6px;">
               <input type="text" id="pNote-${idx}" value="${escapeHtml(p.note)}" placeholder="備注（卡名 / 店鋪）">
             </div>
@@ -4218,8 +4281,8 @@
             <input type="hidden" id="pDate-${idx}" value="${escapeHtml(p.dateStr)}">
             <input type="hidden" id="pTime-${idx}" value="${escapeHtml(p.timeStr)}">
             <div class="pending-actions">
-              <button type="button" class="btn-action primary" style="flex:2; justify-content:center;" onclick="confirmPendingItem('${safeId}', ${idx})">✅ 確認入帳</button>
-              <button type="button" class="btn-action danger" style="flex:1; justify-content:center;" onclick="dismissPendingItem('${safeId}')">🗑️ 忽略</button>
+              <button type="button" class="btn-action primary" style="flex:2; justify-content:center; border-radius:11px;" onclick="confirmPendingItem('${safeId}', ${idx})">確認入帳</button>
+              <button type="button" class="btn-action danger" style="flex:1; justify-content:center; border-radius:11px;" onclick="dismissPendingItem('${safeId}')">忽略</button>
             </div>
           </div>
         `;
