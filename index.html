@@ -215,7 +215,7 @@
       font-weight: 700; 
       margin: 0; 
       color: #0f172a; 
-      cursor: pointer; 
+      cursor: default; 
       user-select: none;
       display: inline-block;
       padding: 8px 18px;
@@ -227,7 +227,6 @@
       border: 1px solid rgba(255,255,255,0.6);
       transition: background 0.15s;
     }
-    .header h1:active { opacity: 0.9; }
     
     .nav-bar { display: none; width: 100%; flex-direction: column; gap: 8px; background: var(--card-bg); padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-top: 2px; backdrop-filter: blur(8px); }
     .nav-bar.active { display: flex; }
@@ -3003,8 +3002,9 @@
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       display: none;
-      align-items: flex-end;
+      align-items: center;
       justify-content: center;
+      padding: 16vh 18px 16px;
     }
     #ymWheelOverlay.active {
       display: flex;
@@ -3012,42 +3012,41 @@
     }
     .ym-wheel-sheet {
       width: 100%;
-      max-width: 440px;
+      max-width: 300px;
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
-      border-radius: 24px 24px 0 0;
-      padding: 12px 16px calc(22px + env(safe-area-inset-bottom, 0px));
-      box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.18);
+      border-radius: 22px;
+      padding: 10px 14px 14px;
+      box-shadow: 0 20px 56px rgba(15, 23, 42, 0.26);
     }
     @media (min-width: 640px) {
-      #ymWheelOverlay { align-items: center; padding: 16px; }
+      #ymWheelOverlay { padding: 16px; }
       .ym-wheel-sheet {
-        border-radius: 22px;
-        padding: 14px 18px 20px;
-        box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+        max-width: 320px;
+        padding: 12px 16px 16px;
       }
     }
     .ym-wheel-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 10px;
-      margin-bottom: 6px;
+      padding-bottom: 8px;
+      margin-bottom: 4px;
       border-bottom: 0.5px solid rgba(148, 163, 184, 0.22);
     }
     .ym-wheel-title {
-      font-size: 14.5px;
+      font-size: 13.5px;
       font-weight: 750;
       color: var(--text);
     }
     .ym-wheel-btn {
       border: none;
       background: transparent;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       color: var(--text-muted);
-      padding: 6px 8px;
+      padding: 5px 7px;
       border-radius: 8px;
       cursor: pointer;
     }
@@ -3059,15 +3058,15 @@
       position: relative;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      height: 200px;
+      gap: 4px;
+      height: 160px;
       overflow: hidden;
     }
     .ym-wheel-highlight {
       position: absolute;
       left: 0;
       right: 0;
-      top: 80px;
+      top: 60px;
       height: 40px;
       border-radius: 11px;
       background: rgba(148, 163, 184, 0.15);
@@ -3077,12 +3076,15 @@
     .ym-wheel-col {
       position: relative;
       z-index: 2;
-      height: 200px;
+      height: 160px;
       overflow-y: auto;
+      overflow-x: hidden;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
       scroll-snap-type: y mandatory;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
-      padding: 80px 0;
+      padding: 60px 0;
       -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%);
       mask-image: linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%);
     }
@@ -3092,22 +3094,24 @@
       line-height: 40px;
       text-align: center;
       scroll-snap-align: center;
-      font-size: 18px;
+      font-size: 16.5px;
       font-weight: 600;
       color: var(--text-muted);
-      opacity: 0.48;
+      opacity: 0.46;
       transform: scale(0.92);
       transition: opacity 0.12s ease, transform 0.12s ease, color 0.12s ease;
       cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
     }
     .ym-wheel-item.active {
       color: var(--text);
       font-weight: 800;
       opacity: 1;
-      transform: scale(1.02);
+      transform: scale(1);
     }
     @media (prefers-color-scheme: dark) {
       .range-qv-list {
@@ -3211,7 +3215,7 @@
 
 
     <div class="header">
-      <h1 onclick="toggleNavBar()" id="mainHeaderTitle">⚡ WoW Dashboard HKD$ 🪙</h1>
+      <h1 id="mainHeaderTitle">⚡ WoW Dashboard HKD$ 🪙</h1>
       <div class="mobile-header-pills">
         <div id="quickMonthBar">
           <button type="button" class="qm-btn" onclick="stepMonth(-1)" title="上個月">‹</button>
