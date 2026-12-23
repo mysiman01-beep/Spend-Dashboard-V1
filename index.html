@@ -375,7 +375,7 @@
     }
     .range-date-tray {
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center;
       gap: 8px;
       padding: 9px 10px;
@@ -397,6 +397,8 @@
       letter-spacing: 0.3px;
     }
     .range-date-field input[type="date"] {
+      width: 100%;
+      min-width: 0;
       padding: 7px 9px;
       border-radius: 10px;
       border: 0.5px solid rgba(148, 163, 184, 0.35);
@@ -425,22 +427,122 @@
       font-size: 12.5px !important;
       gap: 5px !important;
     }
+    /* 📱 手機版自訂區間日期：改成 Apple Calendar 兩行內嵌對齊卡，徹底解決 iOS 日期框溢出 */
+    @media (max-width: 639px) {
+      .range-header {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .range-date-tray {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 0;
+        overflow: hidden;
+      }
+      .range-date-field {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 9px 12px;
+        position: relative;
+      }
+      .range-date-field + .range-arrow + .range-date-field::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 12px;
+        right: 12px;
+        height: 1px;
+        background: rgba(148, 163, 184, 0.22);
+      }
+      .range-date-field span {
+        font-size: 12.5px;
+        font-weight: 650;
+        padding-left: 0;
+        white-space: nowrap;
+      }
+      .range-date-field input[type="date"] {
+        width: auto;
+        max-width: 168px;
+        padding: 5px 8px;
+        font-size: 13px;
+        text-align: right;
+      }
+      .range-arrow {
+        display: none;
+      }
+    }
+    /* 全裝置支援「只開自訂區間卡」模式（唔顯示多餘年份/月份/同步重複列） */
+    .nav-bar.desktop-range-only {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      padding: 0 !important;
+    }
+    .nav-bar.desktop-range-only .nav-top {
+      display: none !important;
+    }
+    .nav-bar.desktop-range-only .range-panel {
+      max-width: 620px;
+      margin: 2px auto 0;
+      width: 100%;
+    }
+    .mobile-header-pills {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      max-width: 100%;
+    }
+    #mobileRangePillBtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    #mobileRangePillBtn:active { transform: scale(0.96); }
+    #mobileRangePillBtn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+    }
+    #mobileRangePillBtn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     @media (min-width: 1024px) {
-      .nav-bar.desktop-range-only {
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        padding: 0 !important;
-      }
-      .nav-bar.desktop-range-only .nav-top {
-        display: none !important;
-      }
-      .nav-bar.desktop-range-only .range-panel {
-        max-width: 620px;
-        margin: 2px auto 0;
-        width: 100%;
+      #mobileRangePillBtn { display: none !important; }
+    }
+    @media (prefers-color-scheme: dark) {
+      #mobileRangePillBtn {
+        background: rgba(30, 41, 59, 0.78);
+        border-color: rgba(148, 163, 184, 0.22);
+        color: #f8fafc;
       }
     }
     @media (prefers-color-scheme: dark) {
@@ -2884,10 +2986,16 @@
 
     <div class="header">
       <h1 onclick="toggleNavBar()" id="mainHeaderTitle">⚡ WoW Dashboard HKD$ 🪙</h1>
-      <div id="quickMonthBar">
-        <button type="button" class="qm-btn" onclick="stepMonth(-1)" title="上個月">‹</button>
-        <button type="button" id="quickMonthLabel" onclick="toggleNavBar()" title="展開月份與日期區間選單">2026年 12月</button>
-        <button type="button" class="qm-btn" onclick="stepMonth(1)" title="下個月">›</button>
+      <div class="mobile-header-pills">
+        <div id="quickMonthBar">
+          <button type="button" class="qm-btn" onclick="stepMonth(-1)" title="上個月">‹</button>
+          <button type="button" id="quickMonthLabel" onclick="openMonthGridMenu()" title="快速選擇月份">2026年 12月</button>
+          <button type="button" class="qm-btn" onclick="stepMonth(1)" title="下個月">›</button>
+        </div>
+        <button type="button" id="mobileRangePillBtn" onclick="toggleMobileRangeOnly()" title="自訂日期區間">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
+          <span>區間</span>
+        </button>
       </div>
       <div id="desktopModeSeg" role="tablist" aria-label="檢視模式">
         <button type="button" class="ds-seg-btn active" id="dsSegMonth" onclick="setDesktopPeriodMode('month')">月度</button>
@@ -4460,12 +4568,28 @@
       }
     }
 
+    function toggleMobileRangeOnly() {
+      const navBar = document.getElementById('navBar');
+      const rangePanel = document.getElementById('rangePanel');
+      const mobBtn = document.getElementById('mobileRangePillBtn');
+      const isOpen = rangePanel && rangePanel.classList.contains('active') && navBar && navBar.classList.contains('active');
+      if (isOpen) {
+        closeRangePanel();
+      } else {
+        if (navBar) { navBar.classList.add('active'); navBar.classList.add('desktop-range-only'); }
+        if (rangePanel) rangePanel.classList.add('active');
+        if (mobBtn) mobBtn.classList.add('active');
+      }
+    }
+
     function closeRangePanel() {
       const navBar = document.getElementById('navBar');
       const rangePanel = document.getElementById('rangePanel');
       const rangeBtn = document.getElementById('rangeBtn');
+      const mobBtn = document.getElementById('mobileRangePillBtn');
       if (rangePanel) rangePanel.classList.remove('active');
       if (rangeBtn) rangeBtn.classList.remove('active');
+      if (mobBtn) mobBtn.classList.toggle('active', !!isRangeMode);
       if (navBar && navBar.classList.contains('desktop-range-only')) {
         navBar.classList.remove('active');
         navBar.classList.remove('desktop-range-only');
