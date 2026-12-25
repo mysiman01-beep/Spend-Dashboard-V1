@@ -1230,7 +1230,9 @@
       const finalAmount = isRefund ? -Math.abs(rawAmount) : Math.abs(rawAmount);
 
       const btn = document.getElementById('submitBtn');
+      const pBtn = document.getElementById('pendingBtn');
       btn.disabled = true;
+      if (pBtn) pBtn.disabled = true;
       btn.textContent = '⏳ 正在寫入 Google Sheet…';
       statusMsg.textContent = '';
 
@@ -1251,6 +1253,7 @@
       google.script.run
         .withSuccessHandler(function(res) {
           btn.disabled = false;
+          if (pBtn) pBtn.disabled = false;
           btn.textContent = '✅ 確認記帳';
           if (res && res.status === 'Duplicate') {
             if (confirm(res.message)) {
@@ -1259,7 +1262,7 @@
             return;
           }
           if (res && res.status === 'Success') {
-            const hkd = (Math.abs(rawAmount) * rate).toFixed(1);
+            const hkd = (Math.round((Math.abs(rawAmount) * rate + Number.EPSILON) * 100) / 100).toFixed(1);
             document.getElementById('successSummary').innerHTML =
               '<div><b>類型：</b>' + (isRefund ? '💰 退款 / 收入' : '💸 支出') + '</div>' +
               '<div><b>金額：</b>' + (isRefund ? '+' : '') + currency + ' ' + Math.abs(rawAmount) + (currency !== 'HKD' ? ' (HK$' + hkd + ')' : '') + '</div>' +
@@ -1275,6 +1278,7 @@
         })
         .withFailureHandler(function(err) {
           btn.disabled = false;
+          if (pBtn) pBtn.disabled = false;
           btn.textContent = '✅ 確認記帳';
           statusMsg.textContent = '連線失敗：' + (err && err.message ? err.message : err);
         })
@@ -1418,6 +1422,10 @@
         document.getElementById('txAmount').value = '';
         document.getElementById('txNote').value = '';
         document.getElementById('amountChips').innerHTML = '';
+        ['amountTag', 'paymentTag', 'categoryTag', 'noteTag', 'statusMsg'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = '';
+        });
         setTxType('expense');
         setDefaultDateTime();
         document.getElementById('successView').classList.remove('show');
@@ -1444,7 +1452,7 @@
               if (isFinite(p) && p >= 0 && p !== quickFxMarkupPct) {
                 quickFxMarkupPct = p;
                 const curSel = document.getElementById('txCurrency');
-                if (curSel && curSel.value && curSel.value !== 'HKD') fetchRate(curSel.value);
+                if (curSel && curSel.value && curSel.value !== 'HKD') handleCurrencyChange();
               }
             }
           }

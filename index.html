@@ -48,7 +48,11 @@
       --primary: #4f46e5;
       --primary-light: #eef2ff;
       --bg: #f8fafc;
-      --card-bg: rgba(255, 255, 255, 0.92);
+      --bg-rgb: 248, 250, 252;
+      --card-rgb: 255, 255, 255;
+      --bg-overlay-alpha: 0.85;
+      --card-alpha: 0.92;
+      --card-bg: rgba(var(--card-rgb), var(--card-alpha));
       --text: #1e293b;
       --text-muted: #64748b;
       --danger: #ef4444;
@@ -56,6 +60,13 @@
       --font-scale: 1.0;
       --calendar-amount-color: #4f46e5;
       --water-fill-color: #4f46e5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-rgb: 15, 23, 42;
+        --card-rgb: 30, 41, 59;
+        --card-bg: rgba(var(--card-rgb), var(--card-alpha));
+      }
     }
 
 
@@ -118,7 +129,7 @@
       width: 100vw;
       height: 100vh;
       height: 100lvh;
-      background: rgba(248, 250, 252, 0.85);
+      background: rgba(var(--bg-rgb), var(--bg-overlay-alpha));
       z-index: -1;
       pointer-events: none;
       transform: translateZ(0);
@@ -3633,8 +3644,12 @@
       <!-- Hero 大字金額輸入 -->
       <div class="ios-hero-amount-box">
         <select id="txCurrency" class="ios-hero-curr" onchange="onCurrencyChange()">
-          <option value="HKD">HKD</option><option value="USD">USD</option><option value="JPY">JPY</option>
-          <option value="CNY">CNY</option><option value="EUR">EUR</option><option value="TWD">TWD</option>
+          <option value="HKD">HKD</option><option value="CNY">CNY</option><option value="JPY">JPY</option>
+          <option value="TWD">TWD</option><option value="USD">USD</option><option value="EUR">EUR</option>
+          <option value="GBP">GBP</option><option value="KRW">KRW</option><option value="THB">THB</option>
+          <option value="SGD">SGD</option><option value="AUD">AUD</option><option value="CAD">CAD</option>
+          <option value="NZD">NZD</option><option value="MOP">MOP</option><option value="MYR">MYR</option>
+          <option value="CHF">CHF</option><option value="Others">Others</option>
         </select>
         <input type="number" id="txOrigAmount" class="ios-hero-input" placeholder="0.00" step="any" inputmode="decimal" oninput="calculateHkd()">
       </div>
@@ -4221,6 +4236,31 @@
       if (btnEl) btnEl.classList.add('active');
     }
 
+    function onPendingCurrencyChange(idx) {
+      const curEl = document.getElementById('pCur-' + idx);
+      const rateEl = document.getElementById('pRate-' + idx);
+      const trayEl = document.getElementById('pFxTray-' + idx);
+      if (!curEl || !rateEl) return;
+      const cur = curEl.value || 'HKD';
+      const resolvedRate = getEffectiveRateForCurrency(cur);
+      rateEl.value = resolvedRate;
+      if (trayEl) trayEl.classList.toggle('show', cur !== 'HKD');
+      updatePendingHkdPreview(idx);
+    }
+
+    function updatePendingHkdPreview(idx) {
+      const curEl = document.getElementById('pCur-' + idx);
+      const amtEl = document.getElementById('pAmt-' + idx);
+      const rateEl = document.getElementById('pRate-' + idx);
+      const prevEl = document.getElementById('pHkdPrev-' + idx);
+      if (!curEl || !amtEl || !rateEl || !prevEl) return;
+      const amt = parseFloat(amtEl.value) || 0;
+      const rate = curEl.value === 'HKD' ? 1 : (parseFloat(rateEl.value) || getEffectiveRateForCurrency(curEl.value));
+      const hkd = roundMoney(amt * rate);
+      const fmt = Math.abs(hkd).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      prevEl.innerText = hkd < 0 ? `≈ +HK$ ${fmt}` : `≈ HK$ ${fmt}`;
+    }
+
     function renderPendingList() {
       const container = document.getElementById('pendingListContainer');
       if (!container) return;
@@ -4253,6 +4293,14 @@
           return `<button type="button" class="pending-pay-pill${isSel ? ' active' : ''}" onclick="selectPendingPay(${idx}, '${safePayJs}', this)">${renderIconHtml(info.emoji)}<span>${escapeHtml(pay)}</span></button>`;
         }).join('');
 
+        const curVal = p.currency || 'HKD';
+        const curChoices = SUPPORTED_CURRENCIES.includes(curVal) ? SUPPORTED_CURRENCIES : SUPPORTED_CURRENCIES.concat([curVal]);
+        const initialRate = curVal === 'HKD'
+          ? 1
+          : ((p.rate && Number(p.rate) > 0 && Number(p.rate) !== 1) ? Number(p.rate) : getEffectiveRateForCurrency(curVal));
+        const initHkd = roundMoney((Number(p.origAmount) || 0) * initialRate);
+        const initHkdFmt = Math.abs(initHkd).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
         html += `
           <div class="pending-card" id="pcard-${idx}">
             <div class="pending-card-top">
@@ -4261,12 +4309,19 @@
             </div>
             <div class="pending-grid">
               <div>
-                <select id="pCur-${idx}">
-                  ${['HKD','JPY','CNY','TWD','USD','EUR','GBP','KRW','THB','SGD'].map(cur => `<option value="${cur}" ${p.currency === cur ? 'selected' : ''}>${cur}</option>`).join('')}
+                <select id="pCur-${idx}" onchange="onPendingCurrencyChange(${idx})">
+                  ${curChoices.map(cur => `<option value="${escapeHtml(cur)}" ${curVal === cur ? 'selected' : ''}>${escapeHtml(cur)}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <input type="number" step="any" id="pAmt-${idx}" value="${p.origAmount}" placeholder="金額">
+                <input type="number" step="any" id="pAmt-${idx}" value="${p.origAmount}" placeholder="金額" oninput="updatePendingHkdPreview(${idx})">
+              </div>
+            </div>
+            <div class="ios-fx-tray${curVal !== 'HKD' ? ' show' : ''}" id="pFxTray-${idx}" style="margin-bottom:8px; padding:8px 10px;">
+              <div class="ios-fx-row">
+                <span>匯率</span>
+                <input type="number" id="pRate-${idx}" value="${initialRate}" step="any" oninput="updatePendingHkdPreview(${idx})">
+                <span class="ios-fx-hkd-preview" id="pHkdPrev-${idx}">${initHkd < 0 ? '≈ +HK$ ' : '≈ HK$ '}${initHkdFmt}</span>
               </div>
             </div>
             <div style="margin-bottom:8px;">
@@ -4277,7 +4332,6 @@
             <div style="margin-bottom:6px;">
               <input type="text" id="pNote-${idx}" value="${escapeHtml(p.note)}" placeholder="備注（卡名 / 店鋪）">
             </div>
-            <input type="hidden" id="pRate-${idx}" value="${p.rate || 1}">
             <input type="hidden" id="pDate-${idx}" value="${escapeHtml(p.dateStr)}">
             <input type="hidden" id="pTime-${idx}" value="${escapeHtml(p.timeStr)}">
             <div class="pending-actions">
@@ -4439,7 +4493,7 @@
       const cur = document.getElementById('pCur-' + idx).value;
       let rate = parseFloat(document.getElementById('pRate-' + idx).value) || 1;
       if (cur === 'HKD') rate = 1;
-      else if (rate === 1 && exchangeRates[cur]) rate = exchangeRates[cur];
+      else if (rate === 1 && cur !== 'Others') rate = getEffectiveRateForCurrency(cur);
 
       const dateStr = document.getElementById('pDate-' + idx).value;
       const timeStr = document.getElementById('pTime-' + idx).value;
@@ -4778,15 +4832,31 @@
 
     function previewBgTransparency(val) {
       document.getElementById('bgTransVal').innerText = val + '%';
-      let alpha = parseFloat(val) / 100;
-      document.getElementById('bgOverlay').style.background = `rgba(248, 250, 252, ${alpha})`;
+      const alpha = Math.max(0, Math.min(1, parseFloat(val) / 100));
+      if (!isNaN(alpha)) {
+        document.documentElement.style.setProperty('--bg-overlay-alpha', String(alpha));
+      }
     }
 
 
     function previewWidgetTransparency(val) {
       document.getElementById('widgetTransVal').innerText = val + '%';
-      let alpha = parseFloat(val) / 100;
-      document.documentElement.style.setProperty('--card-bg', `rgba(255, 255, 255, ${alpha})`);
+      const alpha = Math.max(0.2, Math.min(1, parseFloat(val) / 100));
+      if (!isNaN(alpha)) {
+        document.documentElement.style.setProperty('--card-alpha', String(alpha));
+      }
+    }
+
+    // 🌙 系統切換深淺色模式時即時重繪所有 Chart.js 圖表配色
+    if (window.matchMedia) {
+      const darkMq = window.matchMedia('(prefers-color-scheme: dark)');
+      const onThemeChange = () => {
+        if (typeof updateDashboard === 'function' && Array.isArray(allData) && allData.length > 0) {
+          updateDashboard();
+        }
+      };
+      if (darkMq.addEventListener) darkMq.addEventListener('change', onThemeChange);
+      else if (darkMq.addListener) darkMq.addListener(onThemeChange);
     }
 
 
@@ -6199,14 +6269,51 @@
       }
     }
 
+    const SUPPORTED_CURRENCIES = ['HKD', 'CNY', 'JPY', 'TWD', 'USD', 'EUR', 'GBP', 'KRW', 'THB', 'SGD', 'AUD', 'CAD', 'NZD', 'MOP', 'MYR', 'CHF', 'Others'];
+    const DEFAULT_FALLBACK_RATES = {
+      HKD: 1, CNY: 1.08, JPY: 0.052, TWD: 0.24, USD: 7.8, EUR: 8.4,
+      GBP: 9.8, KRW: 0.0056, THB: 0.22, SGD: 5.8, AUD: 5.1, CAD: 5.6,
+      NZD: 4.6, MOP: 0.97, MYR: 1.75, CHF: 8.8, Others: 1
+    };
+
+    function roundMoney(val) {
+      return Math.round(((Number(val) || 0) + Number.EPSILON) * 100) / 100;
+    }
+
+    function parseLocalDate(dateStr) {
+      if (!dateStr) return new Date(NaN);
+      const parts = String(dateStr).trim().split(/[-/]/);
+      if (parts.length >= 3) {
+        const y = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        const d = parseInt(parts[2], 10);
+        if (isFinite(y) && isFinite(m) && isFinite(d)) {
+          return new Date(y, m - 1, d);
+        }
+      }
+      return new Date(dateStr);
+    }
+
+    function getEffectiveRateForCurrency(cur) {
+      const code = String(cur || 'HKD').trim().toUpperCase();
+      if (code === 'HKD') return 1;
+      if (exchangeRates[code] && exchangeRates[code] > 0) return exchangeRates[code];
+      const base = DEFAULT_FALLBACK_RATES[code] || 1;
+      const pct = getActiveFxMarkupPct();
+      return Number((base * (1 + pct / 100)).toFixed(6));
+    }
+
     function fetchLiveExchangeRates() {
       fetch('https://open.er-api.com/v6/latest/HKD')
         .then(res => res.json())
         .then(data => {
           if (data && data.rates) {
             rawMidExchangeRates = { HKD: 1 };
-            ['USD', 'JPY', 'CNY', 'EUR', 'TWD'].forEach(cur => {
-              if (data.rates[cur]) rawMidExchangeRates[cur] = 1 / data.rates[cur];
+            Object.keys(data.rates).forEach(cur => {
+              const r = data.rates[cur];
+              if (cur !== 'HKD' && typeof r === 'number' && r > 0) {
+                rawMidExchangeRates[cur] = 1 / r;
+              }
             });
             applyFxMarkupToRates();
           }
@@ -6423,9 +6530,6 @@
       if (configData.titleFontSize) {
         document.getElementById('mainHeaderTitle').style.fontSize = configData.titleFontSize + 'px';
       }
-      if (configData.titleFontSize) {
-        document.getElementById('mainHeaderTitle').style.fontSize = configData.titleFontSize + 'px';
-      }
       if (configData.widgetFontScale) {
         document.documentElement.style.setProperty('--font-scale', configData.widgetFontScale);
       }
@@ -6438,11 +6542,14 @@
         configData.bgPhotoDesktop || ""
       );
       let bgTrans = parseFloat(configData.bgTransparency) / 100;
-      if (!isNaN(bgTrans)) document.getElementById('bgOverlay').style.background = `rgba(248, 250, 252, ${bgTrans})`;
-
+      if (!isNaN(bgTrans)) {
+        document.documentElement.style.setProperty('--bg-overlay-alpha', String(Math.max(0, Math.min(1, bgTrans))));
+      }
 
       let widgetTrans = parseFloat(configData.widgetTransparency) / 100;
-      if (!isNaN(widgetTrans)) document.documentElement.style.setProperty('--card-bg', `rgba(255, 255, 255, ${widgetTrans})`);
+      if (!isNaN(widgetTrans)) {
+        document.documentElement.style.setProperty('--card-alpha', String(Math.max(0.2, Math.min(1, widgetTrans))));
+      }
 
 
       if (configData.monthlyCardColor) {
@@ -6572,8 +6679,7 @@
     function onCurrencyChange() {
       const curr = document.getElementById('txCurrency').value;
       const rateInput = document.getElementById('txRate');
-      const defaultRates = { 'HKD': 1, 'USD': 7.8, 'JPY': 0.052, 'CNY': 1.08, 'EUR': 8.4, 'TWD': 0.24 };
-      rateInput.value = exchangeRates[curr] || defaultRates[curr] || 1;
+      rateInput.value = getEffectiveRateForCurrency(curr);
       updateFxTrayVisibility();
       calculateHkd();
     }
@@ -6583,12 +6689,13 @@
       const orig = Math.abs(parseFloat(document.getElementById('txOrigAmount').value) || 0);
       const rate = parseFloat(document.getElementById('txRate').value) || 1;
       const sign = (document.getElementById('txType') && document.getElementById('txType').value === 'refund') ? -1 : 1;
-      const hkdVal = (sign * orig * rate).toFixed(1);
+      const hkdNum = roundMoney(sign * orig * rate);
+      const hkdVal = hkdNum.toFixed(1);
       const hkdInput = document.getElementById('txHkdAmount');
       if (hkdInput) hkdInput.value = hkdVal;
       const prevEl = document.getElementById('txHkdPreviewText');
       if (prevEl) {
-        const absFmt = Math.abs(parseFloat(hkdVal) || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        const absFmt = Math.abs(hkdNum).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         prevEl.innerText = sign < 0 ? `≈ +HK$ ${absFmt}` : `≈ HK$ ${absFmt}`;
       }
       updateFxTrayVisibility();
@@ -7013,7 +7120,7 @@
           
           if (isRangeMode && activeRange) {
             filteredData = monthFilteredData;
-            const dStart = new Date(activeRange.start);
+            const dStart = parseLocalDate(activeRange.start);
             renderCalendar(dStart.getFullYear(), dStart.getMonth() + 1, filteredData, activeRange.start, activeRange.end);
             document.getElementById('calendarView').style.display = 'block';
           } else if (monthVal === 'ALL') {
@@ -7054,42 +7161,39 @@
     }
 
 
-
-
-
-
-
-
-
-
     function renderYearlyTrendWidget(year) {
       const yearAllData = allData.filter(d => d.year === year);
       const categoryTotals = {};
-      yearAllData.forEach(d => { categoryTotals[d.category] = (categoryTotals[d.category] || 0) + d.amount; });
+      yearAllData.forEach(d => {
+        if (d.amount > 0) categoryTotals[d.category] = roundMoney((categoryTotals[d.category] || 0) + d.amount);
+      });
       const sortedCategories = Object.keys(categoryTotals).sort((a, b) => categoryTotals[b] - categoryTotals[a]);
 
 
       const monthlyTotals = Array(12).fill(0);
-      yearAllData.forEach(d => { monthlyTotals[d.month - 1] += d.amount; });
+      yearAllData.forEach(d => { monthlyTotals[d.month - 1] = roundMoney(monthlyTotals[d.month - 1] + d.amount); });
 
 
       const datasets = sortedCategories.map(cat => {
         const monthlyData = Array(12).fill(0);
-        yearAllData.filter(d => d.category === cat).forEach(d => { monthlyData[d.month - 1] += d.amount; });
+        yearAllData.filter(d => d.category === cat).forEach(d => {
+          monthlyData[d.month - 1] = roundMoney(monthlyData[d.month - 1] + d.amount);
+        });
+        const clampedData = monthlyData.map(v => Math.max(0, v));
         const iconInfo = getCategoryInfo(cat);
         let cleanIco = getChartCleanEmoji(iconInfo.emoji, '🏷️');
-        return { label: `${cleanIco} ${cat}`, data: monthlyData, backgroundColor: iconInfo.color, borderRadius: 4, borderSkipped: false };
+        return { label: `${cleanIco} ${cat}`, data: clampedData, backgroundColor: iconInfo.color, borderRadius: 4, borderSkipped: false };
       });
 
 
       const activeMonthsCount = new Set(yearAllData.map(d => d.month)).size || 1;
-      const avgVal = (monthlyTotals.reduce((a,b)=>a+b,0) / activeMonthsCount) || 0;
+      const avgVal = roundMoney((monthlyTotals.reduce((a,b)=>a+b,0) / activeMonthsCount) || 0);
 
 
       datasets.push({
         type: 'line',
         label: `月平均 ($${avgVal.toFixed(1)})`,
-        data: Array(12).fill(avgVal),
+        data: Array(12).fill(Math.max(0, avgVal)),
         borderColor: '#f43f5e',
         borderWidth: 1.8,
         borderDash: [5, 5],
@@ -7107,30 +7211,24 @@
 
     function renderCalendar(year, month, monthData, rangeStart, rangeEnd) {
       const calendarDays = document.getElementById('calendarDays');
-      calendarDays.innerHTML = '';
-
-
       const dailyMap = {};
-      monthData.forEach(d => { dailyMap[d.day] = (dailyMap[d.day] || 0) + d.amount; });
-
+      monthData.forEach(d => { dailyMap[d.day] = roundMoney((dailyMap[d.day] || 0) + d.amount); });
 
       // 🎯 找出當月花費最多的一天作為分母（最高 100% 滿水）
       const amountsArr = Object.values(dailyMap);
       const maxDayAmount = amountsArr.length > 0 ? Math.max(...amountsArr, 1) : 1;
 
-
       const firstDay = new Date(year, month - 1, 1).getDay();
       const lastDay = new Date(year, month, 0).getDate();
 
-
+      const cellsHtml = [];
       for (let i = 0; i < firstDay; i++) {
-        calendarDays.innerHTML += `<div class="day-cell empty"></div>`;
+        cellsHtml.push(`<div class="day-cell empty"></div>`);
       }
-
 
       const today = new Date();
       const isCurrentMonth = today.getFullYear() === year && (today.getMonth() + 1) === month;
-
+      const fmtCalAmt = (v) => Math.abs(v) >= 1000 ? Math.round(Math.abs(v)).toString() : Math.abs(v).toFixed(1);
 
       for (let day = 1; day <= lastDay; day++) {
         const dayStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
@@ -7147,27 +7245,26 @@
         if (isToday) cellClass += ' today';
         if (isSelected) cellClass += ' selected';
 
-
         // 🎯 計算當天水位百分比（最多的一天為 100% 滿杯）
         let fillPercent = 0;
         if (hasExpense && maxDayAmount > 0) {
           fillPercent = Math.min(Math.round((dayAmount / maxDayAmount) * 100), 100);
         }
 
-        const fmtCalAmt = (v) => Math.abs(v) >= 1000 ? Math.round(Math.abs(v)).toString() : Math.abs(v).toFixed(1);
         const dayAmtHtml = hasExpense
           ? `<span class="day-amount">$${fmtCalAmt(dayAmount)}</span>`
           : (hasNetRefund ? `<span class="day-amount" style="color:#10b981;">+$${fmtCalAmt(dayAmount)}</span>` : `<span class="day-amount"></span>`);
 
-        calendarDays.innerHTML += `
+        cellsHtml.push(`
           <div class="${cellClass}" onclick="handleDayClick(${day})">
             <!-- 🌊 裝水特效水位層 -->
             ${hasExpense ? `<div class="water-fill" style="height: ${fillPercent}%;"></div>` : ''}
             <span class="day-num">${day}</span>
             ${dayAmtHtml}
           </div>
-        `;
+        `);
       }
+      calendarDays.innerHTML = cellsHtml.join('');
     }
 
 
@@ -7193,9 +7290,9 @@
 
 
       if (selectedWeekdayFilter !== null) {
-        displayData = displayData.filter(d => new Date(d.dateStr).getDay() === selectedWeekdayFilter);
+        displayData = displayData.filter(d => parseLocalDate(d.dateStr).getDay() === selectedWeekdayFilter);
         if (currentMainChartMode !== 'sunsat') {
-          chartSourceData = chartSourceData.filter(d => new Date(d.dateStr).getDay() === selectedWeekdayFilter);
+          chartSourceData = chartSourceData.filter(d => parseLocalDate(d.dateStr).getDay() === selectedWeekdayFilter);
         }
       }
 
@@ -8024,7 +8121,9 @@
       if (charts[canvasId]) charts[canvasId].destroy();
 
       const categoryTotals = {};
-      targetData.forEach(d => { categoryTotals[d.category] = (categoryTotals[d.category] || 0) + d.amount; });
+      targetData.forEach(d => {
+        if (d.amount > 0) categoryTotals[d.category] = roundMoney((categoryTotals[d.category] || 0) + d.amount);
+      });
       const sortedCategories = Object.keys(categoryTotals).sort((a, b) => categoryTotals[b] - categoryTotals[a]);
 
       const grayShades = ['#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0', '#f1f5f9'];
@@ -8032,11 +8131,12 @@
       const datasets = sortedCategories.map((cat, datasetIndex) => {
         const dayData = Array(7).fill(0);
         targetData.filter(d => d.category === cat).forEach(d => {
-          let dayOfWeek = new Date(d.dateStr).getDay();
-          dayData[dayOfWeek] += d.amount;
+          let dayOfWeek = parseLocalDate(d.dateStr).getDay();
+          if (dayOfWeek >= 0 && dayOfWeek <= 6) dayData[dayOfWeek] = roundMoney(dayData[dayOfWeek] + d.amount);
         });
+        const clampedDayData = dayData.map(v => Math.max(0, v));
         const baseColor = getCategoryInfo(cat).color;
-        const bgColors = dayData.map((val, dayIndex) => {
+        const bgColors = clampedDayData.map((val, dayIndex) => {
           if (selectedWeekdayFilter !== null && selectedWeekdayFilter !== dayIndex) {
             return grayShades[datasetIndex % grayShades.length];
           }
@@ -8045,7 +8145,7 @@
         let iconInfo = getCategoryInfo(cat);
         return {
           label: `${getChartCleanEmoji(iconInfo.emoji, '🏷️')} ${cat}`,
-          data: dayData,
+          data: clampedDayData,
           backgroundColor: bgColors,
           borderRadius: 6,
           borderSkipped: false,
@@ -8125,7 +8225,8 @@
         ? '<svg class="sf-ico" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg><span>Hide Charts</span>'
         : '<svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>All Charts</span>';
       if (isPieView) {
-        renderCharts(allData);
+        renderCharts(lastFilteredDataForCharts.length ? lastFilteredDataForCharts : allData);
+        lastRenderedAllChartsVersion = lastDashboardDataVersion;
       }
     }
 
@@ -8148,11 +8249,12 @@
         buildMainSunSatChart('sunSatChart', targetData);
       }
 
-      // 2. Category Share Chart (Apple 72% Ring + Ranked HTML Legend)
+      // 2. Category Share Chart (Apple 72% Ring + Ranked HTML Legend, filter val > 0)
       if (showCatShare) {
         const catMap = {};
-        targetData.forEach(d => { catMap[d.category] = (catMap[d.category] || 0) + d.amount; });
-        let sortedCat = Object.keys(catMap).map(k => ({ key: k, val: catMap[k] })).sort((a,b) => b.val - a.val);
+        targetData.forEach(d => { catMap[d.category] = roundMoney((catMap[d.category] || 0) + d.amount); });
+        let allSortedCat = Object.keys(catMap).map(k => ({ key: k, val: catMap[k] })).sort((a,b) => b.val - a.val);
+        let sortedCat = allSortedCat.filter(x => x.val > 0);
         const catLabels = sortedCat.map(x => x.key);
         const catVals = sortedCat.map(x => x.val);
         const catColors = sortedCat.map(x => getCategoryInfo(x.key).color);
@@ -8166,12 +8268,12 @@
       // 3. Category Breakdown Horizontal Bar Chart
       if (showCatBreakdown) {
         const catMap = {};
-        targetData.forEach(d => { catMap[d.category] = (catMap[d.category] || 0) + d.amount; });
+        targetData.forEach(d => { catMap[d.category] = roundMoney((catMap[d.category] || 0) + d.amount); });
         let sortedCat = Object.keys(catMap).map(k => ({ key: k, val: catMap[k] })).sort((a,b) => b.val - a.val);
         const catLabels = sortedCat.map(x => x.key);
         const catVals = sortedCat.map(x => x.val);
         const catColors = sortedCat.map(x => getCategoryInfo(x.key).color);
-        const catSum = catVals.reduce((a, b) => a + b, 0);
+        const catSum = roundMoney(catVals.reduce((a, b) => a + b, 0));
         const formattedCatLabels = catLabels.map(item => {
           let info = getCategoryInfo(item);
           return `${getChartCleanEmoji(info.emoji, '🏷️')} ${item}`;
@@ -8207,11 +8309,11 @@
         });
       }
 
-      // 4. Payment Method Share Chart (Apple 72% Ring + Ranked HTML Legend)
+      // 4. Payment Method Share Chart (Apple 72% Ring + Ranked HTML Legend, filter val > 0)
       if (showPayment) {
         const payMap = {};
-        targetData.forEach(d => { payMap[d.payment] = (payMap[d.payment] || 0) + d.amount; });
-        let sortedPay = Object.keys(payMap).map(k => ({ key: k, val: payMap[k] })).sort((a,b) => b.val - a.val);
+        targetData.forEach(d => { payMap[d.payment] = roundMoney((payMap[d.payment] || 0) + d.amount); });
+        let sortedPay = Object.keys(payMap).map(k => ({ key: k, val: payMap[k] })).sort((a,b) => b.val - a.val).filter(x => x.val > 0);
         const payLabels = sortedPay.map(x => x.key);
         const payVals = sortedPay.map(x => x.val);
         const payColors = sortedPay.map(x => getPaymentInfo(x.key).color);
@@ -8223,12 +8325,12 @@
         buildAppleDoughnutChart('paymentChart', formattedPayLabels, payLabels, payVals, payColors, 'payment', false);
       }
 
-      // 5. Currency Distribution Chart (Apple 72% Ring + Ranked HTML Legend)
+      // 5. Currency Distribution Chart (Apple 72% Ring + Ranked HTML Legend, filter val > 0)
       if (showCurrency) {
         const currMap = {};
-        targetData.forEach(d => { currMap[d.currency] = (currMap[d.currency] || 0) + d.amount; });
-        let sortedCurr = Object.keys(currMap).map(k => ({ key: k, val: currMap[k] })).sort((a,b) => b.val - a.val);
-        const currIcons = { 'HKD': '🇭🇰', 'USD': '🇺🇸', 'JPY': '🇯🇵', 'CNY': '🇨🇳', 'EUR': '💶', 'TWD': '🇹🇼', 'GBP': '🇬🇧', 'KRW': '🇰🇷' };
+        targetData.forEach(d => { currMap[d.currency] = roundMoney((currMap[d.currency] || 0) + d.amount); });
+        let sortedCurr = Object.keys(currMap).map(k => ({ key: k, val: currMap[k] })).sort((a,b) => b.val - a.val).filter(x => x.val > 0);
+        const currIcons = { 'HKD': '🇭🇰', 'USD': '🇺🇸', 'JPY': '🇯🇵', 'CNY': '🇨🇳', 'EUR': '💶', 'TWD': '🇹🇼', 'GBP': '🇬🇧', 'KRW': '🇰🇷', 'THB': '🇹🇭', 'SGD': '🇸🇬', 'AUD': '🇦🇺', 'CAD': '🇨🇦', 'NZD': '🇳🇿', 'MOP': '🇲🇴', 'MYR': '🇲🇾', 'CHF': '🇨🇭' };
         const currRawKeys = sortedCurr.map(x => x.key);
         const currLabels = sortedCurr.map(x => `${currIcons[x.key] || '💵'} ${x.key}`);
         const currVals = sortedCurr.map(x => x.val);
@@ -8796,7 +8898,11 @@
       };
 
       const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+      if (window.__lastManifestBlobUrl) {
+        try { URL.revokeObjectURL(window.__lastManifestBlobUrl); } catch (e) {}
+      }
       const manifestURL = URL.createObjectURL(blob);
+      window.__lastManifestBlobUrl = manifestURL;
       const manifestLink = document.getElementById('pwaManifestLink');
       if (manifestLink) manifestLink.href = manifestURL;
     }
