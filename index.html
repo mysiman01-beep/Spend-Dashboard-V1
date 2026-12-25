@@ -34,7 +34,16 @@
 
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="./shared/storage.js"></script>
   <script src="./api-client.js"></script>
+  <script src="./shared/sync-engine.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js').catch(function() {});
+      });
+    }
+  </script>
 
 
 
@@ -2173,6 +2182,22 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .apple-legend-name img {
+      width: 16px !important;
+      height: 16px !important;
+      object-fit: contain;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    #syncStatusPill.has-failed {
+      background: rgba(239, 68, 68, 0.94);
+      color: #ffffff;
+      cursor: pointer;
+      pointer-events: auto;
     }
     .apple-legend-right {
       display: flex;
@@ -3625,6 +3650,10 @@
         <button class="btn-action primary" style="flex:1.4; padding:12px; justify-content:center; border-radius:13px; font-size:14.5px;" onclick="saveSettings()">儲存設定</button>
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
+      <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.1.0 · Phase 1 離線引擎</span>
+        <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
+      </div>
     </div>
 
 
@@ -3635,6 +3664,7 @@
         <span class="panel-title-group" id="formTitle"><svg class="sf-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>新增記帳</span></span>
       </div>
       <input type="hidden" id="editRowIndex" value="">
+      <input type="hidden" id="editTxId" value="">
       <input type="hidden" id="txType" value="expense">
       <div class="tx-type-toggle">
         <button type="button" id="btnTypeExpense" class="tx-type-btn active-expense" onclick="setTxType('expense')">支出</button>
@@ -3664,15 +3694,16 @@
         <input type="hidden" id="txHkdAmount" value="">
       </div>
 
+      <!-- 💳 一撳即選真 Logo 付款工具 -->
+      <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin: 0 4px 5px;">付款工具</div>
+      <div class="pending-pay-pills" id="txPaymentPills" style="margin-bottom:10px;"></div>
+      <input type="hidden" id="txPayment" value="Octopus">
+
       <!-- Inset Grouped 欄位卡 -->
       <div class="ios-inset-card">
         <div class="ios-inset-row">
           <span class="ios-inset-label">分類用途</span>
           <div class="ios-inset-control"><select id="txCategory"></select></div>
-        </div>
-        <div class="ios-inset-row">
-          <span class="ios-inset-label">付款工具</span>
-          <div class="ios-inset-control"><select id="txPayment"></select></div>
         </div>
         <div class="ios-inset-row">
           <span class="ios-inset-label">日期時間</span>
@@ -4161,16 +4192,30 @@
     let pendingList = [];
 
     function saveDashboardCache(payload) {
-      try {
-        if (!payload) return;
-        localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify({
-          expenses: payload.expenses || [],
-          ranges: payload.ranges || [],
-          config: payload.config || {},
-          pending: payload.pending || [],
-          savedAt: Date.now()
-        }));
-      } catch (e) {}
+      if (!payload) return;
+      const snapshot = {
+        expenses: payload.expenses || [],
+        ranges: payload.ranges || [],
+        config: payload.config || {},
+        pending: payload.pending || [],
+        savedAt: Date.now()
+      };
+      if (window.WowStorage) {
+        window.WowStorage.saveDashboardSnapshot(snapshot).catch(() => {});
+      } else {
+        try { localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(snapshot)); } catch (e) {}
+      }
+    }
+
+    async function loadDashboardCacheAsync() {
+      if (window.WowStorage) {
+        try {
+          await window.WowStorage.init();
+          const snap = await window.WowStorage.loadDashboardSnapshot();
+          if (snap && Array.isArray(snap.expenses)) return snap;
+        } catch (e) {}
+      }
+      return loadDashboardCache();
     }
 
     function loadDashboardCache() {
@@ -4402,72 +4447,69 @@
       }
     }
 
+    function mapBgTaskToGasAction(task) {
+      if (!task) return null;
+      if (task.type === 'approve') return { action: 'approvePendingRow', args: [task.payload], label: '確認待處理' };
+      if (task.type === 'dismiss') return { action: 'deletePendingRow', args: [task.payload, false], label: '忽略待處理' };
+      if (task.type === 'saveTx') return { action: 'addTransaction', args: [task.payload], label: '儲存帳單', txId: task.payload && task.payload.txId };
+      if (task.type === 'deleteTx') return { action: 'deleteExpenseRow', args: [task.payload], label: '刪除帳單' };
+      if (task.type === 'saveConfig') return { action: 'saveConfigData', args: [task.payload], label: '儲存設定' };
+      if (task.type === 'saveRange') return { action: 'saveDateRange', args: [task.payload.name, task.payload.startDate, task.payload.endDate], label: '儲存區間' };
+      if (task.type === 'deleteRange') return { action: 'deleteDateRangeRow', args: [task.payload], label: '刪除區間' };
+      return null;
+    }
+
+    function initPersistentSyncBridge() {
+      const pill = document.getElementById('syncStatusPill');
+      if (pill && !pill.__retryBound) {
+        pill.__retryBound = true;
+        pill.addEventListener('click', function() {
+          if (pill.classList.contains('has-failed') && window.WowSync) {
+            showToast('🔄 正在重新同步待處理項目…', 'success');
+            window.WowSync.drain({ retryFailed: true });
+          }
+        });
+      }
+      if (!window.WowSync || window.WowSync.__dashBound) return;
+      window.WowSync.__dashBound = true;
+
+      window.WowSync.onChange(function(stats) {
+        const p = document.getElementById('syncStatusPill');
+        if (!p) return;
+        p.classList.remove('has-failed');
+        if (stats.syncing) {
+          showSyncPill(`🔄 同步中（餘 ${Math.max(1, stats.total)} 項）…`, 0);
+        } else if (stats.failed > 0) {
+          p.classList.add('has-failed');
+          showSyncPill(`⚠️ ${stats.failed} 筆待同步 · 點擊重試`, 0);
+        } else if (stats.pending > 0) {
+          showSyncPill(`⏳ 待同步（${stats.pending} 項）`, 0);
+        }
+      });
+
+      window.WowSync.onAllSynced(function() {
+        showSyncPill('✅ 已全部同步', 1800);
+        if (!window.WowApiClient || window.WowApiClient.getConn()) {
+          loadData(null, { skipOutboxWait: true });
+        }
+      });
+    }
+
     function enqueueBgSync(task) {
+      const mapped = mapBgTaskToGasAction(task);
+      if (!mapped) return;
+      if (window.WowSync) {
+        initPersistentSyncBridge();
+        window.WowSync.enqueue(mapped.action, mapped.args, { label: mapped.label, txId: mapped.txId || '' });
+        return;
+      }
       bgSyncQueue.push(task);
-      const totalLeft = bgSyncQueue.length + (bgSyncRunning ? 1 : 0);
-      showSyncPill(`🔄 更新中（${totalLeft} 項）…`, 0);
-      drainBgSyncQueue();
+      showSyncPill(`🔄 更新中（${bgSyncQueue.length} 項）…`, 0);
     }
 
     function drainBgSyncQueue() {
-      if (bgSyncRunning) return;
-      if (bgSyncQueue.length === 0) return;
-
-      bgSyncRunning = true;
-      const task = bgSyncQueue.shift();
-      const remaining = bgSyncQueue.length + 1;
-      showSyncPill(`🔄 更新中（餘 ${remaining} 項）…`, 0);
-
-      const onDone = function(res, err) {
-        bgSyncRunning = false;
-        if (err || !res || res.status !== 'Success') {
-          bgSyncHadError = true;
-          console.error('Background sync failed:', task, err || res);
-        }
-
-        // 如果仲有排隊中嘅下一個操作，立即繼續跑，暫唔覆蓋畫面上的樂觀更新
-        if (bgSyncQueue.length > 0) {
-          drainBgSyncQueue();
-          return;
-        }
-
-        // 全部排隊操作完成！用最後一次伺服器回傳的權威資料同步
-        if (!bgSyncHadError && res && res.status === 'Success' && res.data) {
-          allData = res.data.expenses || [];
-          savedRanges = res.data.ranges || [];
-          configData = mergeLocalBgOverride(res.data.config || {});
-          pendingList = res.data.pending || [];
-          saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
-          applyConfig();
-          renderPendingBanner();
-          if (currentBottomTab !== 'pending') updateDashboard();
-          else renderPendingList();
-          showSyncPill('✅ 已全部同步', 1600);
-        } else {
-          bgSyncHadError = false;
-          showSyncPill('⚠️ 重新同步中…', 0);
-          if (!window.WowApiClient || window.WowApiClient.getConn()) { loadData(); }
-        }
-      };
-
-      const isLightweight = bgSyncQueue.length > 0;
-      const runner = google.script.run
-        .withSuccessHandler(res => onDone(res, null))
-        .withFailureHandler(err => onDone(null, err));
-
-      if (task.type === 'approve') {
-        const payload = Object.assign({}, task.payload, { lightweight: isLightweight });
-        runner.approvePendingRow(payload);
-      } else if (task.type === 'dismiss') {
-        runner.deletePendingRow(task.payload, isLightweight);
-      } else if (task.type === 'saveTx') {
-        runner.addTransaction(task.payload);
-      } else if (task.type === 'deleteTx') {
-        runner.deleteExpenseRow(task.payload);
-      } else if (task.type === 'saveConfig') {
-        runner.saveConfigData(task.payload);
-      } else {
-        onDone({ status: 'Error' }, null);
+      if (window.WowSync) {
+        window.WowSync.drain({ retryFailed: false });
       }
     }
 
@@ -4499,9 +4541,11 @@
       const timeStr = document.getElementById('pTime-' + idx).value;
       const payVal = document.getElementById('pPay-' + idx).value;
       const noteVal = document.getElementById('pNote-' + idx).value.trim();
+      const newTxId = window.WowStorage ? window.WowStorage.generateUuid() : ('tx-' + Date.now());
 
       const txData = {
         pendingId: pendingId,
+        txId: newTxId,
         date: dateStr,
         time: timeStr,
         currency: cur,
@@ -4517,6 +4561,7 @@
       const dParts = String(dateStr || '').split('-');
       allData.push({
         rowIndex: -Date.now(),
+        txId: newTxId,
         dateStr: dateStr,
         year: parseInt(dParts[0], 10) || new Date().getFullYear(),
         month: parseInt(dParts[1], 10) || (new Date().getMonth() + 1),
@@ -4524,7 +4569,7 @@
         timeStr: timeStr || '00:00',
         currency: cur,
         origAmount: amt,
-        amount: amt * rate,
+        amount: roundMoney(amt * rate),
         category: cat,
         payment: payVal,
         rate: rate,
@@ -4534,7 +4579,7 @@
       renderPendingList();
       renderPendingBanner();
 
-      // 排隊送去背景寫入 Google Sheet
+      // 排隊送去持久化 Outbox 背景寫入 Google Sheet
       enqueueBgSync({ type: 'approve', payload: txData });
     }
 
@@ -4773,18 +4818,43 @@
         // ==========================================
     // 🚀 網頁初始化與載入入口
     // ==========================================
+    const APP_VERSION = 'v1.1.0';
+    const APP_BUILD_LABEL = 'Phase 1 離線引擎';
     let lastActiveTime = Date.now();
 
+    async function forceCheckAppUpdate() {
+      try {
+        showToast('🔄 正在清除快取並載入最新版本…', 'success');
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (e) {}
+      const url = new URL(window.location.href);
+      url.searchParams.set('_v', String(Date.now()));
+      window.location.replace(url.toString());
+    }
 
-    window.onload = function() { 
+
+    window.onload = function() {
       logStatus("Initializing application...", 10);
       try {
+        initPersistentSyncBridge();
+        if (window.WowStorage) window.WowStorage.init().catch(function(){});
         initAddTxDefaults();
+        loadCachedRatesSWR();
         fetchLiveExchangeRates();
-        loadData(); 
+        loadData();
         setupGestures();
-        initPullToRefresh(); 
+        initPullToRefresh();
 
+        if (window.WowSync) {
+          window.WowSync.drain({ retryFailed: false });
+        }
 
         const refreshBtn = document.getElementById('refreshBtn');
         if (refreshBtn) {
@@ -4793,22 +4863,21 @@
           };
         }
 
-
-        // 🎯 新增：監聽網頁是否重新回到前景（例如在 iOS 切走過左 5 分鐘再開返）
-        document.addEventListener("visibilitychange", function() {
+        // 🎯 監聽網頁重新回到前景（例如在 iOS 切走超過 5 分鐘再開返），先排空 Outbox 避免覆蓋本機未同步紀錄
+        document.addEventListener("visibilitychange", async function() {
           if (document.visibilityState === "visible") {
             let now = Date.now();
-            // 如果離開超過 5 分鐘 (5 * 60 * 1000 毫秒)，自動靜默重新整理 Data
-            if (now - lastActiveTime > 5 * 60 * 1000) {
+            if (window.WowSync && await window.WowSync.hasPendingWork()) {
+              await window.WowSync.drain({ retryFailed: true });
+            } else if (now - lastActiveTime > 5 * 60 * 1000) {
               console.log("⏱️ 超過 5 分鐘未操作，自動重新整理 Data...");
-              refreshData(); // 呼叫你原本寫好的重新整理函數
+              refreshData();
             }
             lastActiveTime = now;
           } else {
             lastActiveTime = Date.now();
           }
         });
-
 
       } catch (e) {
         logStatus("Init Error: " + e.message, 100);
@@ -6303,7 +6372,19 @@
       return Number((base * (1 + pct / 100)).toFixed(6));
     }
 
+    async function loadCachedRatesSWR() {
+      if (!window.WowStorage) return;
+      try {
+        const cached = await window.WowStorage.loadRates();
+        if (cached && cached.rates && Object.keys(cached.rates).length > 0) {
+          rawMidExchangeRates = Object.assign({ HKD: 1 }, cached.rates);
+          applyFxMarkupToRates();
+        }
+      } catch (e) {}
+    }
+
     function fetchLiveExchangeRates() {
+      if (navigator.onLine === false) return;
       fetch('https://open.er-api.com/v6/latest/HKD')
         .then(res => res.json())
         .then(data => {
@@ -6316,14 +6397,49 @@
               }
             });
             applyFxMarkupToRates();
+            if (window.WowStorage) {
+              window.WowStorage.saveRates(rawMidExchangeRates, Date.now()).catch(function(){});
+            }
           }
         }).catch(e => {});
     }
 
+    function renderFormPaymentPills(selectedPay) {
+      const container = document.getElementById('txPaymentPills');
+      const hiddenInput = document.getElementById('txPayment');
+      const activePays = getActivePaymentKeys();
+      const payList = activePays.slice();
+      if (selectedPay && !payList.includes(selectedPay)) {
+        payList.push(selectedPay);
+      }
+      const chosen = selectedPay || (payList.includes('Octopus') ? 'Octopus' : (payList[0] || 'Octopus'));
+      if (hiddenInput) hiddenInput.value = chosen;
+      if (!container) return;
+
+      container.innerHTML = payList.map(pay => {
+        const info = getPaymentInfo(pay);
+        const isRemoved = !activePays.includes(pay);
+        const activeCls = pay === chosen ? ' active' : '';
+        const safePayAttr = escapeHtml(pay).replace(/'/g, '&#39;');
+        return `<button type="button" class="pending-pay-pill${activeCls}" data-pay="${escapeHtml(pay)}" onclick="selectFormPayment('${safePayAttr}', this)">${renderIconHtml(info.emoji)}<span>${escapeHtml(pay)}${isRemoved ? ' (已移除)' : ''}</span></button>`;
+      }).join('');
+    }
+
+    function selectFormPayment(payVal, btnEl) {
+      const hiddenInput = document.getElementById('txPayment');
+      if (hiddenInput) hiddenInput.value = payVal;
+      const wrap = document.getElementById('txPaymentPills');
+      if (wrap) {
+        wrap.querySelectorAll('.pending-pay-pill').forEach(b => b.classList.remove('active'));
+      }
+      if (btnEl) btnEl.classList.add('active');
+    }
 
     function initAddTxDefaults() {
       const now = new Date();
       document.getElementById('editRowIndex').value = "";
+      const editTxIdEl = document.getElementById('editTxId');
+      if (editTxIdEl) editTxIdEl.value = "";
       setTxType('expense');
       document.getElementById('txDate').value = now.toISOString().split('T')[0];
       document.getElementById('txTime').value = now.toTimeString().slice(0,5);
@@ -6334,8 +6450,7 @@
       document.getElementById('txNote').value = "";
       document.getElementById('formTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>新增記帳</span>`;
       updateFxTrayVisibility();
-      document.getElementById('submitBtn').innerText = "🚀 Save Transaction";
-
+      document.getElementById('submitBtn').innerText = "儲存記錄";
 
       // 類別下拉選單（支援自訂增減 + 安全過濾）
       const catSelect = document.getElementById('txCategory');
@@ -6350,19 +6465,10 @@
       if (activeCats.includes('飲食')) catSelect.value = '飲食';
       else if (activeCats.length > 0) catSelect.value = activeCats[0];
 
-
-      // 付款方式下拉選單（支援自訂增減 + 安全過濾）
-      const paySelect = document.getElementById('txPayment');
+      // 付款方式真實 Logo Pills（支援自訂增減 + 真實八達通/信用卡 Logo）
       const activePays = getActivePaymentKeys();
-      let payHtml = '';
-      activePays.forEach(pay => {
-        let info = getPaymentInfo(pay);
-        let displayEmoji = isDriveImageUrl(info.emoji) ? (info.defaultEmoji || '💳') : info.emoji;
-        payHtml += `<option value="${escapeHtml(pay)}">${displayEmoji} ${escapeHtml(pay)}</option>`;
-      });
-      paySelect.innerHTML = payHtml;
-      if (activePays.includes('Alipay')) paySelect.value = 'Alipay';
-      else if (activePays.length > 0) paySelect.value = activePays[0];
+      const defaultPay = activePays.includes('Octopus') ? 'Octopus' : (activePays.includes('Alipay') ? 'Alipay' : (activePays[0] || 'Octopus'));
+      renderFormPaymentPills(defaultPay);
     }
 
 
@@ -6385,13 +6491,13 @@
     }
 
 
-    function loadData(callback) {
+    async function loadData(callback, opts) {
       const syncPill = document.getElementById('syncStatusPill');
-      const cached = loadDashboardCache();
+      const cached = await loadDashboardCacheAsync();
       const hasCache = Boolean(cached && cached.expenses);
 
       if (hasCache) {
-        // ⚡ 秒開快取：即時用上次資料渲染，唔使等雲端
+        // ⚡ 秒開快取（IndexedDB 優先）：即時用上次資料渲染，完全離線都用得
         try {
           allData = cached.expenses || [];
           savedRanges = cached.ranges || [];
@@ -6403,23 +6509,52 @@
           renderPendingBanner();
           updateDashboard();
           document.getElementById('loadingOverlay').classList.remove('active');
-          if (syncPill) syncPill.classList.add('show');
+          if (syncPill && navigator.onLine !== false) syncPill.classList.add('show');
         } catch (e) {}
       } else {
         logStatus("Connecting to Google Cloud...", 25);
       }
 
+      // 📴 離線模式：直接使用本機快取，不強行呼叫雲端
+      if (navigator.onLine === false) {
+        if (syncPill) syncPill.classList.remove('show');
+        if (hasCache) {
+          showToast('📴 離線模式：已載入本機快取', 'warn');
+          if (callback) callback();
+        } else {
+          logStatus("Offline (no local cache yet)", 100);
+          document.getElementById('loadingOverlay').classList.remove('active');
+          showToast('📴 目前離線，連線後將自動載入', 'warn');
+        }
+        return;
+      }
+
+      // 🛡️ Anti-Overwrite Guard：如果 Outbox 仲有未同步寫入，先排空 Outbox，避免雲端舊資料覆蓋本機新記帳
+      if (!(opts && opts.skipOutboxWait) && window.WowSync) {
+        try {
+          if (await window.WowSync.hasPendingWork()) {
+            const drainRes = await window.WowSync.drain({ retryFailed: false });
+            if (drainRes && (drainRes.pending > 0 || drainRes.failed > 0)) {
+              if (callback) callback();
+              return;
+            }
+          }
+        } catch (e) {}
+      }
+
       google.script.run
         .withFailureHandler(err => {
-          if (syncPill) syncPill.classList.remove('show');
+          if (syncPill && !syncPill.classList.contains('has-failed')) syncPill.classList.remove('show');
           if (!hasCache) {
             logStatus("ERROR: " + err.message, 100);
             alert("Load Failed: " + err.message);
             setTimeout(() => document.getElementById('loadingOverlay').classList.remove('active'), 1500);
+          } else {
+            showToast('⚠️ 雲端同步暫時失敗，已保留本機資料', 'warn');
           }
         })
         .withSuccessHandler(function(result) {
-          if (syncPill) syncPill.classList.remove('show');
+          if (syncPill && !syncPill.classList.contains('has-failed')) syncPill.classList.remove('show');
           if (!hasCache) logStatus("Data received from server!", 60);
           try {
             if (!result || result.status === "Error") {
@@ -6704,7 +6839,10 @@
 
     async function submitTransaction(forceFlag) {
       const editRowIndex = document.getElementById('editRowIndex').value;
-      const parsedRowIndex = editRowIndex ? parseInt(editRowIndex, 10) : null;
+      const editTxIdEl = document.getElementById('editTxId');
+      const editTxId = editTxIdEl ? editTxIdEl.value.trim() : '';
+      const parsedRowIndex = editRowIndex !== '' ? parseInt(editRowIndex, 10) : null;
+      const isEdit = Boolean(editTxId || (parsedRowIndex !== null && !isNaN(parsedRowIndex)));
       const date = document.getElementById('txDate').value;
       const time = document.getElementById('txTime').value || '00:00';
       const currency = document.getElementById('txCurrency').value;
@@ -6721,13 +6859,9 @@
         return;
       }
 
-      if (parsedRowIndex !== null && parsedRowIndex < 0) {
-        showToast('⏳ 呢筆新紀錄仲同步緊，請等 1 秒再修改', 'warn');
-        return;
-      }
-
+      let dupConfirmed = false;
       // ⚡ 新增時先於本地即時檢查重複紀錄（零等待）
-      if (!parsedRowIndex && !forceFlag) {
+      if (!isEdit && !forceFlag) {
         const dup = (allData || []).find(d =>
           d.dateStr === date &&
           String(d.currency || 'HKD').toUpperCase() === String(currency || 'HKD').toUpperCase() &&
@@ -6743,6 +6877,7 @@
             destructive: false
           });
           if (!ok) return;
+          dupConfirmed = true;
         }
       }
 
@@ -6750,12 +6885,18 @@
       const year = parseInt(dParts[0], 10) || 2026;
       const month = parseInt(dParts[1], 10) || 1;
       const day = parseInt(dParts[2], 10) || 1;
-      const hkdAmount = amount * rate;
+      const hkdAmount = roundMoney(amount * rate);
+      let finalTxId = editTxId;
 
-      // ⚡ 樂觀即時更新本地畫面（唔鎖畫面，可繼續操作）
-      if (parsedRowIndex) {
-        const target = allData.find(d => d.rowIndex === parsedRowIndex);
+      // ⚡ 樂觀即時更新本地畫面（唔鎖畫面，離線亦可即時新增／修改）
+      if (isEdit) {
+        const target = (editTxId && allData.find(d => d.txId === editTxId))
+          || (parsedRowIndex !== null ? allData.find(d => d.rowIndex === parsedRowIndex) : null);
         if (target) {
+          if (!finalTxId) {
+            finalTxId = target.txId || (window.WowStorage ? window.WowStorage.generateUuid() : ('tx-' + Date.now()));
+          }
+          target.txId = finalTxId;
           target.dateStr = date;
           target.year = year;
           target.month = month;
@@ -6770,8 +6911,10 @@
           target.note = note;
         }
       } else {
+        finalTxId = window.WowStorage ? window.WowStorage.generateUuid() : ('tx-' + Date.now());
         allData.push({
           rowIndex: -Date.now(),
+          txId: finalTxId,
           dateStr: date,
           year: year,
           month: month,
@@ -6791,24 +6934,24 @@
       toggleAddTxView();
 
       const txData = {
-        rowIndex: parsedRowIndex,
+        txId: finalTxId,
+        rowIndex: (parsedRowIndex && parsedRowIndex > 0) ? parsedRowIndex : null,
+        isEdit: isEdit,
         date, time, currency, amount, rate, category, payment, note,
-        force: true
+        force: Boolean(forceFlag || dupConfirmed)
       };
       enqueueBgSync({ type: 'saveTx', payload: txData });
     }
 
 
-    function editRecord(rowIndex) {
-      if (rowIndex < 0) {
-        showToast('⏳ 呢筆新紀錄仲同步緊，請等 1 秒再編輯', 'warn');
-        return;
-      }
-      const item = allData.find(d => d.rowIndex === rowIndex);
+    function editRecord(rowIndex, txId) {
+      const item = (txId && allData.find(d => d.txId === txId))
+        || allData.find(d => d.rowIndex === rowIndex);
       if (!item) return;
 
-
       document.getElementById('editRowIndex').value = item.rowIndex;
+      const editTxIdEl = document.getElementById('editTxId');
+      if (editTxIdEl) editTxIdEl.value = item.txId || '';
       setTxType(item.origAmount < 0 || item.amount < 0 ? 'refund' : 'expense');
       document.getElementById('txDate').value = item.dateStr;
       document.getElementById('txTime').value = item.timeStr;
@@ -6826,22 +6969,14 @@
       }
       catSelect.value = item.category;
 
-      // 如果舊紀錄用嘅支付方式已被移除，暫時加返入下拉選單以免編輯時遺失
-      const paySelect = document.getElementById('txPayment');
-      if (item.payment && !Array.from(paySelect.options).some(o => o.value === item.payment)) {
-        const opt = document.createElement('option');
-        opt.value = item.payment;
-        opt.textContent = '💳 ' + item.payment + ' (已移除)';
-        paySelect.appendChild(opt);
-      }
-      paySelect.value = item.payment;
+      // 付款方式真實 Logo Pills（若舊紀錄支付方式已移除，亦自動保留喺選項中）
+      renderFormPaymentPills(item.payment);
       document.getElementById('txNote').value = item.note || "";
       calculateHkd();
 
-
       document.getElementById('formTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>編輯記錄</span>`;
       updateFxTrayVisibility();
-      document.getElementById('submitBtn').innerText = "💾 Update";
+      document.getElementById('submitBtn').innerText = "更新記錄";
       
       const formSec = document.getElementById('formSection');
       const settingSec = document.getElementById('settingSection');
@@ -6925,25 +7060,29 @@
       const startDate = document.getElementById('startDateInput').value;
       const endDate = document.getElementById('endDateInput').value;
       if (!name || !startDate || !endDate) {
-        alert("Please enter a note and select both dates.");
+        showToast('⚠️ 請輸入區間名稱及起止日期', 'warn');
         return;
       }
-      logStatus("Saving date range...", 40);
-      document.getElementById('loadingOverlay').classList.add('active');
 
+      // ⚡ 樂觀即時寫入本地清單 + 排入持久化 Outbox
+      const tempRow = -Date.now();
+      savedRanges.push({ sheetRow: tempRow, name, startDate, endDate });
+      document.getElementById('rangeNoteInput').value = '';
+      saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+      initSelectors();
+      if (typeof renderSavedRangesQuickView === 'function') renderSavedRangesQuickView();
+      showToast('✅ 已儲存日期區間', 'success');
 
-      google.script.run.withSuccessHandler(function(response) {
-        document.getElementById('loadingOverlay').classList.remove('active');
-        if (response && response.status === "Success") handleDataResponse(response);
-      }).saveDateRange(name, startDate, endDate);
+      enqueueBgSync({ type: 'saveRange', payload: { name, startDate, endDate } });
     }
 
 
     async function handleDeleteDateRange() {
       const idx = document.getElementById('savedRangeSelect').value;
       if (idx === "") { showToast('⚠️ 請先選擇要刪除的已儲存區間', 'warn'); return; }
-      const range = savedRanges[parseInt(idx)];
-      if (!range || !range.sheetRow) return;
+      const numIdx = parseInt(idx, 10);
+      const range = savedRanges[numIdx];
+      if (!range) return;
       const confirmed = await showIosConfirm({
         title: '確定刪除此日期區間？',
         message: `${range.name}\n（${range.startDate} ~ ${range.endDate}）`,
@@ -6953,19 +7092,25 @@
       });
       if (!confirmed) return;
 
-      logStatus("Deleting range...", 40);
-      document.getElementById('loadingOverlay').classList.add('active');
+      // ⚡ 樂觀即時從畫面移除 + 排入持久化 Outbox
+      savedRanges.splice(numIdx, 1);
+      if (range.sheetRow && range.sheetRow > 0) {
+        savedRanges.forEach(r => {
+          if (r.sheetRow && r.sheetRow > range.sheetRow) r.sheetRow -= 1;
+        });
+      }
+      isRangeMode = false;
+      activeRange = null;
+      closeRangePanel();
+      saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+      initSelectors();
+      if (typeof renderSavedRangesQuickView === 'function') renderSavedRangesQuickView();
+      updateDashboard();
+      showToast('✅ 已刪除日期區間', 'success');
 
-      google.script.run.withSuccessHandler(function(response) {
-        document.getElementById('loadingOverlay').classList.remove('active');
-        if (response && response.status === "Success") {
-          isRangeMode = false;
-          activeRange = null;
-          closeRangePanel();
-          handleDataResponse(response);
-          showToast('✅ 已刪除日期區間', 'success');
-        }
-      }).deleteDateRangeRow(range.sheetRow);
+      if (range.sheetRow && range.sheetRow > 0) {
+        enqueueBgSync({ type: 'deleteRange', payload: range.sheetRow });
+      }
     }
 
 
@@ -7489,11 +7634,11 @@
             <div class="tx-drawer" id="drawer-${item.rowIndex}">
               ${drawerMetaLines.length ? `<div class="tx-drawer-meta">${drawerMetaLines.join('')}</div>` : ''}
               <div class="tx-drawer-actions">
-                <button class="tx-btn-edit" onclick="event.stopPropagation(); editRecord(${item.rowIndex})">
+                <button class="tx-btn-edit" onclick="event.stopPropagation(); editRecord(${item.rowIndex}, '${escapeHtml(item.txId || '')}')">
                   <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                   <span>編輯</span>
                 </button>
-                <button class="tx-btn-del" onclick="event.stopPropagation(); confirmDelete(${item.rowIndex})">
+                <button class="tx-btn-del" onclick="event.stopPropagation(); confirmDelete(${item.rowIndex}, '${escapeHtml(item.txId || '')}')">
                   <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                   <span>刪除</span>
                 </button>
@@ -7560,15 +7705,12 @@
     }
 
 
-    async function confirmDelete(rowIndex) {
-      if (rowIndex < 0) {
-        showToast('⏳ 呢筆新紀錄仲同步緊，請等 1 秒再刪除', 'warn');
-        return;
-      }
-      const item = (allData || []).find(d => d.rowIndex === rowIndex);
-      const summaryLine = item
-        ? `${item.dateStr} · ${item.currency || 'HKD'} ${item.origAmount}${item.note ? ' · ' + item.note : (item.category ? ' · ' + item.category : '')}`
-        : '';
+    async function confirmDelete(rowIndex, txId) {
+      const item = (txId && (allData || []).find(d => d.txId === txId))
+        || (allData || []).find(d => d.rowIndex === rowIndex);
+      if (!item) return;
+
+      const summaryLine = `${item.dateStr} · ${item.currency || 'HKD'} ${item.origAmount}${item.note ? ' · ' + item.note : (item.category ? ' · ' + item.category : '')}`;
       const confirmed = await showIosConfirm({
         title: '確定刪除呢筆紀錄？',
         message: (summaryLine ? summaryLine + '\n' : '') + '刪除後無法復原。',
@@ -7578,16 +7720,28 @@
       });
       if (!confirmed) return;
 
-      // ⚡ 樂觀即時從畫面移除，並同步遞減後方紀錄嘅 rowIndex，確保連續刪除/修改時行號完全對齊！
-      allData = allData.filter(d => d.rowIndex !== rowIndex);
-      allData.forEach(d => {
-        if (d.rowIndex > rowIndex) d.rowIndex -= 1;
+      // ⚡ 樂觀即時從畫面移除（支援 txId 精準定位 + 離線即時刪除）
+      const targetRow = item.rowIndex;
+      const targetTxId = item.txId || txId || '';
+      allData = allData.filter(d => {
+        if (targetTxId && d.txId) return d.txId !== targetTxId;
+        return d.rowIndex !== targetRow;
       });
+      if (targetRow > 0) {
+        allData.forEach(d => {
+          if (d.rowIndex > targetRow) d.rowIndex -= 1;
+        });
+      }
       saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
       updateDashboard();
 
-      // 排隊送去背景刪除 Google Sheet 行
-      enqueueBgSync({ type: 'deleteTx', payload: rowIndex });
+      // 排隊送去持久化 Outbox 背景安全刪除（帶 txId + 指紋雙重驗證，絕唔會誤刪隔籬行）
+      const deletePayload = {
+        txId: targetTxId,
+        rowIndex: targetRow > 0 ? targetRow : null,
+        fingerprint: window.WowStorage ? window.WowStorage.makeTxFingerprint(item) : ''
+      };
+      enqueueBgSync({ type: 'deleteTx', payload: deletePayload });
     }
 
 
@@ -7826,7 +7980,7 @@
       if (legendEl) legendEl.remove();
     }
 
-    function renderAppleDoughnutLegend(canvasId, formattedLabels, rawKeys, data, colors, totalSum, clickableFilter) {
+    function renderAppleDoughnutLegend(canvasId, formattedLabels, rawKeys, data, colors, totalSum, clickableFilter, filterKey) {
       const legendEl = ensureAppleDoughnutDom(canvasId);
       if (!legendEl) return;
 
@@ -7843,6 +7997,15 @@
         const rawKey = rawKeys[i];
         const color = Array.isArray(colors) ? colors[i % colors.length] : '#4f46e5';
 
+        let nameHtml = escapeHtml(label);
+        if (filterKey === 'payment' && rawKey) {
+          const info = getPaymentInfo(rawKey);
+          nameHtml = `${renderIconHtml(info.emoji)}<span>${escapeHtml(rawKey)}</span>`;
+        } else if (filterKey === 'category' && rawKey) {
+          const info = getCategoryInfo(rawKey);
+          nameHtml = `${renderIconHtml(info.emoji)}<span>${escapeHtml(rawKey)}</span>`;
+        }
+
         const isSelected = clickableFilter && selectedFilterValue === rawKey;
         const isDimmed = clickableFilter && selectedFilterValue && selectedFilterValue !== rawKey;
 
@@ -7852,7 +8015,7 @@
           <div class="apple-legend-top">
             <div class="apple-legend-left">
               <span class="apple-legend-dot" style="background:${color};"></span>
-              <span class="apple-legend-name">${escapeHtml(label)}</span>
+              <span class="apple-legend-name">${nameHtml}</span>
             </div>
             <div class="apple-legend-right">
               <span class="apple-legend-amt">${formatExactCurrency(val)}</span>
@@ -7939,7 +8102,7 @@
         }
       });
 
-      renderAppleDoughnutLegend(canvasId, formattedLabels, rawKeys, data, colors, totalSum, !!clickableFilter);
+      renderAppleDoughnutLegend(canvasId, formattedLabels, rawKeys, data, colors, totalSum, !!clickableFilter, filterKey);
     }
 
     function buildUnifiedPieChart(canvasId, labels, data, colors, filterKey) {
