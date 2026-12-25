@@ -3167,18 +3167,14 @@
       .ym-wheel-btn.primary { color: #a5b4fc; }
     }
 
-    /* ⏳ 待處理卡片：真自訂 Logo 付款方式膠囊列 */
+    /* ⏳ 待處理／記帳表單：真自訂 Logo 付款方式膠囊列（自動換行，電腦／手機一眼睇晒） */
     .pending-pay-pills {
       display: flex;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
+      flex-wrap: wrap;
       gap: 6px;
       padding: 2px 0 4px;
       margin-bottom: 8px;
-      scrollbar-width: none;
     }
-    .pending-pay-pills::-webkit-scrollbar { display: none; }
     .pending-pay-pill {
       flex-shrink: 0;
       display: inline-flex;
@@ -3651,7 +3647,7 @@
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.1.0 · Phase 1 離線引擎</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.1.1 · Phase 1 離線引擎</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -4818,7 +4814,7 @@
         // ==========================================
     // 🚀 網頁初始化與載入入口
     // ==========================================
-    const APP_VERSION = 'v1.1.0';
+    const APP_VERSION = 'v1.1.1';
     const APP_BUILD_LABEL = 'Phase 1 離線引擎';
     let lastActiveTime = Date.now();
 
