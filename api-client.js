@@ -1,11 +1,40 @@
 /**
- * 🔗 api-client.js — 獨立前端連線層（GitHub Pages ↔ Google Apps Script JSON API）
- * - 自動模擬 google.script.run，無需修改原有前端呼叫方式
- * - 使用 text/plain POST 避免 GAS CORS Preflight 錯誤
- * - 首次打開自動彈出「貼入 API 網址 & 私密 Token」設定畫面（只存於本機 localStorage）
+ * 🔗 api-client.js — 加固版獨立前端連線層（GitHub Pages ↔ Google Apps Script JSON API）
+ * - 嚴格驗證 GAS /macros/s/.../exec 端點格式
+ * - AbortController 逾時保護（預設 15s，圖片上傳 45s）
+ * - 指數退避重試（1s -> 2s -> 4s，最多 3 次，僅重試網路/逾時錯誤）
+ * - 寫入請求自動附加 idempotencyKey 防止重試重複入帳
+ * - 支援結構化錯誤碼 (code: 'ERR_UNAUTHORIZED') 並向下相容舊後端
  */
 (function() {
   const CONN_KEY = 'wow_api_conn_v1';
+  const GAS_URL_REGEX = /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+\/|macros\/)s\/[A-Za-z0-9_-]+\/exec$/;
+  const WRITE_ACTIONS = new Set([
+    'addTransaction',
+    'addPendingTransaction',
+    'approvePendingTransaction',
+    'dismissPendingTransaction',
+    'deleteExpenseRow',
+    'saveDateRange',
+    'deleteDateRange',
+    'saveConfigData'
+  ]);
+
+  function isValidGasUrl(url) {
+    return GAS_URL_REGEX.test(String(url || '').trim());
+  }
+
+  function makeIdempotencyKey() {
+    try {
+      if (window.WowStorage && typeof window.WowStorage.generateUuid === 'function') {
+        return window.WowStorage.generateUuid();
+      }
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+    } catch (e) {}
+    return 'idem-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
 
   function getConn() {
     try {
@@ -29,36 +58,113 @@
     localStorage.removeItem(CONN_KEY);
   }
 
-  async function callGasApi(action, args, customConn) {
+  function sleep(ms) {
+    return new Promise(function(resolve) { setTimeout(resolve, ms); });
+  }
+
+  async function fetchWithTimeout(url, fetchOpts, timeoutMs) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let timer = null;
+    if (controller) {
+      fetchOpts.signal = controller.signal;
+      timer = setTimeout(function() { controller.abort(); }, timeoutMs);
+    }
+    try {
+      return await fetch(url, fetchOpts);
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        const tErr = new Error('連線逾時，請檢查網路狀態');
+        tErr.code = 'ERR_TIMEOUT';
+        throw tErr;
+      }
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function callGasApi(action, args, customConn, options) {
     const conn = customConn || getConn();
+    const opts = options || {};
     if (!conn || !conn.apiUrl || !conn.token) {
       window.openApiConnectModal(false);
-      throw new Error('請先設定 Google Sheet API 網址同私密 Token');
+      const err = new Error('請先設定 Google Sheet API 網址同私密 Token');
+      err.code = 'ERR_NO_CONN';
+      throw err;
+    }
+    if (!isValidGasUrl(conn.apiUrl)) {
+      const err = new Error('API 網址格式不正確（必須為 https://script.google.com/macros/s/.../exec）');
+      err.code = 'ERR_INVALID_URL';
+      throw err;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      const err = new Error('目前處於離線狀態');
+      err.code = 'ERR_OFFLINE';
+      throw err;
     }
 
-    const res = await fetch(conn.apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        token: conn.token,
-        action: action,
-        args: args || []
-      }),
-      redirect: 'follow'
-    });
+    const isWrite = WRITE_ACTIONS.has(action);
+    const idempotencyKey = opts.idempotencyKey || (isWrite ? makeIdempotencyKey() : undefined);
+    const timeoutMs = opts.timeoutMs || (action === 'uploadImageToDrive' ? 45000 : 15000);
+    const maxRetries = (typeof opts.maxRetries === 'number') ? opts.maxRetries : (action === 'ping' ? 0 : 3);
 
-    const text = await res.text();
-    let json;
-    try {
-      json = JSON.parse(text);
-    } catch (e) {
-      throw new Error('API 回傳格式錯誤（請確認 GAS 部署存取權已設為「任何人」）');
+    const payloadObj = {
+      token: conn.token,
+      action: action,
+      args: args || []
+    };
+    if (idempotencyKey) {
+      payloadObj.idempotencyKey = idempotencyKey;
+      // 同步注入到第一個物件參數（如 txData），讓後端 addTransaction 可直接讀取
+      if (Array.isArray(payloadObj.args) && payloadObj.args[0] && typeof payloadObj.args[0] === 'object' && !payloadObj.args[0].idempotencyKey) {
+        payloadObj.args = [Object.assign({}, payloadObj.args[0], { idempotencyKey: idempotencyKey })].concat(payloadObj.args.slice(1));
+      }
     }
 
-    if (json && json.status === 'Error' && String(json.message || '').includes('Token')) {
-      window.openApiConnectModal(true, '⛔ Token 不正確，請重新檢查設定');
+    let lastErr = null;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const res = await fetchWithTimeout(conn.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payloadObj),
+          redirect: 'follow'
+        }, timeoutMs);
+
+        const text = await res.text();
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch (e) {
+          const pErr = new Error('API 回傳格式錯誤（請確認 GAS 部署存取權已設為「任何人」）');
+          pErr.code = 'ERR_BAD_JSON';
+          throw pErr;
+        }
+
+        const isUnauthorized = json && json.status === 'Error' && (
+          json.code === 'ERR_UNAUTHORIZED' || String(json.message || '').includes('Token')
+        );
+        if (isUnauthorized) {
+          window.openApiConnectModal(true, '⛔ Token 不正確，請重新檢查設定');
+          const uErr = new Error(json.message || '私密 Token 不正確');
+          uErr.code = 'ERR_UNAUTHORIZED';
+          throw uErr;
+        }
+
+        return json;
+      } catch (err) {
+        lastErr = err;
+        // 驗證錯誤、網址錯誤、離線或回傳格式錯誤不重試
+        if (err && (err.code === 'ERR_UNAUTHORIZED' || err.code === 'ERR_INVALID_URL' || err.code === 'ERR_OFFLINE' || err.code === 'ERR_BAD_JSON')) {
+          throw err;
+        }
+        if (attempt < maxRetries) {
+          const backoffMs = Math.pow(2, attempt) * 1000; // 1s -> 2s -> 4s
+          await sleep(backoffMs);
+        }
+      }
     }
-    return json;
+    throw lastErr || new Error('網路請求失敗');
   }
 
   function makeRunner(successCb, failureCb) {
@@ -173,7 +279,7 @@
         <div id="wowConnMsg" class="wow-conn-msg"></div>
         <div class="wow-conn-btns">
           <button type="button" id="wowConnCancelBtn" class="wow-conn-btn secondary" style="display:none;">取消</button>
-          <button type="button" id="wowConnSaveBtn" class="wow-conn-btn primary">🚀 測試連線並儲存</button>
+          <button type="button" id="wowConnSaveBtn" class="wow-conn-btn primary">測試連線並儲存</button>
         </div>
       </div>
     `;
@@ -189,9 +295,9 @@
       const msg = document.getElementById('wowConnMsg');
       const btn = this;
 
-      if (!url || !url.startsWith('https://script.google.com/')) {
+      if (!isValidGasUrl(url)) {
         msg.className = 'wow-conn-msg';
-        msg.textContent = '請輸入正確嘅 Google Apps Script 網址（https://script.google.com/.../exec）';
+        msg.textContent = '請輸入正確嘅 Google Apps Script 網址（https://script.google.com/macros/s/.../exec）';
         return;
       }
       if (!token) {
@@ -201,12 +307,12 @@
       }
 
       btn.disabled = true;
-      btn.textContent = '⏳ 正在測試連線…';
+      btn.textContent = '正在測試連線…';
       msg.className = 'wow-conn-msg';
       msg.textContent = '';
 
       try {
-        const res = await callGasApi('ping', [], { apiUrl: url, token: token });
+        const res = await callGasApi('ping', [], { apiUrl: url, token: token }, { maxRetries: 0 });
         if (res && res.status === 'Success') {
           saveConn(url, token);
           msg.className = 'wow-conn-msg ok';
@@ -222,7 +328,7 @@
         msg.textContent = '❌ ' + (err && err.message ? err.message : '無法連線，請確認網址正確');
       } finally {
         btn.disabled = false;
-        btn.textContent = '🚀 測試連線並儲存';
+        btn.textContent = '測試連線並儲存';
       }
     });
   }
@@ -248,6 +354,8 @@
     getConn: getConn,
     saveConn: saveConn,
     clearConn: clearConn,
+    isValidGasUrl: isValidGasUrl,
+    callGasApi: callGasApi,
     openSetup: function() { window.openApiConnectModal(true); }
   };
 

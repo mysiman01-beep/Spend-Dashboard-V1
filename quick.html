@@ -9,7 +9,16 @@
   <title>知止 - 快速記帳</title>
   <link rel="apple-touch-icon" href="./icon.png">
   <link rel="manifest" href="./manifest.json">
+  <script src="./shared/storage.js"></script>
   <script src="./api-client.js"></script>
+  <script src="./shared/sync-engine.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js').catch(function(){});
+      });
+    }
+  </script>
   <style>
     :root {
       --primary: #d38301;
@@ -655,15 +664,28 @@
     function loadCachedRates() {
       try {
         const raw = localStorage.getItem(RATE_CACHE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        const now = Date.now();
-        Object.keys(parsed || {}).forEach(k => {
-          if (parsed[k] && parsed[k].rate && (now - parsed[k].ts < 6 * 60 * 60 * 1000)) {
-            rateCache[k] = parsed[k].rate;
-          }
-        });
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const now = Date.now();
+          Object.keys(parsed || {}).forEach(k => {
+            if (parsed[k] && parsed[k].rate && (now - parsed[k].ts < 6 * 60 * 60 * 1000)) {
+              rateCache[k] = parsed[k].rate;
+            }
+          });
+        }
       } catch (e) {}
+      if (window.WowStorage && window.WowStorage.loadRates) {
+        window.WowStorage.loadRates().then(cached => {
+          if (cached && cached.rates) {
+            const mult = 1 + (quickFxMarkupPct || 0) / 100;
+            Object.keys(cached.rates).forEach(k => {
+              if (!rateCache[k] && k !== 'HKD' && cached.rates[k] > 0) {
+                rateCache[k] = Number((cached.rates[k] * mult).toFixed(4));
+              }
+            });
+          }
+        }).catch(function(){});
+      }
     }
 
     function saveCachedRate(cur, rate) {
@@ -1217,6 +1239,24 @@
       }
     }
 
+    function isOfflineOrNetworkError(err) {
+      if (navigator.onLine === false) return true;
+      if (!err) return false;
+      const code = err.code || '';
+      const msg = String(err.message || err || '');
+      return code === 'ERR_OFFLINE' || code === 'ERR_TIMEOUT' || /offline|network|failed to fetch|timeout|逾時|離線|連線失敗/i.test(msg);
+    }
+
+    function showSuccessScreen(summaryHtml, isOfflineQueued) {
+      const titleEl = document.querySelector('#successView h2');
+      const iconEl = document.querySelector('#successView .success-icon');
+      if (iconEl) iconEl.textContent = isOfflineQueued ? '📴' : '🎉';
+      if (titleEl) titleEl.textContent = isOfflineQueued ? '已暫存離線佇列！' : '已成功記帳！';
+      document.getElementById('successSummary').innerHTML = summaryHtml;
+      document.getElementById('formContainer').style.display = 'none';
+      document.getElementById('successView').classList.add('show');
+    }
+
     function submitRecord(forceFlag) {
       const rawAmount = parseFloat(document.getElementById('txAmount').value);
       const statusMsg = document.getElementById('statusMsg');
@@ -1238,7 +1278,9 @@
 
       const currency = document.getElementById('txCurrency').value;
       const rate = currency === 'HKD' ? 1 : (parseFloat(document.getElementById('txRate').value) || 1);
+      const txId = window.WowStorage ? window.WowStorage.generateUuid() : ('tx-' + Date.now());
       const txData = {
+        txId: txId,
         date: document.getElementById('txDate').value,
         time: document.getElementById('txTime').value,
         currency: currency,
@@ -1249,6 +1291,31 @@
         note: document.getElementById('txNote').value.trim(),
         force: Boolean(forceFlag)
       };
+
+      const hkd = (Math.round((Math.abs(rawAmount) * rate + Number.EPSILON) * 100) / 100).toFixed(1);
+      const buildSummary = (offline) =>
+        (offline ? '<div><b>狀態：</b>📴 離線暫存（恢復網路自動同步至試算表）</div>' : '') +
+        '<div><b>類型：</b>' + (isRefund ? '💰 退款 / 收入' : '💸 支出') + '</div>' +
+        '<div><b>金額：</b>' + (isRefund ? '+' : '') + currency + ' ' + Math.abs(rawAmount) + (currency !== 'HKD' ? ' (HK$' + hkd + ')' : '') + '</div>' +
+        '<div><b>用途：</b>' + txData.category + '</div>' +
+        '<div><b>支付方式：</b>' + txData.payment + '</div>' +
+        '<div><b>時間：</b>' + txData.date + ' ' + txData.time + '</div>' +
+        (txData.note ? '<div><b>備注：</b>' + txData.note.replace(/</g, '&lt;') + '</div>' : '');
+
+      const queueOffline = () => {
+        if (window.WowSync) {
+          window.WowSync.enqueue('addTransaction', [txData], { label: '快速記帳', txId: txId });
+        }
+        btn.disabled = false;
+        if (pBtn) pBtn.disabled = false;
+        btn.textContent = '✅ 確認記帳';
+        showSuccessScreen(buildSummary(true), true);
+      };
+
+      if (navigator.onLine === false && window.WowSync) {
+        queueOffline();
+        return;
+      }
 
       google.script.run
         .withSuccessHandler(function(res) {
@@ -1262,21 +1329,16 @@
             return;
           }
           if (res && res.status === 'Success') {
-            const hkd = (Math.round((Math.abs(rawAmount) * rate + Number.EPSILON) * 100) / 100).toFixed(1);
-            document.getElementById('successSummary').innerHTML =
-              '<div><b>類型：</b>' + (isRefund ? '💰 退款 / 收入' : '💸 支出') + '</div>' +
-              '<div><b>金額：</b>' + (isRefund ? '+' : '') + currency + ' ' + Math.abs(rawAmount) + (currency !== 'HKD' ? ' (HK$' + hkd + ')' : '') + '</div>' +
-              '<div><b>用途：</b>' + txData.category + '</div>' +
-              '<div><b>支付方式：</b>' + txData.payment + '</div>' +
-              '<div><b>時間：</b>' + txData.date + ' ' + txData.time + '</div>' +
-              (txData.note ? '<div><b>備注：</b>' + txData.note.replace(/</g, '&lt;') + '</div>' : '');
-            document.getElementById('formContainer').style.display = 'none';
-            document.getElementById('successView').classList.add('show');
+            showSuccessScreen(buildSummary(false), false);
           } else {
             statusMsg.textContent = '寫入失敗：' + (res && res.message ? res.message : '未知錯誤');
           }
         })
         .withFailureHandler(function(err) {
+          if (window.WowSync && isOfflineOrNetworkError(err)) {
+            queueOffline();
+            return;
+          }
           btn.disabled = false;
           if (pBtn) pBtn.disabled = false;
           btn.textContent = '✅ 確認記帳';
@@ -1306,7 +1368,9 @@
 
       const currency = document.getElementById('txCurrency').value;
       const rate = currency === 'HKD' ? 1 : (parseFloat(document.getElementById('txRate').value) || 1);
+      const txId = window.WowStorage ? window.WowStorage.generateUuid() : ('pend-' + Date.now());
       const txData = {
+        txId: txId,
         date: document.getElementById('txDate').value,
         time: document.getElementById('txTime').value,
         currency: currency,
@@ -1318,26 +1382,45 @@
         reason: '截圖記帳待處理'
       };
 
+      const hkd = (Math.round((Math.abs(rawAmount) * rate + Number.EPSILON) * 100) / 100).toFixed(1);
+      const buildSummary = (offline) =>
+        '<div><b>狀態：</b>' + (offline ? '📴 離線暫存（恢復網路自動送入「待處理」）' : '⏳ 已放入「待處理」清單') + '</div>' +
+        '<div><b>金額：</b>' + (isRefund ? '+' : '') + currency + ' ' + Math.abs(rawAmount) + (currency !== 'HKD' ? ' (HK$' + hkd + ')' : '') + '</div>' +
+        '<div><b>支付方式：</b>' + txData.payment + '</div>' +
+        '<div><b>時間：</b>' + txData.date + ' ' + txData.time + '</div>' +
+        (txData.note ? '<div><b>備注：</b>' + txData.note.replace(/</g, '&lt;') + '</div>' : '');
+
+      const queueOffline = () => {
+        if (window.WowSync) {
+          window.WowSync.enqueue('addPendingTransaction', [txData], { label: '加入待處理', txId: txId });
+        }
+        pBtn.disabled = false;
+        sBtn.disabled = false;
+        pBtn.textContent = '⏳ 待處理';
+        showSuccessScreen(buildSummary(true), true);
+      };
+
+      if (navigator.onLine === false && window.WowSync) {
+        queueOffline();
+        return;
+      }
+
       google.script.run
         .withSuccessHandler(function(res) {
           pBtn.disabled = false;
           sBtn.disabled = false;
           pBtn.textContent = '⏳ 待處理';
           if (res && res.status === 'Success') {
-            const hkd = (Math.abs(rawAmount) * rate).toFixed(1);
-            document.getElementById('successSummary').innerHTML =
-              '<div><b>狀態：</b>⏳ 已放入「待處理」清單</div>' +
-              '<div><b>金額：</b>' + (isRefund ? '+' : '') + currency + ' ' + Math.abs(rawAmount) + (currency !== 'HKD' ? ' (HK$' + hkd + ')' : '') + '</div>' +
-              '<div><b>支付方式：</b>' + txData.payment + '</div>' +
-              '<div><b>時間：</b>' + txData.date + ' ' + txData.time + '</div>' +
-              (txData.note ? '<div><b>備注：</b>' + txData.note.replace(/</g, '&lt;') + '</div>' : '');
-            document.getElementById('formContainer').style.display = 'none';
-            document.getElementById('successView').classList.add('show');
+            showSuccessScreen(buildSummary(false), false);
           } else {
             statusMsg.textContent = '加入待處理失敗：' + (res && res.message ? res.message : '未知錯誤');
           }
         })
         .withFailureHandler(function(err) {
+          if (window.WowSync && isOfflineOrNetworkError(err)) {
+            queueOffline();
+            return;
+          }
           pBtn.disabled = false;
           sBtn.disabled = false;
           pBtn.textContent = '⏳ 待處理';
@@ -1349,6 +1432,10 @@
     let quickFxMarkupPct = 2;
 
     (function init() {
+      if (window.WowStorage) window.WowStorage.init().catch(function(){});
+      if (window.WowSync && navigator.onLine !== false) {
+        window.WowSync.drain({ retryFailed: false });
+      }
       loadTravelMode();
       loadCachedRates();
 
