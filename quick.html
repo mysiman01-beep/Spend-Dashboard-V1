@@ -497,7 +497,14 @@
             <option value="CHF">CHF</option>
             <option value="Others">Others</option>
           </select>
-          <input id="txAmount" class="amount-input" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00 或 128+45/2">
+          <input id="txAmount" class="amount-input" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">
+        </div>
+        <div style="display:flex; gap:6px; margin-top:7px;" aria-label="快捷算式鍵">
+          <button type="button" onmousedown="event.preventDefault()" onclick="appendQuickMathOp('+')" style="flex:1; height:30px; border-radius:999px; border:1px solid var(--border); background:#f8fafc; color:var(--text); font-size:15px; font-weight:700; cursor:pointer;">＋</button>
+          <button type="button" onmousedown="event.preventDefault()" onclick="appendQuickMathOp('-')" style="flex:1; height:30px; border-radius:999px; border:1px solid var(--border); background:#f8fafc; color:var(--text); font-size:15px; font-weight:700; cursor:pointer;">－</button>
+          <button type="button" onmousedown="event.preventDefault()" onclick="appendQuickMathOp('*')" style="flex:1; height:30px; border-radius:999px; border:1px solid var(--border); background:#f8fafc; color:var(--text); font-size:15px; font-weight:700; cursor:pointer;">×</button>
+          <button type="button" onmousedown="event.preventDefault()" onclick="appendQuickMathOp('/')" style="flex:1; height:30px; border-radius:999px; border:1px solid var(--border); background:#f8fafc; color:var(--text); font-size:15px; font-weight:700; cursor:pointer;">÷</button>
+          <button type="button" onmousedown="event.preventDefault()" onclick="evalQuickMathKey()" style="flex:1; height:30px; border-radius:999px; border:none; background:var(--primary); color:#fff; font-size:15px; font-weight:700; cursor:pointer;">＝</button>
         </div>
         <div class="chips" id="amountChips"></div>
         <div class="rate-box" id="rateBox">
@@ -1105,6 +1112,32 @@
       const rate = parseFloat(document.getElementById('txRate').value) || 1;
       const hkd = (amt * rate).toFixed(1);
       document.getElementById('hkdPreview').textContent = '≈ HK$' + hkd;
+    }
+
+    function appendQuickMathOp(op) {
+      const el = document.getElementById('txAmount');
+      if (!el) return;
+      let cur = String(el.value || '').trim();
+      if (!cur) {
+        if (op === '-') el.value = '-';
+        el.focus();
+        return;
+      }
+      cur = /[+\-*/]$/.test(cur) ? (cur.slice(0, -1) + op) : (cur + op);
+      el.value = cur;
+      el.focus();
+      updateHkdPreview();
+    }
+
+    function evalQuickMathKey() {
+      const el = document.getElementById('txAmount');
+      if (!el) return;
+      const val = evaluateAmountExpr(el.value);
+      if (isFinite(val) && val > 0) {
+        el.value = String(val);
+        updateHkdPreview();
+      }
+      el.focus();
     }
 
     async function handleCurrencyChange() {
