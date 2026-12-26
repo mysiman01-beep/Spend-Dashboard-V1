@@ -497,7 +497,7 @@
             <option value="CHF">CHF</option>
             <option value="Others">Others</option>
           </select>
-          <input id="txAmount" class="amount-input" type="number" step="0.01" inputmode="decimal" placeholder="0.00">
+          <input id="txAmount" class="amount-input" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00 或 128+45/2">
         </div>
         <div class="chips" id="amountChips"></div>
         <div class="rate-box" id="rateBox">
@@ -1045,8 +1045,63 @@
       return null;
     }
 
+    function evaluateAmountExpr(raw) {
+      if (raw === null || raw === undefined) return NaN;
+      let s = String(raw).trim()
+        .replace(/,/g, '')
+        .replace(/[＋]/g, '+')
+        .replace(/[－—–]/g, '-')
+        .replace(/[×xX]/g, '*')
+        .replace(/[÷]/g, '/')
+        .replace(/（/g, '(')
+        .replace(/）/g, ')')
+        .replace(/\s+/g, '');
+      if (!s) return NaN;
+      if (/^[+-]?\d+(?:\.\d+)?$/.test(s)) return parseFloat(s);
+      if (!/^[0-9+\-*/().]+$/.test(s)) return NaN;
+      const tokens = s.match(/\d+(?:\.\d+)?|[+\-*/()]/g);
+      if (!tokens) return NaN;
+      let pos = 0;
+      function parseExpr() {
+        let v = parseTerm();
+        while (pos < tokens.length && (tokens[pos] === '+' || tokens[pos] === '-')) {
+          const op = tokens[pos++];
+          const r = parseTerm();
+          v = op === '+' ? (v + r) : (v - r);
+        }
+        return v;
+      }
+      function parseTerm() {
+        let v = parseFactor();
+        while (pos < tokens.length && (tokens[pos] === '*' || tokens[pos] === '/')) {
+          const op = tokens[pos++];
+          const r = parseFactor();
+          if (op === '/' && r === 0) return NaN;
+          v = op === '*' ? (v * r) : (v / r);
+        }
+        return v;
+      }
+      function parseFactor() {
+        if (tokens[pos] === '+') { pos++; return parseFactor(); }
+        if (tokens[pos] === '-') { pos++; return -parseFactor(); }
+        if (tokens[pos] === '(') {
+          pos++;
+          const v = parseExpr();
+          if (tokens[pos] === ')') pos++;
+          return v;
+        }
+        const t = tokens[pos++];
+        return t !== undefined ? parseFloat(t) : NaN;
+      }
+      const res = parseExpr();
+      if (pos !== tokens.length || !isFinite(res)) return NaN;
+      return Math.round((res + Number.EPSILON) * 100) / 100;
+    }
+
     function updateHkdPreview() {
-      const amt = parseFloat(document.getElementById('txAmount').value) || 0;
+      const rawVal = document.getElementById('txAmount').value;
+      const evaluated = evaluateAmountExpr(rawVal);
+      const amt = isFinite(evaluated) ? Math.abs(evaluated) : 0;
       const rate = parseFloat(document.getElementById('txRate').value) || 1;
       const hkd = (amt * rate).toFixed(1);
       document.getElementById('hkdPreview').textContent = '≈ HK$' + hkd;
@@ -1258,7 +1313,7 @@
     }
 
     function submitRecord(forceFlag) {
-      const rawAmount = parseFloat(document.getElementById('txAmount').value);
+      const rawAmount = evaluateAmountExpr(document.getElementById('txAmount').value);
       const statusMsg = document.getElementById('statusMsg');
       if (!isFinite(rawAmount) || rawAmount <= 0) {
         statusMsg.textContent = '請輸入有效金額';
@@ -1348,7 +1403,7 @@
     }
 
     function submitToPending() {
-      const rawAmount = parseFloat(document.getElementById('txAmount').value);
+      const rawAmount = evaluateAmountExpr(document.getElementById('txAmount').value);
       const statusMsg = document.getElementById('statusMsg');
       if (!isFinite(rawAmount) || rawAmount <= 0) {
         statusMsg.textContent = '請先輸入或揀選金額再加入待處理';
@@ -1520,8 +1575,27 @@
         runSmartParse('');
       });
 
-      const urlParams = new URLSearchParams(window.location.search);
-      const rawOcr = urlParams.get('ocr') || document.getElementById('rawOcrStore').value || '';
+      // 🔐 優先從 URL #hash 讀取 OCR 文字（唔會傳去伺服器 Log），同時向下相容 ?ocr=
+      let rawOcr = '';
+      try {
+        const rawHash = (window.location.hash || '').replace(/^#/, '');
+        if (rawHash) {
+          if (rawHash.indexOf('ocr=') !== -1) {
+            rawOcr = new URLSearchParams(rawHash).get('ocr') || '';
+          } else {
+            rawOcr = decodeURIComponent(rawHash);
+          }
+        }
+      } catch (e) {}
+      if (!rawOcr) {
+        const urlParams = new URLSearchParams(window.location.search);
+        rawOcr = urlParams.get('ocr') || document.getElementById('rawOcrStore').value || '';
+      }
+      if (rawOcr && window.history && window.history.replaceState) {
+        try {
+          window.history.replaceState(null, '', window.location.pathname);
+        } catch (e) {}
+      }
       document.getElementById('ocrDebug').value = rawOcr;
       runSmartParse(rawOcr);
 
