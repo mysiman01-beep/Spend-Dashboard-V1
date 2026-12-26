@@ -1928,9 +1928,9 @@
       #desktopRefreshBtn:hover { background: #fff; transform: translateY(-1px); }
       .header .nav-bar { flex-basis: 100%; }
 
-      /* 4. 頂部 3 格 High-End KPI 摘要列 */
+      /* 4. 頂部 2 格對稱 High-End KPI 摘要列 */
       .summary-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: 16px;
         margin-bottom: 18px;
       }
@@ -1940,20 +1940,6 @@
         transition: transform 0.16s ease, box-shadow 0.16s ease;
       }
       .summary-card:hover { transform: translateY(-2px); }
-      #cardDesktopInsight {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        background: var(--card-bg);
-        color: var(--text);
-        border: 0.5px solid rgba(255, 255, 255, 0.75);
-        backdrop-filter: blur(18px) saturate(160%);
-        -webkit-backdrop-filter: blur(18px) saturate(160%);
-        cursor: default;
-      }
-      #cardDesktopInsight .title { color: var(--text-muted); }
-      #cardDesktopInsight .amount { color: var(--text); }
-      #cardDesktopInsight .sub-amount { color: var(--primary); font-weight: 700; opacity: 1; }
 
       /* 5. 總覽頁 Bento 黃金雙欄：左(日曆 + 圓餅圖) ｜ 右(寬敞固定高度可捲動即時明細) */
       body[data-tab="overview"] #mainView {
@@ -3480,12 +3466,25 @@
       color: #fff;
       border-color: var(--primary);
     }
-    #txSearchWrap {
-      display: none;
-      margin-bottom: 8px;
+    .tx-count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      margin-left: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
     }
-    #txSearchWrap.open {
-      display: flex;
+    #txListPanel #txSearchWrap:not(.open) {
+      display: none !important;
+    }
+    #txListPanel #txSearchWrap.open {
+      display: flex !important;
+      margin-bottom: 8px;
     }
   </style>
 </head>
@@ -3979,7 +3978,7 @@
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.2.1 · 算式鍵列 + 全域隱私 + 精簡搜尋</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.2.2 · 算式鍵列 + 全域隱私 + 精簡搜尋</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -4141,21 +4140,17 @@
       </div>
     </div>
 
-    <!-- 📊 摘要卡片 -->
+    <!-- 📊 摘要卡片（左右對稱雙卡） -->
     <div class="summary-grid" id="summaryGrid">
       <div class="summary-card active-stat" id="cardMonthly" onclick="handleStatClick('monthly')">
         <div class="title" id="primaryTitle"><span>本月支出</span></div>
         <div class="amount" id="primaryAmount">$0.0</div>
+        <div class="sub-amount" id="primaryDailyAvg">$0.0 / 消費日</div>
       </div>
       <div class="summary-card secondary" id="cardYearlyAvg" onclick="handleStatClick('yearlyAvg')">
         <div class="title" id="secondaryYearTitle"><span>全年累計</span></div>
         <div class="amount" id="secondaryYearAmount">$0.0</div>
         <div class="sub-amount" id="secondaryAvgAmount">$0.0 / 月</div>
-      </div>
-      <div class="summary-card" id="cardDesktopInsight">
-        <div class="title"><span>消費筆數與日均</span></div>
-        <div class="amount" id="desktopTxCount">0 筆</div>
-        <div class="sub-amount" id="desktopDailyAvg">$0.0 / 消費日</div>
       </div>
     </div>
     <div id="budgetStripCard" class="budget-strip" style="display:none;"></div>
@@ -4250,9 +4245,9 @@
 
         <div class="panel-card" id="txListPanel">
           <div class="panel-title">
-            <span class="panel-title-group" id="detailListTitle"><svg class="sf-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Transactions</span></span>
+            <span class="panel-title-group" id="detailListTitle"><svg class="sf-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Transactions</span><span id="txCountPill" class="tx-count-pill">0 筆</span></span>
             <div class="tx-head-right">
-              <span id="detailTotalAmount" style="color:var(--primary); font-size:14px;">$0.0</span>
+              <span id="detailTotalAmount" style="color:var(--primary); font-size:14px; display:none;">$0.0</span>
               <button type="button" id="txSearchToggleBtn" class="tx-search-toggle-btn" onclick="toggleTxSearchBar()" title="搜尋紀錄" aria-label="搜尋紀錄">
                 <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg>
               </button>
@@ -5339,7 +5334,7 @@
         // ==========================================
     // 🚀 網頁初始化與載入入口
     // ==========================================
-    const APP_VERSION = 'v1.2.1';
+    const APP_VERSION = 'v1.2.2';
     const APP_BUILD_LABEL = '算式鍵列 + 全域隱私 + 精簡搜尋';
     let lastActiveTime = Date.now();
 
@@ -7965,14 +7960,11 @@
       document.getElementById('primaryTitle').innerHTML = `<span>${escapeHtml(primaryTitleText)}</span>`;
       document.getElementById('primaryAmount').innerText = `$${monthSelectedTotal.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
 
-      // 💻 同步電腦版第 3 張 KPI 卡（筆數 & 日均）與頂部 Segmented Control
-      const dsTxEl = document.getElementById('desktopTxCount');
-      const dsDailyEl = document.getElementById('desktopDailyAvg');
-      if (dsTxEl && dsDailyEl) {
-        const txCount = monthFilteredData.length;
+      // 🎯 同步本月卡片下方「日均消費」（與全年累計下方「月均消費」對稱）
+      const primaryDailyEl = document.getElementById('primaryDailyAvg');
+      if (primaryDailyEl) {
         const activeDays = new Set(monthFilteredData.map(d => d.dateStr)).size || 1;
-        dsTxEl.innerText = `${txCount} 筆`;
-        dsDailyEl.innerText = `$${(monthSelectedTotal / activeDays).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 消費日`;
+        primaryDailyEl.innerText = `$${(monthSelectedTotal / activeDays).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 消費日`;
       }
       const segM = document.getElementById('dsSegMonth');
       const segY = document.getElementById('dsSegYear');
@@ -8393,12 +8385,21 @@
       const listTitleEl = document.getElementById('detailListTitle');
       if (listTitleEl) {
         listTitleEl.innerHTML = txSearchQuery
-          ? `<svg class="sf-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg><span>搜尋結果 (${displayData.length} 筆)</span>`
-          : `<svg class="sf-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Transactions</span>`;
+          ? `<svg class="sf-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg><span>搜尋結果</span><span class="tx-count-pill">${displayData.length} 筆</span>`
+          : `<svg class="sf-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Transactions</span><span class="tx-count-pill">${displayData.length} 筆</span>`;
       }
-      document.getElementById('detailTotalAmount').innerText = totalAmt < 0
-        ? `+$${Math.abs(totalAmt).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
-        : `$${totalAmt.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+      const detailTotalEl = document.getElementById('detailTotalAmount');
+      if (detailTotalEl) {
+        const isFilteredSub = Boolean(txSearchQuery || selectedDay !== null || selectedFilterValue || selectedWeekdayFilter !== null);
+        if (isFilteredSub) {
+          detailTotalEl.innerText = totalAmt < 0
+            ? `+$${Math.abs(totalAmt).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+            : `$${totalAmt.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+          detailTotalEl.style.display = '';
+        } else {
+          detailTotalEl.style.display = 'none';
+        }
+      }
 
       if (renderData.length === 0) {
         detailList.innerHTML = `<div class="tx-empty-state">暫無符合條件嘅記錄</div>`;
