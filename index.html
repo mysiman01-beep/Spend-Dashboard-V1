@@ -4083,7 +4083,7 @@
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.3.0 · 信用卡自動細分</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.3.1 · 信用卡自動細分</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -5454,7 +5454,7 @@
         // ==========================================
     // 🚀 網頁初始化與載入入口
     // ==========================================
-    const APP_VERSION = 'v1.3.0';
+    const APP_VERSION = 'v1.3.1';
     const APP_BUILD_LABEL = '信用卡自動細分';
     let lastActiveTime = Date.now();
 
@@ -8380,10 +8380,10 @@
       const firstDay = new Date(year, month - 1, 1).getDay();
       const lastDay = new Date(year, month, 0).getDate();
 
-      // 🚨 若已設定月總預算，計算每日基準線以標示裝水警戒色
+      // 🚨 累計月預算判斷：由累計支出正式超出月預算嗰一日開始（及其後超支消費日）先轉紅，唔再用日均除數
       const { monthlyBudget } = getBudgetSettings();
-      const dailyBudgetRef = (!rangeStart && monthlyBudget > 0) ? (monthlyBudget / lastDay) : 0;
-      const isMonthOverBudget = (monthlyBudget > 0 && monthTotalSpent > monthlyBudget);
+      const trackMonthlyBudget = (!rangeStart && monthlyBudget > 0);
+      let runningCumulative = 0;
 
       const cellsHtml = [];
       for (let i = 0; i < firstDay; i++) {
@@ -8397,6 +8397,7 @@
       for (let day = 1; day <= lastDay; day++) {
         const dayStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
         const dayAmount = dailyMap[day] || 0;
+        runningCumulative = roundMoney(runningCumulative + dayAmount);
         const hasExpense = dayAmount > 0;
         const hasNetRefund = dayAmount < 0;
         const isToday = isCurrentMonth && today.getDate() === day;
@@ -8409,17 +8410,13 @@
         if (isToday) cellClass += ' today';
         if (isSelected) cellClass += ' selected';
 
-        // 🎯 計算當天水位百分比（最多的一天為 100% 滿杯）＋ 預算警戒色
+        // 🎯 計算當天水位百分比（最多的一天為 100% 滿杯）；只有當月累計正式超出上限該日起才轉紅警戒
         let fillPercent = 0;
         let waterAlertCls = '';
         if (hasExpense && maxDayAmount > 0) {
           fillPercent = Math.min(Math.round((dayAmount / maxDayAmount) * 100), 100);
-          if (dailyBudgetRef > 0) {
-            if (dayAmount >= dailyBudgetRef * 1.5 || (isMonthOverBudget && dayAmount > dailyBudgetRef)) {
-              waterAlertCls = ' budget-over';
-            } else if (dayAmount > dailyBudgetRef) {
-              waterAlertCls = ' budget-warn';
-            }
+          if (trackMonthlyBudget && runningCumulative > monthlyBudget) {
+            waterAlertCls = ' budget-over';
           }
         }
 
