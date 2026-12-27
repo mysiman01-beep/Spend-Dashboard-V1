@@ -3486,6 +3486,111 @@
       display: flex !important;
       margin-bottom: 8px;
     }
+
+    /* 💳 信用卡細項（Optional 發卡銀行 / 卡名） */
+    .tx-card-tray {
+      display: none;
+      margin: -2px 0 10px;
+      padding: 9px 11px;
+      border-radius: 13px;
+      background: rgba(148, 163, 184, 0.10);
+      border: 0.5px solid rgba(148, 163, 184, 0.22);
+    }
+    .tx-card-tray.show { display: block; }
+    .tx-card-tray-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .tx-card-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .tx-card-chip {
+      border: 1px solid rgba(148, 163, 184, 0.30);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .tx-card-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .tx-card-input {
+      width: 100%;
+      padding: 7px 10px !important;
+      border-radius: 10px !important;
+      font-size: 12.5px !important;
+      border: 1px solid rgba(148, 163, 184, 0.28) !important;
+      background: rgba(255, 255, 255, 0.85) !important;
+    }
+    .tx-card-pill {
+      display: inline-block;
+      padding: 0 6px;
+      margin-left: 3px;
+      border-radius: 999px;
+      background: rgba(79, 70, 229, 0.10);
+      color: var(--primary);
+      font-size: 10.5px;
+      font-weight: 700;
+      vertical-align: baseline;
+    }
+    .cc-breakdown-box {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 0.5px dashed rgba(148, 163, 184, 0.35);
+    }
+    .cc-breakdown-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .cc-breakdown-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cc-breakdown-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--text);
+      cursor: pointer;
+      border: 0.5px solid rgba(148, 163, 184, 0.22);
+    }
+    .cc-breakdown-chip b {
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    @media (prefers-color-scheme: dark) {
+      .tx-card-chip, .tx-card-input {
+        background: rgba(30, 41, 59, 0.78) !important;
+        color: #e2e8f0 !important;
+        border-color: rgba(148, 163, 184, 0.26) !important;
+      }
+      .tx-card-chip.active {
+        background: var(--primary) !important;
+        color: #fff !important;
+      }
+    }
   </style>
 </head>
 <body data-tab="overview">
@@ -3978,7 +4083,7 @@
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.2.3 · 算式鍵列 + 全域隱私 + 精簡搜尋</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.3.0 · 信用卡自動細分</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -4033,6 +4138,16 @@
       <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin: 0 4px 5px;">付款工具</div>
       <div class="pending-pay-pills" id="txPaymentPills" style="margin-bottom:10px;"></div>
       <input type="hidden" id="txPayment" value="Octopus">
+
+      <!-- 💳 信用卡細項（揀選 CreditCard 時自動滑出，選填） -->
+      <div class="tx-card-tray" id="txCardNameWrap">
+        <div class="tx-card-tray-head">
+          <span>發卡銀行 / 信用卡（選填）</span>
+          <span style="font-weight:500; opacity:0.8;">錢包通知會自動填入</span>
+        </div>
+        <div class="tx-card-chips" id="txCardChips"></div>
+        <input type="text" id="txCardName" class="tx-card-input" placeholder="例如：AEON、HSBC、Mox（可留空）" oninput="highlightMatchingCardChip(this.value)">
+      </div>
 
       <!-- Inset Grouped 欄位卡 -->
       <div class="ios-inset-card">
@@ -4877,8 +4992,9 @@
             <div class="pending-pay-pills" id="pPayPills-${idx}">${payPillsHtml}</div>
             <input type="hidden" id="pPay-${idx}" value="${escapeHtml(selectedPay)}">
             <div style="margin-bottom:6px;">
-              <input type="text" id="pNote-${idx}" value="${escapeHtml(p.note)}" placeholder="備注（卡名 / 店鋪）">
+              <input type="text" id="pNote-${idx}" value="${escapeHtml(p.note)}" placeholder="備注（商戶 / 詳情）">
             </div>
+            ${p.cardName ? `<div style="margin-bottom:6px;"><input type="text" id="pCard-${idx}" value="${escapeHtml(p.cardName)}" placeholder="發卡銀行 / 信用卡（選填）" style="font-size:12px;"></div>` : `<input type="hidden" id="pCard-${idx}" value="">`}
             <input type="hidden" id="pDate-${idx}" value="${escapeHtml(p.dateStr)}">
             <input type="hidden" id="pTime-${idx}" value="${escapeHtml(p.timeStr)}">
             <div class="pending-actions">
@@ -5043,6 +5159,8 @@
       const timeStr = document.getElementById('pTime-' + idx).value;
       const payVal = document.getElementById('pPay-' + idx).value;
       const noteVal = document.getElementById('pNote-' + idx).value.trim();
+      const cardEl = document.getElementById('pCard-' + idx);
+      const cardVal = (payVal === 'CreditCard' && cardEl) ? cardEl.value.trim() : '';
       const newTxId = window.WowStorage ? window.WowStorage.generateUuid() : ('tx-' + Date.now());
 
       const txData = {
@@ -5055,7 +5173,8 @@
         rate: rate,
         category: cat,
         payment: payVal,
-        note: noteVal
+        note: noteVal,
+        cardName: cardVal
       };
 
       // ⚡ 樂觀即時更新 UI（唔鎖畫面，可即刻繼續處理下一張單）
@@ -5075,7 +5194,8 @@
         category: cat,
         payment: payVal,
         rate: rate,
-        note: noteVal
+        note: noteVal,
+        cardName: cardVal
       });
       saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
       renderPendingList();
@@ -5334,8 +5454,8 @@
         // ==========================================
     // 🚀 網頁初始化與載入入口
     // ==========================================
-    const APP_VERSION = 'v1.2.3';
-    const APP_BUILD_LABEL = '算式鍵列 + 全域隱私 + 精簡搜尋';
+    const APP_VERSION = 'v1.3.0';
+    const APP_BUILD_LABEL = '信用卡自動細分';
     let lastActiveTime = Date.now();
 
     async function forceCheckAppUpdate() {
@@ -7133,7 +7253,62 @@
         }).catch(e => {});
     }
 
-    function renderFormPaymentPills(selectedPay) {
+    function getKnownCreditCards() {
+      const counts = {};
+      (allData || []).forEach(d => {
+        if (d.cardName && String(d.cardName).trim()) {
+          const k = String(d.cardName).trim();
+          counts[k] = (counts[k] || 0) + 1;
+        }
+      });
+      const used = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+      const defaults = ['AEON', 'HSBC', 'Mox', 'Hang Seng', 'Citi', 'SCB', 'DBS', 'BOCHK'];
+      return Array.from(new Set([...used, ...defaults])).slice(0, 10);
+    }
+
+    function syncCardNameTray(payVal, explicitCard) {
+      const wrap = document.getElementById('txCardNameWrap');
+      const inp = document.getElementById('txCardName');
+      const chipsEl = document.getElementById('txCardChips');
+      if (!wrap) return;
+      const isCC = String(payVal || '').trim() === 'CreditCard';
+      wrap.classList.toggle('show', isCC);
+      if (explicitCard !== undefined && inp) {
+        inp.value = explicitCard || '';
+      }
+      if (isCC && chipsEl) {
+        const curVal = inp ? inp.value.trim() : '';
+        const cards = getKnownCreditCards();
+        chipsEl.innerHTML = cards.map(c => {
+          const active = curVal && curVal.toLowerCase() === c.toLowerCase() ? ' active' : '';
+          const safeAttr = escapeHtml(c).replace(/'/g, '&#39;');
+          return `<button type="button" class="tx-card-chip${active}" data-card="${escapeHtml(c)}" onclick="pickFormCardName('${safeAttr}', this)">${escapeHtml(c)}</button>`;
+        }).join('');
+      }
+    }
+
+    function pickFormCardName(cardVal, btnEl) {
+      const inp = document.getElementById('txCardName');
+      const chipsEl = document.getElementById('txCardChips');
+      if (!inp) return;
+      const isSame = inp.value.trim().toLowerCase() === String(cardVal).toLowerCase();
+      inp.value = isSame ? '' : cardVal;
+      if (chipsEl) {
+        chipsEl.querySelectorAll('.tx-card-chip').forEach(b => b.classList.remove('active'));
+      }
+      if (!isSame && btnEl) btnEl.classList.add('active');
+    }
+
+    function highlightMatchingCardChip(val) {
+      const chipsEl = document.getElementById('txCardChips');
+      if (!chipsEl) return;
+      const norm = String(val || '').trim().toLowerCase();
+      chipsEl.querySelectorAll('.tx-card-chip').forEach(b => {
+        b.classList.toggle('active', norm !== '' && (b.getAttribute('data-card') || '').toLowerCase() === norm);
+      });
+    }
+
+    function renderFormPaymentPills(selectedPay, selectedCard) {
       const container = document.getElementById('txPaymentPills');
       const hiddenInput = document.getElementById('txPayment');
       const activePays = getActivePaymentKeys();
@@ -7143,15 +7318,16 @@
       }
       const chosen = selectedPay || (payList.includes('Octopus') ? 'Octopus' : (payList[0] || 'Octopus'));
       if (hiddenInput) hiddenInput.value = chosen;
-      if (!container) return;
-
-      container.innerHTML = payList.map(pay => {
-        const info = getPaymentInfo(pay);
-        const isRemoved = !activePays.includes(pay);
-        const activeCls = pay === chosen ? ' active' : '';
-        const safePayAttr = escapeHtml(pay).replace(/'/g, '&#39;');
-        return `<button type="button" class="pending-pay-pill${activeCls}" data-pay="${escapeHtml(pay)}" onclick="selectFormPayment('${safePayAttr}', this)">${renderIconHtml(info.emoji)}<span>${escapeHtml(pay)}${isRemoved ? ' (已移除)' : ''}</span></button>`;
-      }).join('');
+      if (container) {
+        container.innerHTML = payList.map(pay => {
+          const info = getPaymentInfo(pay);
+          const isRemoved = !activePays.includes(pay);
+          const activeCls = pay === chosen ? ' active' : '';
+          const safePayAttr = escapeHtml(pay).replace(/'/g, '&#39;');
+          return `<button type="button" class="pending-pay-pill${activeCls}" data-pay="${escapeHtml(pay)}" onclick="selectFormPayment('${safePayAttr}', this)">${renderIconHtml(info.emoji)}<span>${escapeHtml(pay)}${isRemoved ? ' (已移除)' : ''}</span></button>`;
+        }).join('');
+      }
+      syncCardNameTray(chosen, selectedCard !== undefined ? selectedCard : '');
     }
 
     function selectFormPayment(payVal, btnEl) {
@@ -7162,6 +7338,7 @@
         wrap.querySelectorAll('.pending-pay-pill').forEach(b => b.classList.remove('active'));
       }
       if (btnEl) btnEl.classList.add('active');
+      syncCardNameTray(payVal);
     }
 
     function initAddTxDefaults() {
@@ -7597,6 +7774,8 @@
       const rate = parseFloat(document.getElementById('txRate').value) || 1;
       const category = document.getElementById('txCategory').value;
       const payment = document.getElementById('txPayment').value;
+      const cardNameEl = document.getElementById('txCardName');
+      const cardName = (payment === 'CreditCard' && cardNameEl) ? cardNameEl.value.trim() : '';
       const note = document.getElementById('txNote').value.trim();
 
       if (!date || amount === '' || amount === 0) {
@@ -7654,6 +7833,7 @@
           target.payment = payment;
           target.rate = rate;
           target.note = note;
+          target.cardName = cardName;
         }
       } else {
         finalTxId = window.WowStorage ? window.WowStorage.generateUuid() : ('tx-' + Date.now());
@@ -7671,18 +7851,19 @@
           category: category,
           payment: payment,
           rate: rate,
-          note: note
+          note: note,
+          cardName: cardName
         });
       }
 
-      saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+      saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList, recurring: recurringList });
       toggleAddTxView();
 
       const txData = {
         txId: finalTxId,
         rowIndex: (parsedRowIndex && parsedRowIndex > 0) ? parsedRowIndex : null,
         isEdit: isEdit,
-        date, time, currency, amount, rate, category, payment, note,
+        date, time, currency, amount, rate, category, payment, note, cardName,
         force: Boolean(forceFlag || dupConfirmed)
       };
       enqueueBgSync({ type: 'saveTx', payload: txData });
@@ -7714,8 +7895,8 @@
       }
       catSelect.value = item.category;
 
-      // 付款方式真實 Logo Pills（若舊紀錄支付方式已移除，亦自動保留喺選項中）
-      renderFormPaymentPills(item.payment);
+      // 付款方式真實 Logo Pills + 若為 CreditCard 同步顯示發卡銀行細項
+      renderFormPaymentPills(item.payment, item.cardName || '');
       document.getElementById('txNote').value = item.note || "";
       calculateHkd();
 
@@ -8362,7 +8543,7 @@
       }
 
 
-      // 🔍 關鍵字搜尋過濾（支援全部月份或當前視圖）
+      // 🔍 關鍵字搜尋過濾（支援備注、商戶、分類、支付方式、發卡銀行/卡名）
       if (txSearchQuery) {
         const q = txSearchQuery.toLowerCase();
         const searchPool = txSearchAllMonths ? allData : displayData;
@@ -8370,6 +8551,7 @@
           (d.note || '').toLowerCase().includes(q) ||
           (d.category || '').toLowerCase().includes(q) ||
           (d.payment || '').toLowerCase().includes(q) ||
+          (d.cardName || '').toLowerCase().includes(q) ||
           (d.currency || '').toLowerCase().includes(q) ||
           (d.dateStr || '').toLowerCase().includes(q) ||
           String(d.amount).includes(q) ||
@@ -8455,14 +8637,20 @@
           : `${txSearchAllMonths && txSearchQuery ? item.dateStr : item.dateStr.slice(5)}${item.timeStr ? ' ' + item.timeStr : ''}`;
 
         const hasNote = !!(item.note && String(item.note).trim());
+        const hasCard = !!(item.cardName && String(item.cardName).trim());
         const primaryTitle = hasNote ? escapeHtml(String(item.note).trim()) : escapeHtml(item.category);
         const metaParts = [];
         if (hasNote) metaParts.push(escapeHtml(item.category));
-        if (item.payment) metaParts.push(escapeHtml(item.payment));
+        if (item.payment) {
+          metaParts.push(hasCard ? `${escapeHtml(item.payment)}<span class="tx-card-pill">${escapeHtml(String(item.cardName).trim())}</span>` : escapeHtml(item.payment));
+        }
         if (timeLabel) metaParts.push(escapeHtml(timeLabel));
         const metaLine = metaParts.join(' · ');
 
         const drawerMetaLines = [];
+        if (hasCard) {
+          drawerMetaLines.push(`<div>發卡銀行：<strong>${escapeHtml(String(item.cardName).trim())}</strong></div>`);
+        }
         if (isForeign) {
           drawerMetaLines.push(`<div>外幣原額：<strong>${escapeHtml(item.currency)} ${absOrigNum.toLocaleString('en-US', { maximumFractionDigits: 2 })}</strong>（匯率 <strong>${item.rate}</strong>）</div>`);
         }
@@ -8922,6 +9110,47 @@
 
         legendEl.appendChild(row);
       });
+
+      // 💳 支付方式圖例下方：若有已識別發卡銀行嘅信用卡紀錄，自動顯示各卡簽賬細分（一按即可篩查該卡明細）
+      if (filterKey === 'payment' && Array.isArray(lastFilteredDataForCharts)) {
+        const ccMap = {};
+        lastFilteredDataForCharts.forEach(d => {
+          if (d.payment === 'CreditCard' && d.cardName && String(d.cardName).trim() && d.amount > 0) {
+            const cn = String(d.cardName).trim();
+            ccMap[cn] = roundMoney((ccMap[cn] || 0) + d.amount);
+          }
+        });
+        const ccEntries = Object.entries(ccMap).sort((a, b) => b[1] - a[1]);
+        if (ccEntries.length > 0) {
+          const box = document.createElement('div');
+          box.className = 'cc-breakdown-box';
+          box.innerHTML = `<div class="cc-breakdown-title">💳 信用卡簽賬細分（點擊篩選明細）</div><div class="cc-breakdown-chips"></div>`;
+          const chipsWrap = box.querySelector('.cc-breakdown-chips');
+          ccEntries.forEach(([bank, amt]) => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'cc-breakdown-chip';
+            chip.innerHTML = `<span>${escapeHtml(bank)}</span><b class="apple-legend-amt">${formatExactCurrency(amt)}</b>`;
+            chip.addEventListener('click', function() {
+              const wrap = document.getElementById('txSearchWrap');
+              const btn = document.getElementById('txSearchToggleBtn');
+              const inp = document.getElementById('txSearchInput');
+              if (wrap) wrap.classList.add('open');
+              if (btn) btn.classList.add('active');
+              if (inp) inp.value = bank;
+              txSearchQuery = bank;
+              const clearBtn = document.getElementById('txSearchClear');
+              if (clearBtn) clearBtn.classList.add('show');
+              if (window.innerWidth < 1024 && typeof switchBottomTab === 'function') {
+                switchBottomTab('list');
+              }
+              updateDashboard();
+            });
+            chipsWrap.appendChild(chip);
+          });
+          legendEl.appendChild(box);
+        }
+      }
     }
 
     function buildAppleDoughnutChart(canvasId, formattedLabels, rawKeys, data, colors, filterKey, clickableFilter) {
