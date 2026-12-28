@@ -32,7 +32,6 @@
     })();
   </script>
 
-
   <script src="./vendor/chart.umd.min.js"></script>
   <script src="./shared/storage.js"></script>
   <script src="./api-client.js"></script>
@@ -44,13 +43,6 @@
       });
     }
   </script>
-
-
-
-
-
-
-
 
   <style>
     :root {
@@ -78,7 +70,6 @@
       }
     }
 
-
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
     
     html {
@@ -88,7 +79,6 @@
       scrollbar-gutter: stable;
       -webkit-overflow-scrolling: touch;
     }
-
 
     body { 
       background-color: transparent;
@@ -102,7 +92,6 @@
       -webkit-overflow-scrolling: touch; 
     }
 
-
     /* 針對所有面板卡片與毛玻璃特效加入 GPU 加速，避免捲動時卡住 */
     .panel-card, .calendar-card, .summary-card {
       transform: translateZ(0);
@@ -110,7 +99,6 @@
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
     }
-
 
     /* 🔒 獨立固定視窗背景層：徹底解決 iOS Safari 捲動放大偏移 & 電腦版切分頁跳動 */
     #bgImageLayer {
@@ -129,7 +117,6 @@
       transform: translateZ(0);
       -webkit-transform: translateZ(0);
     }
-
 
     #bgOverlay {
       position: fixed;
@@ -155,7 +142,6 @@
       font-size: calc(14px * var(--font-scale));
     }
 
-
     #pullToRefreshIndicator {
       margin: 0 auto;
       width: fit-content;
@@ -171,8 +157,7 @@
       gap: 6px;
       font-weight: 700;
       background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+
       border-radius: 20px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.12);
       transition: height 0.05s linear, opacity 0.05s linear; /* 極速過渡 */
@@ -180,11 +165,6 @@
       position: relative;
       z-index: 10;
     }
-
-
-
-
-
 
     #loadingOverlay {
       display: none;
@@ -195,9 +175,7 @@
       justify-content: center;
       align-items: center;
       flex-direction: column;
-      gap: 12px;
-      backdrop-filter: blur(6px);
-      padding: 20px;
+      gap: 12px;padding: 20px;
       text-align: center;
     }
     #loadingOverlay.active { display: flex; }
@@ -220,7 +198,6 @@
     .progress-bar-container { width: 220px; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; margin-top: 4px; }
     .progress-bar-fill { width: 0%; height: 100%; background: var(--primary); border-radius: 3px; transition: width 0.3s ease; }
 
-
     .header {
       display: flex;
       flex-direction: column;
@@ -241,14 +218,12 @@
       padding: 8px 18px;
       border-radius: 14px;
       background: var(--card-bg);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
       box-shadow: 0 2px 12px rgba(0,0,0,0.06);
       border: 1px solid rgba(255,255,255,0.6);
       transition: background 0.15s;
     }
     
-    .nav-bar { display: none; width: 100%; flex-direction: column; gap: 8px; background: var(--card-bg); padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-top: 2px; backdrop-filter: blur(8px); }
+    .nav-bar { display: none; width: 100%; flex-direction: column; gap: 8px; background: var(--card-bg); padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-top: 2px; }
     .nav-bar.active { display: flex; }
     .nav-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .select-group { display: flex; gap: 6px; flex: 1; }
@@ -280,7 +255,6 @@
     .btn-action.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-action.danger { background: #fee2e2; color: var(--danger); border: none; }
     .btn-action:active { opacity: 0.8; transform: scale(0.98); }
-
 
     /* 🍎 Apple 風格自訂日期區間卡片 (Inset Grouped Frosted Popover) */
     .btn-action svg.ui-ico, svg.sf-ico {
@@ -528,8 +502,6 @@
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.7);
       background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
       box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
       color: var(--text);
       font-size: 12.5px;
@@ -579,12 +551,10 @@
       }
     }
 
-
-    .form-section { display: none; background: var(--card-bg); backdrop-filter: blur(8px); padding: 16px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; }
+    .form-section { display: none; background: var(--card-bg); padding: 16px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; }
     .form-section.active { display: block; }
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: calc(12px * var(--font-scale)); font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; }
-
 
     .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
     
@@ -615,7 +585,6 @@
       border-color: rgba(255, 255, 255, 0.7);
     }
 
-
     .summary-card .title { font-size: calc(11px * var(--font-scale)); opacity: 0.9; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: center; gap: 3px; font-weight: 600; }
     
     #cardMonthly .amount { font-size: calc(20px * var(--font-scale)); font-weight: 800; margin-top: 2px; letter-spacing: -0.5px; word-break: break-all; }
@@ -623,8 +592,7 @@
     
     .summary-card .sub-amount { font-size: calc(12px * var(--font-scale)); font-weight: 700; margin-top: 2px; opacity: 0.95; }
 
-
-    .calendar-card { background: var(--card-bg); backdrop-filter: blur(8px); padding: 14px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; }
+    .calendar-card { background: var(--card-bg); padding: 14px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; }
     .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
     .weekday-header { font-size: calc(12px * var(--font-scale)); font-weight: 700; color: var(--text-muted); padding-bottom: 6px; }
     
@@ -651,7 +619,6 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
     }
 
-
     /* 🌊 移除反光線，純粹以完美漸變實現 Smooth 過渡 */
     .water-fill {
       position: absolute;
@@ -662,9 +629,6 @@
       z-index: 1;
       transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
     }
-
-
-
 
     /* 確保數字與金額顯示在水位的最上層，清晰可見 */
     .day-num { 
@@ -684,7 +648,6 @@
       line-height: 1; 
     }
 
-
     .day-cell.has-expense { border-color: #cbd5e1; }
     
     .day-cell.range-highlight { background: #e0e7ff !important; border-color: #818cf8 !important; }
@@ -695,19 +658,12 @@
     .day-cell.selected .water-fill { background: rgba(255, 255, 255, 0.25); }
     .day-cell.selected .day-num, .day-cell.selected .day-amount { color: #ffffff !important; }
 
-
-
-
-
-
-    .panel-card { background: var(--card-bg); backdrop-filter: blur(8px); padding: 14px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; }
+    .panel-card { background: var(--card-bg); padding: 14px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; }
     .panel-title { font-size: calc(14px * var(--font-scale)); font-weight: 700; margin-bottom: 10px; color: #334155; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--primary); padding-left: 8px; }
     .chart-container { position: relative; height: 260px; }
 
-
     .tx-controls { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
     .tx-controls select { padding: 6px 8px; font-size: calc(12px * var(--font-scale)); font-weight: 600; border-radius: 8px; height: 34px; background: rgba(248,250,252,0.9); border: 1px solid #cbd5e1; }
-
 
     .detail-row { border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background 0.1s; }
     .detail-row:hover { background: rgba(248, 250, 252, 0.6); }
@@ -758,7 +714,6 @@
       margin-top: 2px;
     }
 
-
     .detail-drawer { display: none; background: rgba(248, 250, 252, 0.95); padding: 12px 14px; border-radius: 12px; margin-bottom: 10px; font-size: calc(13px * var(--font-scale)); border: 1px solid #e2e8f0; }
     .detail-drawer.active { display: block; }
     .drawer-info { margin-bottom: 8px; color: #475569; display: flex; justify-content: space-between; }
@@ -769,11 +724,9 @@
     .btn-delete:active { background: #fecaca; }
     .btn-edit:active { background: #fde68a; }
 
-
     .chart-section { display: none; }
     .spinning { animation: spin 1s linear infinite; }
     @keyframes spin { 100% { transform: rotate(360deg); } }
-
 
     .slider-container { display: flex; align-items: center; gap: 10px; }
     .slider-container input[type="range"] { flex: 1; }
@@ -807,20 +760,16 @@
     }
     #radialMenuOverlay.active { display: flex; }
 
-
     .radial-container {
       position: relative;
       width: 280px;
       background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
       border-radius: 20px;
       padding: 16px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.18);
       border: 1px solid rgba(226, 232, 240, 0.8);
       text-align: center;
     }
-
 
     .radial-header {
       font-size: 14px;
@@ -829,14 +778,12 @@
       margin-bottom: 12px;
     }
 
-
     /* 3x4 網格排列 */
     .grid-options-3x4 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
-
 
     .grid-btn {
       background: #f1f5f9;
@@ -862,9 +809,6 @@
       transform: scale(0.96);
     }
 
-
-
-
     /* 🔄 秒開快取背景同步提示 */
     #syncStatusPill {
       display: none;
@@ -877,9 +821,7 @@
       font-size: 11px;
       font-weight: 600;
       padding: 4px 10px;
-      border-radius: 999px;
-      backdrop-filter: blur(6px);
-      pointer-events: none;
+      border-radius: 999px;pointer-events: none;
     }
     #syncStatusPill.show { display: inline-flex; align-items: center; gap: 5px; }
 
@@ -1290,8 +1232,7 @@
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.7);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+
       box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
     }
     .qm-btn {
@@ -1336,8 +1277,6 @@
       padding: 10px 18px;
       border-radius: 999px;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
@@ -1364,8 +1303,6 @@
       font-weight: 700;
       padding: 6px 14px;
       border-radius: 999px;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
       transition: transform 0.18s ease, opacity 0.18s ease;
       opacity: 0;
       pointer-events: none;
@@ -1448,8 +1385,6 @@
       inset: 0;
       z-index: 10050;
       background: rgba(15, 23, 42, 0.42);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
       align-items: center;
       justify-content: center;
       padding: 24px;
@@ -1471,8 +1406,7 @@
       max-width: 86vw;
       border-radius: 16px;
       background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
+
       box-shadow: 0 18px 48px rgba(15, 23, 42, 0.24);
       overflow: hidden;
       text-align: center;
@@ -1648,8 +1582,7 @@
       padding: 10px 12px;
       border-radius: 12px;
       background: var(--card-bg);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+
       box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
       text-align: center;
       font-size: 11px;
@@ -1886,8 +1819,6 @@
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.72);
         border: 0.5px solid rgba(255, 255, 255, 0.78);
-        backdrop-filter: blur(16px) saturate(160%);
-        -webkit-backdrop-filter: blur(16px) saturate(160%);
         box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
         gap: 2px;
       }
@@ -1914,8 +1845,6 @@
         gap: 6px;
         border: 0.5px solid rgba(255, 255, 255, 0.78);
         background: rgba(255, 255, 255, 0.78);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
         color: var(--text);
         font-size: 12.5px;
         font-weight: 700;
@@ -2018,8 +1947,7 @@
         inset: 0;
         z-index: 9500;
         background: rgba(15, 23, 42, 0.42);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
+
         animation: iosBackdropIn 0.16s ease-out;
       }
       @keyframes desktopSheetPop {
@@ -3021,8 +2949,7 @@
       inset: 0;
       z-index: 9800;
       background: rgba(15, 23, 42, 0.42);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+
       display: none;
       align-items: center;
       justify-content: center;
@@ -3644,8 +3571,7 @@
       font-size: 13px;
       font-weight: 600;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
@@ -3676,11 +3602,37 @@
     @media (min-width: 1024px) {
       #undoToastBar { bottom: 28px; }
     }
+
+    /* 🌅 頂部柔和護眼漸層（無論背景圖幾光幾花，頂部標題與按鈕永遠清晰可讀） */
+    #topAdaptiveScrim {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: calc(78px + env(safe-area-inset-top, 0px));
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.72) 0%, rgba(248, 250, 252, 0.28) 58%, rgba(248, 250, 252, 0) 100%);
+    }
+    @media (prefers-color-scheme: dark) {
+      #topAdaptiveScrim {
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.74) 0%, rgba(15, 23, 42, 0.30) 58%, rgba(15, 23, 42, 0) 100%);
+      }
+    }
+
+    /* 📐 3 級 Apple 圓角規範：外框大卡 20px ｜ 內嵌卡片 14px ｜ 輸入與膠囊 11px / 999px */
+    .panel-card, .calendar-card, .form-section, .summary-card, .budget-strip {
+      border-radius: 20px;
+    }
+    .tx-group-card, .ios-inset-card, .setting-section-box, .pending-card {
+      border-radius: 14px;
+    }
   </style>
 </head>
 <body data-tab="overview">
   <div id="bgImageLayer"></div>
   <div id="bgOverlay"></div>
+  <div id="topAdaptiveScrim" aria-hidden="true"></div>
 
   <!-- 🍎 原生 iOS 風格確認彈窗 -->
   <div id="iosConfirmBackdrop" role="dialog" aria-modal="true" aria-labelledby="iosConfirmTitle">
@@ -4168,7 +4120,7 @@
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.4.0 · 並發鎖 + 復原刪除 + 同期對比</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.5.0 · 全站繁中統一 + GPU 瘦身</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -4390,8 +4342,8 @@
         <!-- 每日金額趨勢圖卡片 -->
         <div class="calendar-card" id="dailyTrendViewCard" style="display: none;">
           <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="panel-title-group" id="dailyTrendTitle"><svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>Daily Spending Trend</span></span>
-            <span class="panel-action-link" onclick="toggleDailyTrendView()"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg><span>Back to Calendar</span></span>
+            <span class="panel-title-group" id="dailyTrendTitle"><svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>每日消費趨勢</span></span>
+            <span class="panel-action-link" onclick="toggleDailyTrendView()"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg><span>返回日曆</span></span>
           </div>
           <div class="chart-container" style="height: 240px;">
             <canvas id="dailyTrendCanvas"></canvas>
@@ -4401,7 +4353,7 @@
 
         <div class="calendar-card" id="yearlyTrendView" style="display: none;">
           <div class="panel-title" style="margin-bottom:8px; border-left:none; padding-left:0;">
-            <span class="panel-title-group" id="yearlyTrendTitle"><svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>Yearly Monthly Spending Trend</span></span>
+            <span class="panel-title-group" id="yearlyTrendTitle"><svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>年度每月消費趨勢</span></span>
           </div>
           <div class="chart-container" style="height: 220px;">
             <canvas id="yearlyTrendCanvas"></canvas>
@@ -4413,11 +4365,11 @@
           <div class="panel-title">
             <span class="panel-title-group">
               <span id="chartTypeToggleBtn" style="cursor:pointer; display:inline-flex; align-items:center;" onclick="cycleMainChartType()" title="點擊切換圖表類型"><svg class="sf-ico" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/></svg></span>
-              <span id="chartCardTitle">Category Share</span>
+              <span id="chartCardTitle">分類佔比</span>
             </span>
             <div style="display:flex; gap:10px; align-items:center;">
-              <span id="barChartReset" class="panel-action-link" style="display:none;" onclick="resetFilter()"><svg class="sf-ico" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span>Clear Filter</span></span>
-              <span id="allChartsToggleBtn" class="panel-action-link" onclick="toggleView()" title="切換全部圖表"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>All Charts</span></span>
+              <span id="barChartReset" class="panel-action-link" style="display:none;" onclick="resetFilter()"><svg class="sf-ico" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span>清除篩選</span></span>
+              <span id="allChartsToggleBtn" class="panel-action-link" onclick="toggleView()" title="展開全部圖表"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>全部圖表</span></span>
             </div>
           </div>
           <div class="chart-container">
@@ -4428,23 +4380,23 @@
 
         <div class="chart-section" id="chartSection">
           <div class="panel-card" id="allChartsSunSatCard">
-            <div class="panel-title" id="sunSatTitle"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg><span>Sun-Sat Spending Trend</span></span></div>
+            <div class="panel-title" id="sunSatTitle"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg><span>星期消費趨勢</span></span></div>
             <div class="chart-container"><canvas id="sunSatChart"></canvas></div>
           </div>
           <div class="panel-card" id="allChartsCatCard">
-            <div class="panel-title" id="allChartsCatTitle"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/></svg><span>Category Share</span></span></div>
+            <div class="panel-title" id="allChartsCatTitle"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/></svg><span>分類佔比</span></span></div>
             <div class="chart-container"><canvas id="categoryChart"></canvas></div>
           </div>
           <div class="panel-card" id="allChartsCatBreakdownCard">
-            <div class="panel-title" id="allChartsCatBreakdownTitle"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Category Breakdown</span></span></div>
+            <div class="panel-title" id="allChartsCatBreakdownTitle"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>分類排行</span></span></div>
             <div class="chart-container"><canvas id="categoryBreakdownChart"></canvas></div>
           </div>
           <div class="panel-card" id="allChartsPayCard">
-            <div class="panel-title"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Payment Method Share</span></span></div>
+            <div class="panel-title"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>支付方式佔比</span></span></div>
             <div class="chart-container"><canvas id="paymentChart"></canvas></div>
           </div>
           <div class="panel-card" id="allChartsCurrCard">
-            <div class="panel-title"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="2.5" y1="12" x2="21.5" y2="12"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg><span>Currency Distribution</span></span></div>
+            <div class="panel-title"><span class="panel-title-group"><svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="2.5" y1="12" x2="21.5" y2="12"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg><span>貨幣分佈</span></span></div>
             <div class="chart-container"><canvas id="currencyChart"></canvas></div>
           </div>
         </div>
@@ -4452,7 +4404,7 @@
 
         <div class="panel-card" id="txListPanel">
           <div class="panel-title">
-            <span class="panel-title-group" id="detailListTitle"><svg class="sf-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Transactions</span><span id="txCountPill" class="tx-count-pill">0 筆</span></span>
+            <span class="panel-title-group" id="detailListTitle"><svg class="sf-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>消費明細</span><span id="txCountPill" class="tx-count-pill">0 筆</span></span>
             <div class="tx-head-right">
               <span id="detailTotalAmount" style="color:var(--primary); font-size:14px; display:none;">$0.0</span>
               <button type="button" id="txSearchToggleBtn" class="tx-search-toggle-btn" onclick="toggleTxSearchBar()" title="搜尋紀錄" aria-label="搜尋紀錄">
@@ -5561,8 +5513,8 @@
         // ==========================================
     // 🚀 網頁初始化與載入入口
     // ==========================================
-    const APP_VERSION = 'v1.4.0';
-    const APP_BUILD_LABEL = '並發鎖 + 復原刪除 + 同期對比';
+    const APP_VERSION = 'v1.5.0';
+    const APP_BUILD_LABEL = '全站繁中統一 + GPU 瘦身';
     let lastActiveTime = Date.now();
 
     async function forceCheckAppUpdate() {
@@ -7290,7 +7242,7 @@
         else exchangeRates[cur] = Number((rawMidExchangeRates[cur] * mult).toFixed(4));
       });
       if (statusEl && Object.keys(rawMidExchangeRates).length > 0) {
-        statusEl.innerText = pct > 0 ? `(✅ Live rates +${pct}%)` : '(✅ Live rates)';
+        statusEl.innerText = pct > 0 ? `(✅ 即時匯率 +${pct}%)` : '(✅ 即時匯率)';
       }
     }
 
@@ -8429,7 +8381,7 @@
 
       datasets.push({
         type: 'line',
-        label: `月平均 ($${avgVal.toFixed(1)})`,
+        label: (typeof isPrivacyMasked === 'function' && isPrivacyMasked()) ? '月平均 ($••••)' : `月平均 ($${avgVal.toFixed(1)})`,
         data: Array(12).fill(Math.max(0, avgVal)),
         borderColor: '#f43f5e',
         borderWidth: 1.8,
@@ -8441,7 +8393,8 @@
       });
 
 
-      document.getElementById('yearlyTrendTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>${year} Monthly Spending Trend (Avg: $${avgVal.toFixed(1)})</span>`;
+      const avgLabelStr = (typeof isPrivacyMasked === 'function' && isPrivacyMasked()) ? '$••••' : `$${avgVal.toFixed(1)}`;
+      document.getElementById('yearlyTrendTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>${year}年 每月消費趨勢（月均 ${avgLabelStr}）</span>`;
       buildMainTrendChart('yearlyTrendCanvas', datasets);
     }
 
@@ -8642,11 +8595,11 @@
 
         if (currentMainChartMode === 'pie') {
           toggleBtn.innerHTML = SF_ICO.pie;
-          cardTitle.innerText = selectedFilterValue ? `Category (${selectedFilterValue})` : 'Category Share';
+          cardTitle.innerText = selectedFilterValue ? `分類佔比（${selectedFilterValue}）` : '分類佔比';
           buildUnifiedPieChart('categoryUnifiedChart', labels, amounts, colors, filterKey);
         } else {
           toggleBtn.innerHTML = SF_ICO.bar;
-          cardTitle.innerText = selectedFilterValue ? `Breakdown (${selectedFilterValue})` : 'Category Breakdown';
+          cardTitle.innerText = selectedFilterValue ? `分類排行（${selectedFilterValue}）` : '分類排行';
           buildUnifiedBarChart('categoryUnifiedChart', labels, amounts, colors);
         }
       } else if (currentMainChartMode === 'payment') {
@@ -8663,7 +8616,7 @@
 
 
         toggleBtn.innerHTML = '<svg class="sf-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
-        cardTitle.innerText = selectedFilterValue ? `Payment (${selectedFilterValue})` : 'Payment Method Share';
+        cardTitle.innerText = selectedFilterValue ? `支付方式（${selectedFilterValue}）` : '支付方式佔比';
         buildUnifiedPieChart('categoryUnifiedChart', labels, amounts, colors, filterKey);
       } else if (currentMainChartMode === 'currency') {
         const currMap = {};
@@ -8680,11 +8633,11 @@
 
 
         toggleBtn.innerHTML = '<svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="2.5" y1="12" x2="21.5" y2="12"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>';
-        cardTitle.innerText = selectedFilterValue ? `Currency (${selectedFilterValue})` : 'Currency Distribution';
+        cardTitle.innerText = selectedFilterValue ? `貨幣分佈（${selectedFilterValue}）` : '貨幣分佈';
         buildUnifiedPieChart('categoryUnifiedChart', labels, amounts, colors, filterKey);
       } else if (currentMainChartMode === 'sunsat') {
         toggleBtn.innerHTML = '<svg class="sf-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>';
-        cardTitle.innerText = selectedWeekdayFilter !== null ? `Sun-Sat Trend (${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][selectedWeekdayFilter]})` : 'Sun-Sat Spending Trend';
+        cardTitle.innerText = selectedWeekdayFilter !== null ? `星期消費趨勢（週${['日','一','二','三','四','五','六'][selectedWeekdayFilter]}）` : '星期消費趨勢';
         buildMainSunSatChart('categoryUnifiedChart', activeData);
       }
 
@@ -8739,7 +8692,7 @@
       if (listTitleEl) {
         listTitleEl.innerHTML = txSearchQuery
           ? `<svg class="sf-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg><span>搜尋結果</span><span class="tx-count-pill">${displayData.length} 筆</span>`
-          : `<svg class="sf-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Transactions</span><span class="tx-count-pill">${displayData.length} 筆</span>`;
+          : `<svg class="sf-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>消費明細</span><span class="tx-count-pill">${displayData.length} 筆</span>`;
       }
       const detailTotalEl = document.getElementById('detailTotalAmount');
       if (detailTotalEl) {
@@ -9725,8 +9678,8 @@
       chartSec.style.display = isPieView ? 'block' : 'none';
       chartSec.classList.toggle('active', isPieView);
       document.getElementById('allChartsToggleBtn').innerHTML = isPieView
-        ? '<svg class="sf-ico" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg><span>Hide Charts</span>'
-        : '<svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>All Charts</span>';
+        ? '<svg class="sf-ico" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg><span>收起圖表</span>'
+        : '<svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>全部圖表</span>';
       if (isPieView) {
         renderCharts(lastFilteredDataForCharts.length ? lastFilteredDataForCharts : allData);
         lastRenderedAllChartsVersion = lastDashboardDataVersion;
@@ -10083,8 +10036,8 @@
       const avgLineData = Array(lastDay).fill(dailyAvg);
 
 
-      const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      document.getElementById('dailyTrendTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>${monthNames[month-1]} ${year} Daily Trend (Avg: $${dailyAvg.toFixed(1)})</span>`;
+      const maskedDailyAvg = (typeof isPrivacyMasked === 'function' && isPrivacyMasked()) ? '$••••' : `$${dailyAvg.toFixed(1)}`;
+      document.getElementById('dailyTrendTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>${year}年${month}月 每日消費趨勢（日均 ${maskedDailyAvg}）</span>`;
 
 
       const barGrad = ctx.createLinearGradient(0, 0, 0, 220);
@@ -10098,7 +10051,7 @@
           datasets: [
             {
               type: 'line',
-              label: (typeof isPrivacyMasked === 'function' && isPrivacyMasked()) ? 'Daily Avg ($••••)' : `Daily Avg ($${dailyAvg.toFixed(1)})`,
+              label: `日均 (${maskedDailyAvg})`,
               data: avgLineData,
               borderColor: '#f43f5e',
               borderWidth: 1.8,
@@ -10109,7 +10062,7 @@
             },
             {
               type: 'bar',
-              label: 'Daily Amount',
+              label: '每日支出',
               data: dailyAmounts,
               backgroundColor: barGrad,
               hoverBackgroundColor: '#4f46e5',
