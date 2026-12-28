@@ -1,0 +1,1415 @@
+/**
+ * 知止 (ZhiZhi) v1.6.0 — js/transactions.js
+ * Data loading, FX rates, pending inbox, add/edit/delete transactions, 5s undo delete & CSV backup.
+ */
+
+function renderPendingBanner() {
+  const banner = document.getElementById('pendingBanner');
+  const txt = document.getElementById('pendingBannerText');
+  const badge = document.getElementById('pendingTabBadge');
+  const sec = document.getElementById('pendingSection');
+  const count = (pendingList && pendingList.length) ? pendingList.length : 0;
+
+  if (badge) {
+    badge.innerText = count > 99 ? '99+' : String(count);
+    badge.classList.toggle('show', count > 0);
+  }
+  const dsBadge = document.getElementById('dsPendingBadge');
+  if (dsBadge) {
+    dsBadge.innerText = count > 99 ? '99+' : String(count);
+    dsBadge.classList.toggle('show', count > 0);
+  }
+
+  if (banner && txt) {
+    if (count > 0 && currentBottomTab !== 'pending') {
+      txt.innerText = `⏳ 有 ${count} 筆 Apple Pay 待確認交易`;
+      banner.classList.add('show');
+    } else {
+      banner.classList.remove('show');
+    }
+  }
+
+  if (sec && (sec.classList.contains('active') || currentBottomTab === 'pending')) {
+    renderPendingList();
+  }
+}
+
+function togglePendingSection() {
+  const sec = document.getElementById('pendingSection');
+  if (!sec) return;
+  const isOpen = sec.classList.contains('active');
+  if (!isOpen) {
+    renderPendingList();
+    sec.classList.add('active');
+  } else {
+    sec.classList.remove('active');
+  }
+}
+
+function selectPendingPay(idx, payVal, btnEl) {
+  const hiddenInput = document.getElementById('pPay-' + idx);
+  if (hiddenInput) hiddenInput.value = payVal;
+  const wrap = document.getElementById('pPayPills-' + idx);
+  if (wrap) {
+    wrap.querySelectorAll('.pending-pay-pill').forEach(b => b.classList.remove('active'));
+  }
+  if (btnEl) btnEl.classList.add('active');
+}
+
+function onPendingCurrencyChange(idx) {
+  const curEl = document.getElementById('pCur-' + idx);
+  const rateEl = document.getElementById('pRate-' + idx);
+  const trayEl = document.getElementById('pFxTray-' + idx);
+  if (!curEl || !rateEl) return;
+  const cur = curEl.value || 'HKD';
+  const resolvedRate = getEffectiveRateForCurrency(cur);
+  rateEl.value = resolvedRate;
+  if (trayEl) trayEl.classList.toggle('show', cur !== 'HKD');
+  updatePendingHkdPreview(idx);
+}
+
+function updatePendingHkdPreview(idx) {
+  const curEl = document.getElementById('pCur-' + idx);
+  const amtEl = document.getElementById('pAmt-' + idx);
+  const rateEl = document.getElementById('pRate-' + idx);
+  const prevEl = document.getElementById('pHkdPrev-' + idx);
+  if (!curEl || !amtEl || !rateEl || !prevEl) return;
+  const amt = parseFloat(amtEl.value) || 0;
+  const rate = curEl.value === 'HKD' ? 1 : (parseFloat(rateEl.value) || getEffectiveRateForCurrency(curEl.value));
+  const hkd = roundMoney(amt * rate);
+  const fmt = Math.abs(hkd).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  prevEl.innerText = hkd < 0 ? `≈ +HK$ ${fmt}` : `≈ HK$ ${fmt}`;
+}
+
+function renderPendingList() {
+  const container = document.getElementById('pendingListContainer');
+  if (!container) return;
+  if (!pendingList || pendingList.length === 0) {
+    container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:20px 12px; font-size:13px;">全部待處理交易已清空</div>';
+    return;
+  }
+
+  const activeCats = getActiveCategoryKeys();
+  const activePays = getActivePaymentKeys();
+  let html = '';
+
+  pendingList.forEach((p, idx) => {
+    const safeId = escapeHtml(p.pendingId);
+    let catOpts = `<option value="">-- 請揀用途分類 --</option>`;
+    activeCats.forEach(c => {
+      const info = getCategoryInfo(c);
+      const emo = isDriveImageUrl(info.emoji) ? (info.defaultEmoji || '🏷️') : info.emoji;
+      catOpts += `<option value="${escapeHtml(c)}" ${p.category === c ? 'selected' : ''}>${emo} ${escapeHtml(c)}</option>`;
+    });
+
+    const selectedPay = p.payment || 'CreditCard';
+    const payChoices = activePays.includes(selectedPay) ? activePays : activePays.concat([selectedPay]);
+    // 將目前選中嘅支付方式排喺最前面，方便一眼睇到真 Logo
+    const orderedPays = [selectedPay].concat(payChoices.filter(x => x !== selectedPay));
+    const payPillsHtml = orderedPays.map(pay => {
+      const info = getPaymentInfo(pay);
+      const isSel = pay === selectedPay;
+      const safePayJs = escapeHtml(pay).replace(/'/g, "\\'");
+      return `<button type="button" class="pending-pay-pill${isSel ? ' active' : ''}" onclick="selectPendingPay(${idx}, '${safePayJs}', this)">${renderIconHtml(info.emoji)}<span>${escapeHtml(pay)}</span></button>`;
+    }).join('');
+
+    const curVal = p.currency || 'HKD';
+    const curChoices = SUPPORTED_CURRENCIES.includes(curVal) ? SUPPORTED_CURRENCIES : SUPPORTED_CURRENCIES.concat([curVal]);
+    const initialRate = curVal === 'HKD'
+      ? 1
+      : ((p.rate && Number(p.rate) > 0 && Number(p.rate) !== 1) ? Number(p.rate) : getEffectiveRateForCurrency(curVal));
+    const initHkd = roundMoney((Number(p.origAmount) || 0) * initialRate);
+    const initHkdFmt = Math.abs(initHkd).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+    html += `
+      <div class="pending-card" id="pcard-${idx}">
+        <div class="pending-card-top">
+          <span>${escapeHtml(p.dateStr)} ${escapeHtml(p.timeStr)}</span>
+          <span class="pending-reason">${escapeHtml(p.reason || '待確認')}</span>
+        </div>
+        <div class="pending-grid">
+          <div>
+            <select id="pCur-${idx}" onchange="onPendingCurrencyChange(${idx})">
+              ${curChoices.map(cur => `<option value="${escapeHtml(cur)}" ${curVal === cur ? 'selected' : ''}>${escapeHtml(cur)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <input type="number" step="any" id="pAmt-${idx}" value="${p.origAmount}" placeholder="金額" oninput="updatePendingHkdPreview(${idx})">
+          </div>
+        </div>
+        <div class="ios-fx-tray${curVal !== 'HKD' ? ' show' : ''}" id="pFxTray-${idx}" style="margin-bottom:8px; padding:8px 10px;">
+          <div class="ios-fx-row">
+            <span>匯率</span>
+            <input type="number" id="pRate-${idx}" value="${initialRate}" step="any" oninput="updatePendingHkdPreview(${idx})">
+            <span class="ios-fx-hkd-preview" id="pHkdPrev-${idx}">${initHkd < 0 ? '≈ +HK$ ' : '≈ HK$ '}${initHkdFmt}</span>
+          </div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <select id="pCat-${idx}" style="border-color:${p.category ? '#e2e8f0' : '#f59e0b'};">${catOpts}</select>
+        </div>
+        <div class="pending-pay-pills" id="pPayPills-${idx}">${payPillsHtml}</div>
+        <input type="hidden" id="pPay-${idx}" value="${escapeHtml(selectedPay)}">
+        <div style="margin-bottom:6px;">
+          <input type="text" id="pNote-${idx}" value="${escapeHtml(p.note)}" placeholder="備注（商戶 / 詳情）">
+        </div>
+        ${p.cardName ? `<div style="margin-bottom:6px;"><input type="text" id="pCard-${idx}" value="${escapeHtml(p.cardName)}" placeholder="發卡銀行 / 信用卡（選填）" style="font-size:12px;"></div>` : `<input type="hidden" id="pCard-${idx}" value="">`}
+        <input type="hidden" id="pDate-${idx}" value="${escapeHtml(p.dateStr)}">
+        <input type="hidden" id="pTime-${idx}" value="${escapeHtml(p.timeStr)}">
+        <div class="pending-actions">
+          <button type="button" class="btn-action primary" style="flex:2; justify-content:center; border-radius:11px;" onclick="confirmPendingItem('${safeId}', ${idx})">確認入帳</button>
+          <button type="button" class="btn-action danger" style="flex:1; justify-content:center; border-radius:11px;" onclick="dismissPendingItem('${safeId}')">忽略</button>
+        </div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+
+function confirmPendingItem(pendingId, idx) {
+  const cat = document.getElementById('pCat-' + idx).value;
+  const amt = parseFloat(document.getElementById('pAmt-' + idx).value);
+  if (!cat) {
+    showToast('⚠️ 請先揀選用途分類', 'warn');
+    document.getElementById('pCat-' + idx).focus();
+    return;
+  }
+  if (!isFinite(amt) || amt === 0) {
+    showToast('⚠️ 請輸入有效金額', 'warn');
+    return;
+  }
+  const cur = document.getElementById('pCur-' + idx).value;
+  let rate = parseFloat(document.getElementById('pRate-' + idx).value) || 1;
+  if (cur === 'HKD') rate = 1;
+  else if (rate === 1 && cur !== 'Others') rate = getEffectiveRateForCurrency(cur);
+
+  const dateStr = document.getElementById('pDate-' + idx).value;
+  const timeStr = document.getElementById('pTime-' + idx).value;
+  const payVal = document.getElementById('pPay-' + idx).value;
+  const noteVal = document.getElementById('pNote-' + idx).value.trim();
+  const cardEl = document.getElementById('pCard-' + idx);
+  const cardVal = (payVal === 'CreditCard' && cardEl) ? cardEl.value.trim() : '';
+  const newTxId = window.WowStorage ? window.WowStorage.generateUuid() : ('tx-' + Date.now());
+
+  const txData = {
+    pendingId: pendingId,
+    txId: newTxId,
+    date: dateStr,
+    time: timeStr,
+    currency: cur,
+    amount: amt,
+    rate: rate,
+    category: cat,
+    payment: payVal,
+    note: noteVal,
+    cardName: cardVal
+  };
+
+  // ⚡ 樂觀即時更新 UI（唔鎖畫面，可即刻繼續處理下一張單）
+  pendingList = pendingList.filter(p => p.pendingId !== pendingId);
+  const dParts = String(dateStr || '').split('-');
+  allData.push({
+    rowIndex: -Date.now(),
+    txId: newTxId,
+    dateStr: dateStr,
+    year: parseInt(dParts[0], 10) || new Date().getFullYear(),
+    month: parseInt(dParts[1], 10) || (new Date().getMonth() + 1),
+    day: parseInt(dParts[2], 10) || new Date().getDate(),
+    timeStr: timeStr || '00:00',
+    currency: cur,
+    origAmount: amt,
+    amount: roundMoney(amt * rate),
+    category: cat,
+    payment: payVal,
+    rate: rate,
+    note: noteVal,
+    cardName: cardVal
+  });
+  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+  renderPendingList();
+  renderPendingBanner();
+
+  // 排隊送去持久化 Outbox 背景寫入 Google Sheet
+  enqueueBgSync({ type: 'approve', payload: txData });
+}
+
+function showIosConfirm(opts) {
+  return new Promise(resolve => {
+    const backdrop = document.getElementById('iosConfirmBackdrop');
+    const titleEl = document.getElementById('iosConfirmTitle');
+    const msgEl = document.getElementById('iosConfirmMsg');
+    const cancelBtn = document.getElementById('iosConfirmCancel');
+    const okBtn = document.getElementById('iosConfirmOk');
+    if (!backdrop || !cancelBtn || !okBtn) {
+      resolve(window.confirm((opts && opts.title ? opts.title + '\n' : '') + (opts && opts.message || '')));
+      return;
+    }
+    titleEl.textContent = (opts && opts.title) || '確定要執行？';
+    msgEl.textContent = (opts && opts.message) || '';
+    msgEl.style.display = msgEl.textContent ? '' : 'none';
+    cancelBtn.textContent = (opts && opts.cancelText) || '取消';
+    okBtn.textContent = (opts && opts.confirmText) || '確定';
+    okBtn.classList.toggle('destructive', opts && opts.destructive !== false);
+
+    const cleanup = (result) => {
+      backdrop.classList.remove('show');
+      cancelBtn.onclick = null;
+      okBtn.onclick = null;
+      backdrop.onclick = null;
+      resolve(result);
+    };
+    cancelBtn.onclick = () => cleanup(false);
+    okBtn.onclick = () => cleanup(true);
+    backdrop.onclick = (e) => {
+      if (e.target === backdrop) cleanup(false);
+    };
+    backdrop.classList.add('show');
+  });
+}
+
+async function dismissPendingItem(pendingId) {
+  const target = (pendingList || []).find(p => p.pendingId === pendingId);
+  const summaryLine = target
+    ? `${target.currency || 'HKD'} ${target.amount || 0}${target.note ? ' · ' + target.note : (target.payment ? ' · ' + target.payment : '')}`
+    : '';
+  const confirmed = await showIosConfirm({
+    title: '確定忽略呢筆記錄？',
+    message: (summaryLine ? summaryLine + '\n' : '') + '忽略後會從待處理清單移除，唔會寫入帳單。',
+    cancelText: '取消',
+    confirmText: '忽略',
+    destructive: true
+  });
+  if (!confirmed) return;
+
+  // ⚡ 樂觀即時從畫面移除（唔鎖畫面，可即刻繼續處理下一張單）
+  pendingList = pendingList.filter(p => p.pendingId !== pendingId);
+  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+  renderPendingList();
+  renderPendingBanner();
+
+  // 排隊送去背景刪除 Pending 行
+  enqueueBgSync({ type: 'dismiss', payload: pendingId });
+}
+
+
+let rawMidExchangeRates = {};
+function getFxMarkupPct() {
+  const v = parseFloat(configData && configData.fxMarkupPct !== undefined && configData.fxMarkupPct !== "" ? configData.fxMarkupPct : 2);
+  return (isFinite(v) && v >= 0) ? v : 2;
+}
+
+function applyFxMarkupToRates() {
+  const pct = getFxMarkupPct();
+  const mult = 1 + pct / 100;
+  const statusEl = document.getElementById('rateStatus');
+  exchangeRates['HKD'] = 1;
+  Object.keys(rawMidExchangeRates).forEach(cur => {
+    if (cur === 'HKD') exchangeRates['HKD'] = 1;
+    else exchangeRates[cur] = Number((rawMidExchangeRates[cur] * mult).toFixed(4));
+  });
+  if (statusEl && Object.keys(rawMidExchangeRates).length > 0) {
+    statusEl.innerText = pct > 0 ? `(✅ 即時匯率 +${pct}%)` : '(✅ 即時匯率)';
+  }
+}
+
+const SUPPORTED_CURRENCIES = ['HKD', 'CNY', 'JPY', 'TWD', 'USD', 'EUR', 'GBP', 'KRW', 'THB', 'SGD', 'AUD', 'CAD', 'NZD', 'MOP', 'MYR', 'CHF', 'Others'];
+const DEFAULT_FALLBACK_RATES = {
+  HKD: 1, CNY: 1.08, JPY: 0.052, TWD: 0.24, USD: 7.8, EUR: 8.4,
+  GBP: 9.8, KRW: 0.0056, THB: 0.22, SGD: 5.8, AUD: 5.1, CAD: 5.6,
+  NZD: 4.6, MOP: 0.97, MYR: 1.75, CHF: 8.8, Others: 1
+};
+
+function roundMoney(val) {
+  return Math.round(((Number(val) || 0) + Number.EPSILON) * 100) / 100;
+}
+
+function parseLocalDate(dateStr) {
+  if (!dateStr) return new Date(NaN);
+  const parts = String(dateStr).trim().split(/[-/]/);
+  if (parts.length >= 3) {
+    const y = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    const d = parseInt(parts[2], 10);
+    if (isFinite(y) && isFinite(m) && isFinite(d)) {
+      return new Date(y, m - 1, d);
+    }
+  }
+  return new Date(dateStr);
+}
+
+function getEffectiveRateForCurrency(cur) {
+  const code = String(cur || 'HKD').trim().toUpperCase();
+  if (code === 'HKD') return 1;
+  if (exchangeRates[code] && exchangeRates[code] > 0) return exchangeRates[code];
+  const base = DEFAULT_FALLBACK_RATES[code] || 1;
+  const pct = getActiveFxMarkupPct();
+  return Number((base * (1 + pct / 100)).toFixed(6));
+}
+
+async function loadCachedRatesSWR() {
+  if (!window.WowStorage) return;
+  try {
+    const cached = await window.WowStorage.loadRates();
+    if (cached && cached.rates && Object.keys(cached.rates).length > 0) {
+      rawMidExchangeRates = Object.assign({ HKD: 1 }, cached.rates);
+      applyFxMarkupToRates();
+    }
+  } catch (e) {}
+}
+
+function fetchLiveExchangeRates() {
+  if (navigator.onLine === false) return;
+  fetch('https://open.er-api.com/v6/latest/HKD')
+    .then(res => res.json())
+    .then(data => {
+      if (data && data.rates) {
+        rawMidExchangeRates = { HKD: 1 };
+        Object.keys(data.rates).forEach(cur => {
+          const r = data.rates[cur];
+          if (cur !== 'HKD' && typeof r === 'number' && r > 0) {
+            rawMidExchangeRates[cur] = 1 / r;
+          }
+        });
+        applyFxMarkupToRates();
+        if (window.WowStorage) {
+          window.WowStorage.saveRates(rawMidExchangeRates, Date.now()).catch(function(){});
+        }
+      }
+    }).catch(e => {});
+}
+
+function getKnownCreditCards() {
+  const counts = {};
+  (allData || []).forEach(d => {
+    if (d.cardName && String(d.cardName).trim()) {
+      const k = String(d.cardName).trim();
+      counts[k] = (counts[k] || 0) + 1;
+    }
+  });
+  const used = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  const defaults = ['AEON', 'HSBC', 'Mox', 'Hang Seng', 'Citi', 'SCB', 'DBS', 'BOCHK'];
+  return Array.from(new Set([...used, ...defaults])).slice(0, 10);
+}
+
+function syncCardNameTray(payVal, explicitCard) {
+  const wrap = document.getElementById('txCardNameWrap');
+  const inp = document.getElementById('txCardName');
+  const chipsEl = document.getElementById('txCardChips');
+  if (!wrap) return;
+  const isCC = String(payVal || '').trim() === 'CreditCard';
+  wrap.classList.toggle('show', isCC);
+  if (explicitCard !== undefined && inp) {
+    inp.value = explicitCard || '';
+  }
+  if (isCC && chipsEl) {
+    const curVal = inp ? inp.value.trim() : '';
+    const cards = getKnownCreditCards();
+    chipsEl.innerHTML = cards.map(c => {
+      const active = curVal && curVal.toLowerCase() === c.toLowerCase() ? ' active' : '';
+      const safeAttr = escapeHtml(c).replace(/'/g, '&#39;');
+      return `<button type="button" class="tx-card-chip${active}" data-card="${escapeHtml(c)}" onclick="pickFormCardName('${safeAttr}', this)">${escapeHtml(c)}</button>`;
+    }).join('');
+  }
+}
+
+function pickFormCardName(cardVal, btnEl) {
+  const inp = document.getElementById('txCardName');
+  const chipsEl = document.getElementById('txCardChips');
+  if (!inp) return;
+  const isSame = inp.value.trim().toLowerCase() === String(cardVal).toLowerCase();
+  inp.value = isSame ? '' : cardVal;
+  if (chipsEl) {
+    chipsEl.querySelectorAll('.tx-card-chip').forEach(b => b.classList.remove('active'));
+  }
+  if (!isSame && btnEl) btnEl.classList.add('active');
+}
+
+function highlightMatchingCardChip(val) {
+  const chipsEl = document.getElementById('txCardChips');
+  if (!chipsEl) return;
+  const norm = String(val || '').trim().toLowerCase();
+  chipsEl.querySelectorAll('.tx-card-chip').forEach(b => {
+    b.classList.toggle('active', norm !== '' && (b.getAttribute('data-card') || '').toLowerCase() === norm);
+  });
+}
+
+function renderFormPaymentPills(selectedPay, selectedCard) {
+  const container = document.getElementById('txPaymentPills');
+  const hiddenInput = document.getElementById('txPayment');
+  const activePays = getActivePaymentKeys();
+  const payList = activePays.slice();
+  if (selectedPay && !payList.includes(selectedPay)) {
+    payList.push(selectedPay);
+  }
+  const chosen = selectedPay || (payList.includes('Octopus') ? 'Octopus' : (payList[0] || 'Octopus'));
+  if (hiddenInput) hiddenInput.value = chosen;
+  if (container) {
+    container.innerHTML = payList.map(pay => {
+      const info = getPaymentInfo(pay);
+      const isRemoved = !activePays.includes(pay);
+      const activeCls = pay === chosen ? ' active' : '';
+      const safePayAttr = escapeHtml(pay).replace(/'/g, '&#39;');
+      return `<button type="button" class="pending-pay-pill${activeCls}" data-pay="${escapeHtml(pay)}" onclick="selectFormPayment('${safePayAttr}', this)">${renderIconHtml(info.emoji)}<span>${escapeHtml(pay)}${isRemoved ? ' (已移除)' : ''}</span></button>`;
+    }).join('');
+  }
+  syncCardNameTray(chosen, selectedCard !== undefined ? selectedCard : '');
+}
+
+function selectFormPayment(payVal, btnEl) {
+  const hiddenInput = document.getElementById('txPayment');
+  if (hiddenInput) hiddenInput.value = payVal;
+  const wrap = document.getElementById('txPaymentPills');
+  if (wrap) {
+    wrap.querySelectorAll('.pending-pay-pill').forEach(b => b.classList.remove('active'));
+  }
+  if (btnEl) btnEl.classList.add('active');
+  syncCardNameTray(payVal);
+}
+
+function initAddTxDefaults() {
+  const now = new Date();
+  document.getElementById('editRowIndex').value = "";
+  const editTxIdEl = document.getElementById('editTxId');
+  if (editTxIdEl) editTxIdEl.value = "";
+  setTxType('expense');
+  document.getElementById('txDate').value = now.toISOString().split('T')[0];
+  document.getElementById('txTime').value = now.toTimeString().slice(0,5);
+  document.getElementById('txCurrency').value = "HKD";
+  document.getElementById('txOrigAmount').value = "";
+  document.getElementById('txRate').value = "1";
+  document.getElementById('txHkdAmount').value = "";
+  document.getElementById('txNote').value = "";
+  document.getElementById('formTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>新增記帳</span>`;
+  updateFxTrayVisibility();
+  document.getElementById('submitBtn').innerText = "儲存記錄";
+
+  // 類別下拉選單（支援自訂增減 + 安全過濾）
+  const catSelect = document.getElementById('txCategory');
+  const activeCats = getActiveCategoryKeys();
+  let catHtml = '';
+  activeCats.forEach(cat => {
+    let info = getCategoryInfo(cat);
+    let displayEmoji = isDriveImageUrl(info.emoji) ? (info.defaultEmoji || '🏷️') : info.emoji;
+    catHtml += `<option value="${escapeHtml(cat)}">${displayEmoji} ${escapeHtml(cat)}</option>`;
+  });
+  catSelect.innerHTML = catHtml;
+  if (activeCats.includes('飲食')) catSelect.value = '飲食';
+  else if (activeCats.length > 0) catSelect.value = activeCats[0];
+
+  // 付款方式真實 Logo Pills（支援自訂增減 + 真實八達通/信用卡 Logo）
+  const activePays = getActivePaymentKeys();
+  const defaultPay = activePays.includes('Octopus') ? 'Octopus' : (activePays.includes('Alipay') ? 'Alipay' : (activePays[0] || 'Octopus'));
+  renderFormPaymentPills(defaultPay);
+}
+
+
+function handleDataResponse(res) {
+  if (res && res.status === "Success" && res.data) {
+    allData = res.data.expenses || [];
+    savedRanges = res.data.ranges || [];
+    configData = res.data.config || {};
+    pendingList = res.data.pending || [];
+    if (Array.isArray(res.data.recurring)) recurringList = res.data.recurring;
+    saveDashboardCache(res.data);
+    applyConfig();
+    initSelectors();
+    initAddTxDefaults();
+    renderPendingBanner();
+    updateDashboard();
+    document.getElementById('loadingOverlay').classList.remove('active');
+  }
+}
+
+
+async function loadData(callback, opts) {
+  const syncPill = document.getElementById('syncStatusPill');
+  const cached = await loadDashboardCacheAsync();
+  const hasCache = Boolean(cached && cached.expenses);
+
+  if (hasCache) {
+    // ⚡ 秒開快取（IndexedDB 優先）：即時用上次資料渲染，完全離線都用得
+    try {
+      allData = cached.expenses || [];
+      savedRanges = cached.ranges || [];
+      configData = cached.config || {};
+      pendingList = cached.pending || [];
+      if (Array.isArray(cached.recurring)) recurringList = cached.recurring;
+      applyConfig();
+      initSelectors();
+      initAddTxDefaults();
+      renderPendingBanner();
+      updateDashboard();
+      document.getElementById('loadingOverlay').classList.remove('active');
+      if (syncPill && navigator.onLine !== false) syncPill.classList.add('show');
+    } catch (e) {}
+  } else {
+    logStatus("Connecting to Google Cloud...", 25);
+  }
+
+  // 📴 離線模式：直接使用本機快取，不強行呼叫雲端
+  if (navigator.onLine === false) {
+    if (syncPill) syncPill.classList.remove('show');
+    if (hasCache) {
+      showToast('📴 離線模式：已載入本機快取', 'warn');
+      if (callback) callback();
+    } else {
+      logStatus("Offline (no local cache yet)", 100);
+      document.getElementById('loadingOverlay').classList.remove('active');
+      showToast('📴 目前離線，連線後將自動載入', 'warn');
+    }
+    return;
+  }
+
+  // 🛡️ Anti-Overwrite Guard：如果 Outbox 仲有未同步寫入，先排空 Outbox，避免雲端舊資料覆蓋本機新記帳
+  if (!(opts && opts.skipOutboxWait) && window.WowSync) {
+    try {
+      if (await window.WowSync.hasPendingWork()) {
+        const drainRes = await window.WowSync.drain({ retryFailed: false });
+        if (drainRes && (drainRes.pending > 0 || drainRes.failed > 0)) {
+          if (callback) callback();
+          return;
+        }
+      }
+    } catch (e) {}
+  }
+
+  google.script.run
+    .withFailureHandler(err => {
+      if (syncPill && !syncPill.classList.contains('has-failed')) syncPill.classList.remove('show');
+      if (!hasCache) {
+        logStatus("ERROR: " + err.message, 100);
+        alert("Load Failed: " + err.message);
+        setTimeout(() => document.getElementById('loadingOverlay').classList.remove('active'), 1500);
+      } else {
+        showToast('⚠️ 雲端同步暫時失敗，已保留本機資料', 'warn');
+      }
+    })
+    .withSuccessHandler(function(result) {
+      if (syncPill && !syncPill.classList.contains('has-failed')) syncPill.classList.remove('show');
+      if (!hasCache) logStatus("Data received from server!", 60);
+      try {
+        if (!result || result.status === "Error") {
+          throw new Error(result ? result.message : "Empty result");
+        }
+        allData = result.expenses || [];
+        savedRanges = result.ranges || [];
+        configData = result.config || {};
+        pendingList = result.pending || [];
+        if (Array.isArray(result.recurring)) recurringList = result.recurring;
+        saveDashboardCache(result);
+
+        applyConfig();
+        initSelectors();
+        initAddTxDefaults();
+        renderPendingBanner();
+        updateDashboard();
+
+        if (!hasCache) {
+          logStatus("Complete!", 100);
+          setTimeout(() => {
+            document.getElementById('loadingOverlay').classList.remove('active');
+          }, 300);
+        }
+        if (callback) callback();
+      } catch (e) {
+        if (!hasCache) {
+          logStatus("PARSE ERROR: " + e.message, 100);
+          alert("Error: " + e.message);
+          document.getElementById('loadingOverlay').classList.remove('active');
+        }
+      }
+    }).getAllDashboardData();
+}
+
+
+function refreshData() { 
+  const icon = document.getElementById('refreshIcon');
+  if (icon) icon.classList.add('spinning');
+  
+  loadData(function() {
+    if (icon) icon.classList.remove('spinning');
+  }); 
+}
+
+
+function initSelectors() {
+  const currentYear = new Date().getFullYear();
+  const currentMonth = new Date().getMonth() + 1;
+  
+  const years = [...new Set(allData.map(d => d.year))];
+  if(!years.includes(currentYear)) years.push(currentYear);
+  years.sort((a,b) => b-a);
+
+
+  const yearSelect = document.getElementById('yearSelect');
+  const monthSelect = document.getElementById('monthSelect');
+  
+  const prevY = yearSelect.value || currentYear;
+  const prevM = monthSelect.value || currentMonth;
+
+
+  yearSelect.innerHTML = years.map(y => `<option value="${y}" ${y==prevY?'selected':''}>${y}</option>`).join('');
+  
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let monthsHtml = `<option value="ALL">All Year (${currentYear})</option>`;
+  for(let m=1; m<=12; m++) {
+    monthsHtml += `<option value="${m}" ${m==prevM?'selected':''}>${monthNames[m-1]}</option>`;
+  }
+  monthSelect.innerHTML = monthsHtml;
+
+
+  const savedSelect = document.getElementById('savedRangeSelect');
+  let savedHtml = `<option value="">選擇已儲存的日期區間…</option>`;
+  savedRanges.forEach((r, idx) => {
+    savedHtml += `<option value="${idx}">${r.name}（${r.startDate} ~ ${r.endDate}）</option>`;
+  });
+  savedSelect.innerHTML = savedHtml;
+}
+
+
+function toggleRangePanel() {
+  const panel = document.getElementById('rangePanel');
+  const btn = document.getElementById('rangeBtn');
+  panel.classList.toggle('active');
+  btn.classList.toggle('active');
+}
+
+
+function toggleAddTxView() {
+  const formSec = document.getElementById('formSection');
+  const settingSec = document.getElementById('settingSection');
+  const mainView = document.getElementById('mainDashboardView');
+  const sumGrid = document.getElementById('summaryGrid');
+  const addBtn = document.getElementById('addTxBtn');
+  const backdrop = document.getElementById('desktopFormBackdrop');
+  const isDesktop = window.innerWidth >= 1024;
+  const isVisible = formSec.classList.contains('active');
+
+
+  if (!isVisible) {
+    settingSec.classList.remove('active');
+    initAddTxDefaults();
+    formSec.classList.add('active');
+    if (isDesktop) {
+      if (backdrop) backdrop.classList.add('show');
+    } else {
+      mainView.style.display = 'none';
+      sumGrid.style.display = 'none';
+    }
+    addBtn.classList.add('active');
+    addBtn.innerText = '✕';
+  } else {
+    formSec.classList.remove('active');
+    if (backdrop) backdrop.classList.remove('show');
+    mainView.style.display = 'block';
+    sumGrid.style.display = 'grid';
+    addBtn.classList.remove('active');
+    addBtn.innerText = '➕';
+    updateDashboard();
+    applyBottomTabVisibility();
+  }
+}
+
+
+function updateFxTrayVisibility() {
+  const curr = document.getElementById('txCurrency') ? document.getElementById('txCurrency').value : 'HKD';
+  const tray = document.getElementById('txFxTray');
+  if (tray) tray.classList.toggle('show', curr !== 'HKD');
+}
+
+function onCurrencyChange() {
+  const curr = document.getElementById('txCurrency').value;
+  const rateInput = document.getElementById('txRate');
+  rateInput.value = getEffectiveRateForCurrency(curr);
+  updateFxTrayVisibility();
+  calculateHkd();
+}
+
+
+function calculateHkd() {
+  const rawStr = String(document.getElementById('txOrigAmount').value || '').trim();
+  const evaluated = evaluateAmountExpr(rawStr);
+  const orig = isFinite(evaluated) ? Math.abs(evaluated) : 0;
+  const hintEl = document.getElementById('mathEvalHint');
+  if (hintEl) {
+    const isExpr = rawStr && !/^[+-]?\d+(?:\.\d+)?$/.test(rawStr);
+    if (isExpr && isFinite(evaluated)) {
+      hintEl.textContent = `= ${orig.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+      hintEl.classList.add('show');
+    } else {
+      hintEl.textContent = '';
+      hintEl.classList.remove('show');
+    }
+  }
+  const rate = parseFloat(document.getElementById('txRate').value) || 1;
+  const sign = (document.getElementById('txType') && document.getElementById('txType').value === 'refund') ? -1 : 1;
+  const hkdNum = roundMoney(sign * orig * rate);
+  const hkdVal = hkdNum.toFixed(1);
+  const hkdInput = document.getElementById('txHkdAmount');
+  if (hkdInput) hkdInput.value = hkdVal;
+  const prevEl = document.getElementById('txHkdPreviewText');
+  if (prevEl) {
+    const absFmt = Math.abs(hkdNum).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    prevEl.innerText = sign < 0 ? `≈ +HK$ ${absFmt}` : `≈ HK$ ${absFmt}`;
+  }
+  updateFxTrayVisibility();
+}
+
+
+async function submitTransaction(forceFlag) {
+  const editRowIndex = document.getElementById('editRowIndex').value;
+  const editTxIdEl = document.getElementById('editTxId');
+  const editTxId = editTxIdEl ? editTxIdEl.value.trim() : '';
+  const parsedRowIndex = editRowIndex !== '' ? parseInt(editRowIndex, 10) : null;
+  const isEdit = Boolean(editTxId || (parsedRowIndex !== null && !isNaN(parsedRowIndex)));
+  const date = document.getElementById('txDate').value;
+  const time = document.getElementById('txTime').value || '00:00';
+  const currency = document.getElementById('txCurrency').value;
+  const rawAmount = evaluateAmountExpr(document.getElementById('txOrigAmount').value);
+  const isRefund = (document.getElementById('txType') && document.getElementById('txType').value === 'refund');
+  const amount = isFinite(rawAmount) ? (isRefund ? -Math.abs(rawAmount) : Math.abs(rawAmount)) : '';
+  const rate = parseFloat(document.getElementById('txRate').value) || 1;
+  const category = document.getElementById('txCategory').value;
+  const payment = document.getElementById('txPayment').value;
+  const cardNameEl = document.getElementById('txCardName');
+  const cardName = (payment === 'CreditCard' && cardNameEl) ? cardNameEl.value.trim() : '';
+  const note = document.getElementById('txNote').value.trim();
+
+  if (!date || amount === '' || amount === 0) {
+    showToast('⚠️ 請填寫日期及金額', 'warn');
+    return;
+  }
+
+  let dupConfirmed = false;
+  // ⚡ 新增時先於本地即時檢查重複紀錄（零等待）
+  if (!isEdit && !forceFlag) {
+    const dup = (allData || []).find(d =>
+      d.dateStr === date &&
+      String(d.currency || 'HKD').toUpperCase() === String(currency || 'HKD').toUpperCase() &&
+      Math.abs((parseFloat(d.origAmount) || 0) - amount) < 0.005 &&
+      String(d.payment || '').trim() === String(payment || '').trim()
+    );
+    if (dup) {
+      const ok = await showIosConfirm({
+        title: '偵測到疑似重複紀錄',
+        message: `${date} 已經有一筆相同紀錄：\n${currency} ${amount} · ${payment}\n確定要重複寫入嗎？`,
+        cancelText: '取消',
+        confirmText: '照樣寫入',
+        destructive: false
+      });
+      if (!ok) return;
+      dupConfirmed = true;
+    }
+  }
+
+  const dParts = String(date).split('-');
+  const year = parseInt(dParts[0], 10) || 2026;
+  const month = parseInt(dParts[1], 10) || 1;
+  const day = parseInt(dParts[2], 10) || 1;
+  const hkdAmount = roundMoney(amount * rate);
+  let finalTxId = editTxId;
+
+  // ⚡ 樂觀即時更新本地畫面（唔鎖畫面，離線亦可即時新增／修改）
+  if (isEdit) {
+    const target = (editTxId && allData.find(d => d.txId === editTxId))
+      || (parsedRowIndex !== null ? allData.find(d => d.rowIndex === parsedRowIndex) : null);
+    if (target) {
+      if (!finalTxId) {
+        finalTxId = target.txId || (window.WowStorage ? window.WowStorage.generateUuid() : ('tx-' + Date.now()));
+      }
+      target.txId = finalTxId;
+      target.dateStr = date;
+      target.year = year;
+      target.month = month;
+      target.day = day;
+      target.timeStr = time;
+      target.currency = currency;
+      target.origAmount = amount;
+      target.amount = hkdAmount;
+      target.category = category;
+      target.payment = payment;
+      target.rate = rate;
+      target.note = note;
+      target.cardName = cardName;
+    }
+  } else {
+    finalTxId = window.WowStorage ? window.WowStorage.generateUuid() : ('tx-' + Date.now());
+    allData.push({
+      rowIndex: -Date.now(),
+      txId: finalTxId,
+      dateStr: date,
+      year: year,
+      month: month,
+      day: day,
+      timeStr: time,
+      currency: currency,
+      origAmount: amount,
+      amount: hkdAmount,
+      category: category,
+      payment: payment,
+      rate: rate,
+      note: note,
+      cardName: cardName
+    });
+  }
+
+  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList, recurring: recurringList });
+  toggleAddTxView();
+
+  const txData = {
+    txId: finalTxId,
+    rowIndex: (parsedRowIndex && parsedRowIndex > 0) ? parsedRowIndex : null,
+    isEdit: isEdit,
+    date, time, currency, amount, rate, category, payment, note, cardName,
+    force: Boolean(forceFlag || dupConfirmed)
+  };
+  enqueueBgSync({ type: 'saveTx', payload: txData });
+}
+
+
+function editRecord(rowIndex, txId) {
+  const item = (txId && allData.find(d => d.txId === txId))
+    || allData.find(d => d.rowIndex === rowIndex);
+  if (!item) return;
+
+  document.getElementById('editRowIndex').value = item.rowIndex;
+  const editTxIdEl = document.getElementById('editTxId');
+  if (editTxIdEl) editTxIdEl.value = item.txId || '';
+  setTxType(item.origAmount < 0 || item.amount < 0 ? 'refund' : 'expense');
+  document.getElementById('txDate').value = item.dateStr;
+  document.getElementById('txTime').value = item.timeStr;
+  document.getElementById('txCurrency').value = item.currency;
+  document.getElementById('txOrigAmount').value = Math.abs(item.origAmount);
+  document.getElementById('txRate').value = item.rate;
+
+  // 如果舊紀錄用嘅分類已被移除，暫時加返入下拉選單以免編輯時遺失
+  const catSelect = document.getElementById('txCategory');
+  if (item.category && !Array.from(catSelect.options).some(o => o.value === item.category)) {
+    const cOpt = document.createElement('option');
+    cOpt.value = item.category;
+    cOpt.textContent = '🏷️ ' + item.category + ' (已移除)';
+    catSelect.appendChild(cOpt);
+  }
+  catSelect.value = item.category;
+
+  // 付款方式真實 Logo Pills + 若為 CreditCard 同步顯示發卡銀行細項
+  renderFormPaymentPills(item.payment, item.cardName || '');
+  document.getElementById('txNote').value = item.note || "";
+  calculateHkd();
+
+  document.getElementById('formTitle').innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>編輯記錄</span>`;
+  updateFxTrayVisibility();
+  document.getElementById('submitBtn').innerText = "更新記錄";
+  
+  const formSec = document.getElementById('formSection');
+  const settingSec = document.getElementById('settingSection');
+  const mainView = document.getElementById('mainDashboardView');
+  const sumGrid = document.getElementById('summaryGrid');
+  const addBtn = document.getElementById('addTxBtn');
+
+
+  const backdrop = document.getElementById('desktopFormBackdrop');
+  settingSec.classList.remove('active');
+  formSec.classList.add('active');
+  if (window.innerWidth >= 1024) {
+    if (backdrop) backdrop.classList.add('show');
+  } else {
+    mainView.style.display = 'none';
+    sumGrid.style.display = 'none';
+  }
+  addBtn.classList.add('active');
+  addBtn.innerText = '✕';
+}
+
+
+function onMonthChange() {
+  isRangeMode = false;
+  activeRange = null;
+  selectedFilterValue = null;
+  selectedWeekdayFilter = null;
+  document.getElementById('rangePanel').classList.remove('active');
+  document.getElementById('rangeBtn').classList.remove('active');
+  selectedDay = null;
+  activeStatMode = 'monthly';
+  updateDashboard();
+}
+
+
+function onYearChange() {
+  selectedDay = null;
+  selectedFilterValue = null;
+  selectedWeekdayFilter = null;
+  activeStatMode = 'monthly';
+  updateDashboard();
+}
+
+
+function onSavedRangeSelect() {
+  const idx = document.getElementById('savedRangeSelect').value;
+  if (idx === "") return;
+  const range = savedRanges[parseInt(idx)];
+  if (range) {
+    document.getElementById('startDateInput').value = range.startDate;
+    document.getElementById('endDateInput').value = range.endDate;
+    isRangeMode = true;
+    activeRange = { start: range.startDate, end: range.endDate, name: range.name, sheetRow: range.sheetRow };
+    selectedDay = null;
+    selectedFilterValue = null;
+    selectedWeekdayFilter = null;
+    activeStatMode = 'monthly';
+    updateDashboard();
+  }
+}
+
+
+function onCustomDateChange() {
+  const start = document.getElementById('startDateInput').value;
+  const end = document.getElementById('endDateInput').value;
+  if (start && end) {
+    isRangeMode = true;
+    const note = document.getElementById('rangeNoteInput').value.trim() || "Custom Range";
+    activeRange = { start: start, end: end, name: note, sheetRow: null };
+    selectedDay = null;
+    selectedFilterValue = null;
+    selectedWeekdayFilter = null;
+    activeStatMode = 'monthly';
+    updateDashboard();
+  }
+}
+
+
+function handleSaveDateRange() {
+  const name = document.getElementById('rangeNoteInput').value.trim();
+  const startDate = document.getElementById('startDateInput').value;
+  const endDate = document.getElementById('endDateInput').value;
+  if (!name || !startDate || !endDate) {
+    showToast('⚠️ 請輸入區間名稱及起止日期', 'warn');
+    return;
+  }
+
+  // ⚡ 樂觀即時寫入本地清單 + 排入持久化 Outbox
+  const tempRow = -Date.now();
+  savedRanges.push({ sheetRow: tempRow, name, startDate, endDate });
+  document.getElementById('rangeNoteInput').value = '';
+  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+  initSelectors();
+  if (typeof renderSavedRangesQuickView === 'function') renderSavedRangesQuickView();
+  showToast('✅ 已儲存日期區間', 'success');
+
+  enqueueBgSync({ type: 'saveRange', payload: { name, startDate, endDate } });
+}
+
+
+async function handleDeleteDateRange() {
+  const idx = document.getElementById('savedRangeSelect').value;
+  if (idx === "") { showToast('⚠️ 請先選擇要刪除的已儲存區間', 'warn'); return; }
+  const numIdx = parseInt(idx, 10);
+  const range = savedRanges[numIdx];
+  if (!range) return;
+  const confirmed = await showIosConfirm({
+    title: '確定刪除此日期區間？',
+    message: `${range.name}\n（${range.startDate} ~ ${range.endDate}）`,
+    cancelText: '取消',
+    confirmText: '刪除',
+    destructive: true
+  });
+  if (!confirmed) return;
+
+  // ⚡ 樂觀即時從畫面移除 + 排入持久化 Outbox
+  savedRanges.splice(numIdx, 1);
+  if (range.sheetRow && range.sheetRow > 0) {
+    savedRanges.forEach(r => {
+      if (r.sheetRow && r.sheetRow > range.sheetRow) r.sheetRow -= 1;
+    });
+  }
+  isRangeMode = false;
+  activeRange = null;
+  closeRangePanel();
+  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+  initSelectors();
+  if (typeof renderSavedRangesQuickView === 'function') renderSavedRangesQuickView();
+  updateDashboard();
+  showToast('✅ 已刪除日期區間', 'success');
+
+  if (range.sheetRow && range.sheetRow > 0) {
+    enqueueBgSync({ type: 'deleteRange', payload: range.sheetRow });
+  }
+}
+
+
+function resetFilter() {
+  selectedFilterValue = null;
+  selectedWeekdayFilter = null;
+  updateDashboard();
+}
+
+
+function cycleMainChartType() {
+  selectedFilterValue = null;
+  selectedWeekdayFilter = null;
+  
+  // 按照你的要求重新排列順序：pie -> bar -> sunsat -> payment -> currency -> pie
+  if (currentMainChartMode === 'pie') {
+    currentMainChartMode = 'bar';
+  } else if (currentMainChartMode === 'bar') {
+    currentMainChartMode = 'sunsat';
+  } else if (currentMainChartMode === 'sunsat') {
+    currentMainChartMode = 'payment';
+  } else if (currentMainChartMode === 'payment') {
+    currentMainChartMode = 'currency';
+  } else {
+    currentMainChartMode = 'pie';
+  }
+  
+  updateDashboard();
+}
+
+
+function handleStatClick(mode) {
+  activeStatMode = mode;
+  selectedDay = null;
+  selectedFilterValue = null;
+  selectedWeekdayFilter = null;
+  updateDashboard();
+}
+
+
+let lastTxListSourceData = [];
+function renderTransactionListOnly() {
+  let displayData = Array.isArray(lastTxListSourceData) ? lastTxListSourceData : [];
+
+  // 🔍 關鍵字搜尋過濾（只局部重繪明細列表，唔觸發日曆同圖表重繪！）
+  if (txSearchQuery) {
+    const q = txSearchQuery.toLowerCase();
+    const searchPool = txSearchAllMonths ? allData : displayData;
+    displayData = searchPool.filter(d =>
+      (d.note || '').toLowerCase().includes(q) ||
+      (d.category || '').toLowerCase().includes(q) ||
+      (d.payment || '').toLowerCase().includes(q) ||
+      (d.cardName || '').toLowerCase().includes(q) ||
+      (d.currency || '').toLowerCase().includes(q) ||
+      (d.dateStr || '').toLowerCase().includes(q) ||
+      String(d.amount).includes(q) ||
+      String(d.origAmount).includes(q)
+    );
+  } else {
+    displayData = displayData.slice();
+  }
+
+
+  const sortMode = document.getElementById('txSortSelect').value;
+  displayData.sort((a, b) => {
+    if (sortMode === 'date-desc') return (b.dateStr + b.timeStr).localeCompare(a.dateStr + a.timeStr);
+    if (sortMode === 'date-asc') return (a.dateStr + a.timeStr).localeCompare(b.dateStr + b.timeStr);
+    if (sortMode === 'amount-desc') return b.amount - a.amount;
+    if (sortMode === 'amount-asc') return a.amount - b.amount;
+    return 0;
+  });
+
+
+  const limitVal = document.getElementById('txLimitSelect').value;
+  let renderData = displayData;
+  if (limitVal !== 'ALL' && displayData.length > parseInt(limitVal)) {
+    renderData = displayData.slice(0, parseInt(limitVal));
+  }
+
+
+  const detailList = document.getElementById('detailList');
+  const totalAmt = displayData.reduce((sum, d) => sum + d.amount, 0);
+  const listTitleEl = document.getElementById('detailListTitle');
+  if (listTitleEl) {
+    listTitleEl.innerHTML = txSearchQuery
+      ? `<svg class="sf-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg><span>搜尋結果</span><span class="tx-count-pill">${displayData.length} 筆</span>`
+      : `<svg class="sf-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>消費明細</span><span class="tx-count-pill">${displayData.length} 筆</span>`;
+  }
+  const detailTotalEl = document.getElementById('detailTotalAmount');
+  if (detailTotalEl) {
+    const isFilteredSub = Boolean(txSearchQuery || selectedDay !== null || selectedFilterValue || selectedWeekdayFilter !== null);
+    if (isFilteredSub) {
+      detailTotalEl.innerText = totalAmt < 0
+        ? `+$${Math.abs(totalAmt).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+        : `$${totalAmt.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+      detailTotalEl.style.display = '';
+    } else {
+      detailTotalEl.style.display = 'none';
+    }
+  }
+
+  if (renderData.length === 0) {
+    detailList.innerHTML = `<div class="tx-empty-state">暫無符合條件嘅記錄</div>`;
+    return;
+  }
+
+  const isDateSorted = (sortMode === 'date-desc' || sortMode === 'date-asc');
+  const weekdayZh = ['日', '一', '二', '三', '四', '五', '六'];
+  const nowDate = new Date();
+  const pad2 = n => String(n).padStart(2, '0');
+  const todayIso = `${nowDate.getFullYear()}-${pad2(nowDate.getMonth() + 1)}-${pad2(nowDate.getDate())}`;
+  const yestDate = new Date(nowDate.getTime() - 86400000);
+  const yesterdayIso = `${yestDate.getFullYear()}-${pad2(yestDate.getMonth() + 1)}-${pad2(yestDate.getDate())}`;
+
+  const formatCurrencyPill = (curr, origAbs, isRefund) => {
+    const symMap = { JPY: '¥', CNY: '¥', USD: 'US$', EUR: '€', GBP: '£', TWD: 'NT$', KRW: '₩' };
+    const sym = symMap[curr] || (curr + ' ');
+    const formatted = Number(origAbs).toLocaleString('en-US', {
+      minimumFractionDigits: (curr === 'JPY' || curr === 'KRW') ? 0 : 1,
+      maximumFractionDigits: (curr === 'JPY' || curr === 'KRW') ? 0 : 1
+    });
+    return `${isRefund ? '+' : ''}${sym}${formatted}`;
+  };
+
+  const renderTxRowHtml = (item) => {
+    const catInfo = getCategoryInfo(item.category);
+    const isRefund = item.amount < 0;
+    const absHkdNum = Math.abs(item.amount);
+    const absHkdStr = absHkdNum.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const absOrigNum = Math.abs(item.origAmount);
+    const isForeign = item.currency && item.currency !== 'HKD';
+    const foreignPill = isForeign ? formatCurrencyPill(item.currency, absOrigNum, isRefund) : '';
+
+    const timeLabel = isDateSorted
+      ? (item.timeStr || '')
+      : `${txSearchAllMonths && txSearchQuery ? item.dateStr : item.dateStr.slice(5)}${item.timeStr ? ' ' + item.timeStr : ''}`;
+
+    const hasNote = !!(item.note && String(item.note).trim());
+    const hasCard = !!(item.cardName && String(item.cardName).trim());
+    const primaryTitle = hasNote ? escapeHtml(String(item.note).trim()) : escapeHtml(item.category);
+    const metaParts = [];
+    if (hasNote) metaParts.push(escapeHtml(item.category));
+    if (item.payment) {
+      metaParts.push(hasCard ? `${escapeHtml(item.payment)}<span class="tx-card-pill">${escapeHtml(String(item.cardName).trim())}</span>` : escapeHtml(item.payment));
+    }
+    if (timeLabel) metaParts.push(escapeHtml(timeLabel));
+    const metaLine = metaParts.join(' · ');
+
+    const drawerMetaLines = [];
+    if (hasCard) {
+      drawerMetaLines.push(`<div>發卡銀行：<strong>${escapeHtml(String(item.cardName).trim())}</strong></div>`);
+    }
+    if (isForeign) {
+      drawerMetaLines.push(`<div>外幣原額：<strong>${escapeHtml(item.currency)} ${absOrigNum.toLocaleString('en-US', { maximumFractionDigits: 2 })}</strong>（匯率 <strong>${item.rate}</strong>）</div>`);
+    }
+    if (hasNote) {
+      drawerMetaLines.push(`<div>備注：<strong>${escapeHtml(String(item.note).trim())}</strong></div>`);
+    }
+
+    return `
+      <div class="tx-row" onclick="toggleDrawer(${item.rowIndex})">
+        <div class="tx-row-main">
+          <div class="tx-avatar" style="background:${catInfo.color}20; color:${catInfo.color};">${renderIconHtml(catInfo.emoji)}</div>
+          <div class="tx-mid">
+            <div class="tx-title-line">
+              <span class="tx-title">${primaryTitle}</span>
+              ${isRefund ? '<span class="tx-refund-pill">退款/收入</span>' : ''}
+            </div>
+            <div class="tx-meta">${metaLine}</div>
+          </div>
+          <div class="tx-amt-col">
+            <span class="tx-amt${isRefund ? ' is-refund' : ''}">${isRefund ? '+$' : '$'}${absHkdStr}</span>
+            ${foreignPill ? `<span class="tx-fx-pill">${foreignPill}</span>` : ''}
+          </div>
+        </div>
+        <div class="tx-drawer" id="drawer-${item.rowIndex}">
+          ${drawerMetaLines.length ? `<div class="tx-drawer-meta">${drawerMetaLines.join('')}</div>` : ''}
+          <div class="tx-drawer-actions">
+            <button class="tx-btn-edit" onclick="event.stopPropagation(); editRecord(${item.rowIndex}, '${escapeHtml(item.txId || '')}')">
+              <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              <span>編輯</span>
+            </button>
+            <button class="tx-btn-del" onclick="event.stopPropagation(); confirmDelete(${item.rowIndex}, '${escapeHtml(item.txId || '')}')">
+              <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              <span>刪除</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  let listHtml = '';
+  if (isDateSorted) {
+    const groups = [];
+    const groupMap = {};
+    renderData.forEach(item => {
+      if (!groupMap[item.dateStr]) {
+        groupMap[item.dateStr] = { dateStr: item.dateStr, items: [], sum: 0 };
+        groups.push(groupMap[item.dateStr]);
+      }
+      groupMap[item.dateStr].items.push(item);
+      groupMap[item.dateStr].sum += item.amount;
+    });
+
+    groups.forEach(g => {
+      const dObj = new Date(g.dateStr + 'T00:00:00');
+      const wd = isNaN(dObj.getTime()) ? '' : ` (${weekdayZh[dObj.getDay()]})`;
+      const dParts = g.dateStr.split('-');
+      const baseDateLabel = dParts.length === 3
+        ? `${txSearchAllMonths && txSearchQuery ? dParts[0] + '年' : ''}${parseInt(dParts[1], 10)}月${parseInt(dParts[2], 10)}日${wd}`
+        : g.dateStr;
+      const dateLabel = g.dateStr === todayIso
+        ? `今天 · ${baseDateLabel}`
+        : (g.dateStr === yesterdayIso ? `昨天 · ${baseDateLabel}` : baseDateLabel);
+
+      const sumFmt = Math.abs(g.sum).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const sumHtml = g.sum < 0
+        ? `<span class="tx-date-head-sum is-refund">+$${sumFmt}</span>`
+        : `<span class="tx-date-head-sum">$${sumFmt}</span>`;
+
+      listHtml += `
+        <div class="tx-date-section">
+          <div class="tx-date-head">
+            <span class="tx-date-head-label">${dateLabel}</span>
+            ${sumHtml}
+          </div>
+          <div class="tx-group-card">
+            ${g.items.map(renderTxRowHtml).join('')}
+          </div>
+        </div>
+      `;
+    });
+  } else {
+    listHtml = `<div class="tx-group-card">${renderData.map(renderTxRowHtml).join('')}</div>`;
+  }
+
+  detailList.innerHTML = listHtml;
+
+
+}
+
+
+function toggleDrawer(rowIndex) {
+  const drawer = document.getElementById(`drawer-${rowIndex}`);
+  if (drawer) drawer.classList.toggle('active');
+}
+
+
+// ↩️ 5 秒刪除復原引擎（延遲 5 秒先送入 Outbox，期內撳「復原」零損耗還原）
+let pendingUndoDelete = null;
+
+function hideUndoToastBar() {
+  const bar = document.getElementById('undoToastBar');
+  if (bar) bar.classList.remove('show');
+}
+
+function flushPendingUndoDelete(commit) {
+  if (!pendingUndoDelete) return;
+  const job = pendingUndoDelete;
+  pendingUndoDelete = null;
+  if (job.timer) clearTimeout(job.timer);
+  hideUndoToastBar();
+  if (commit) {
+    enqueueBgSync({ type: 'deleteTx', payload: job.deletePayload });
+  }
+}
+
+function undoLastDelete() {
+  if (!pendingUndoDelete) return;
+  const job = pendingUndoDelete;
+  pendingUndoDelete = null;
+  if (job.timer) clearTimeout(job.timer);
+  hideUndoToastBar();
+
+  // 還原先前遞減過嘅 rowIndex，再將原紀錄插回 allData
+  if (job.targetRow > 0) {
+    allData.forEach(d => {
+      if (d.rowIndex >= job.targetRow) d.rowIndex += 1;
+    });
+  }
+  allData.push(job.item);
+  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList, recurring: recurringList });
+  updateDashboard();
+  showToast('↩️ 已復原該筆紀錄', 'success');
+}
+
+function confirmDelete(rowIndex, txId) {
+  const item = (txId && (allData || []).find(d => d.txId === txId))
+    || (allData || []).find(d => d.rowIndex === rowIndex);
+  if (!item) return;
+
+  // 若上一筆仲喺 5 秒倒數內，先即刻提交上一筆
+  if (pendingUndoDelete) {
+    flushPendingUndoDelete(true);
+  }
+
+  const targetRow = item.rowIndex;
+  const targetTxId = item.txId || txId || '';
+  const deletePayload = {
+    txId: targetTxId,
+    rowIndex: targetRow > 0 ? targetRow : null,
+    fingerprint: window.WowStorage ? window.WowStorage.makeTxFingerprint(item) : ''
+  };
+
+  // ⚡ 樂觀即時從畫面移除
+  allData = allData.filter(d => {
+    if (targetTxId && d.txId) return d.txId !== targetTxId;
+    return d.rowIndex !== targetRow;
+  });
+  if (targetRow > 0) {
+    allData.forEach(d => {
+      if (d.rowIndex > targetRow) d.rowIndex -= 1;
+    });
+  }
+  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList, recurring: recurringList });
+  updateDashboard();
+
+  // 顯示 5 秒 Undo 復原條
+  const labelTxt = `${item.note || item.category || '紀錄'} ${item.currency || 'HKD'} ${Math.abs(item.origAmount || 0)}`;
+  const msgEl = document.getElementById('undoToastMsg');
+  const barEl = document.getElementById('undoToastBar');
+  if (msgEl) msgEl.textContent = `已刪除：${labelTxt}`;
+  if (barEl) barEl.classList.add('show');
+
+  const timer = setTimeout(() => {
+    flushPendingUndoDelete(true);
+  }, 5000);
+
+  pendingUndoDelete = {
+    item: Object.assign({}, item),
+    targetRow: targetRow,
+    deletePayload: deletePayload,
+    timer: timer
+  };
+}
+
+// 📥 一鍵匯出全帳本 CSV 備份（UTF-8 BOM，Excel / Numbers 直接開唔亂碼）
+function exportAllCsvBackup() {
+  const rows = (allData || []).slice().sort((a, b) => (b.dateStr + (b.timeStr || '')).localeCompare(a.dateStr + (a.timeStr || '')));
+  if (rows.length === 0) {
+    showToast('⚠️ 暫無帳單資料可匯出', 'warn');
+    return;
+  }
+  const csvCell = (val) => {
+    const s = val === null || val === undefined ? '' : String(val);
+    return /[",\n\r]/.test(s) ? ('"' + s.replace(/"/g, '""') + '"') : s;
+  };
+  const headers = ['日期', '時間', '貨幣', '原幣金額', '匯率', '港幣金額', '用途分類', '支付方式', '發卡銀行', '備注', 'txId'];
+  const lines = [headers.map(csvCell).join(',')];
+  rows.forEach(d => {
+    lines.push([
+      d.dateStr || '',
+      d.timeStr || '',
+      d.currency || 'HKD',
+      d.origAmount !== undefined ? d.origAmount : d.amount,
+      d.rate || 1,
+      d.amount !== undefined ? d.amount : 0,
+      d.category || '',
+      d.payment || '',
+      d.cardName || '',
+      d.note || '',
+      d.txId || ''
+    ].map(csvCell).join(','));
+  });
+  const csvContent = '\uFEFF' + lines.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const todayTag = new Date().toISOString().slice(0, 10);
+  const fileName = `知止帳本備份_${todayTag}.csv`;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast(`✅ 已匯出 ${rows.length} 筆帳單 CSV 備份`, 'success');
+}

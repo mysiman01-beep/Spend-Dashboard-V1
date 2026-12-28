@@ -4,11 +4,16 @@
  * - 靜態圖示採用 Cache-First
  * - 絕不攔截 GAS API / 匯率 API 的 POST 請求
  */
-const CACHE_NAME = 'zhizhi-pwa-v1.5.0';
+const CACHE_NAME = 'zhizhi-pwa-v1.6.0';
 const APP_SHELL = [
   './',
   './index.html',
   './quick.html',
+  './css/app.css',
+  './js/core.js',
+  './js/transactions.js',
+  './js/charts.js',
+  './js/export.js',
   './vendor/chart.umd.min.js',
   './api-client.js',
   './shared/storage.js',
@@ -75,7 +80,8 @@ self.addEventListener('fetch', function(event) {
       })
       .catch(function() {
         return caches.match(req, { ignoreSearch: true }).then(function(cached) {
-          return cached || caches.match('./index.html');
+          if (cached) return cached;
+          return req.mode === 'navigate' ? caches.match('./index.html') : Response.error();
         });
       })
   );

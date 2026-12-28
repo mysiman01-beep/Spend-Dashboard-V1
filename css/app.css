@@ -1,0 +1,3584 @@
+/* 知止 (ZhiZhi) v1.6.0 — Design System & Responsive Stylesheet */
+
+:root {
+  --primary: #4f46e5;
+  --primary-light: #eef2ff;
+  --bg: #f8fafc;
+  --bg-rgb: 248, 250, 252;
+  --card-rgb: 255, 255, 255;
+  --bg-overlay-alpha: 0.85;
+  --card-alpha: 0.92;
+  --card-bg: rgba(var(--card-rgb), var(--card-alpha));
+  --text: #1e293b;
+  --text-muted: #64748b;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --font-scale: 1.0;
+  --calendar-amount-color: #4f46e5;
+  --water-fill-color: #4f46e5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-rgb: 15, 23, 42;
+    --card-rgb: 30, 41, 59;
+    --card-bg: rgba(var(--card-rgb), var(--card-alpha));
+  }
+}
+
+* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+
+html {
+  background-color: var(--bg);
+  min-height: 100%;
+  overscroll-behavior-y: none; 
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
+body { 
+  background-color: transparent;
+  margin: 0; 
+  padding: 0; 
+  width: 100%; 
+  min-height: 100vh; 
+  color: var(--text); 
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch; 
+}
+
+/* 針對所有面板卡片與毛玻璃特效加入 GPU 加速，避免捲動時卡住 */
+.panel-card, .calendar-card, .summary-card {
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* 🔒 獨立固定視窗背景層：徹底解決 iOS Safari 捲動放大偏移 & 電腦版切分頁跳動 */
+#bgImageLayer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -2;
+  pointer-events: none;
+  background-color: var(--bg);
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+
+#bgOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+  background: rgba(var(--bg-rgb), var(--bg-overlay-alpha));
+  z-index: -1;
+  pointer-events: none;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+
+.container { 
+  width: 100%; 
+  max-width: 500px; 
+  margin: 0 auto; 
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 12px; 
+  position: relative; 
+  z-index: 1;
+  font-size: calc(14px * var(--font-scale));
+}
+
+#pullToRefreshIndicator {
+  margin: 0 auto;
+  width: fit-content;
+  padding: 6px 16px;
+  font-size: calc(12px * var(--font-scale));
+  color: var(--primary);
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.95);
+
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  transition: height 0.05s linear, opacity 0.05s linear; /* 極速過渡 */
+  will-change: height, opacity; /* 👈 硬件加速，防止 LAG */
+  position: relative;
+  z-index: 10;
+}
+
+#loadingOverlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; width: 100vw; height: 100vh;
+  background: rgba(255, 255, 255, 0.96);
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;padding: 20px;
+  text-align: center;
+}
+#loadingOverlay.active { display: flex; }
+.spinner-box { width: 44px; height: 44px; border: 4px solid #e2e8f0; border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
+.loading-text { font-size: 14px; font-weight: 700; color: var(--primary); letter-spacing: 0.5px; }
+
+#loadingLogSub {
+  font-size: 12px;
+  color: #64748b;
+  max-width: 320px;
+  word-break: break-all;
+  background: #f1f5f9;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  max-height: 100px;
+  overflow-y: auto;
+}
+
+.progress-bar-container { width: 220px; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.progress-bar-fill { width: 0%; height: 100%; background: var(--primary); border-radius: 3px; transition: width 0.3s ease; }
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  margin-bottom: 12px;
+  padding: 4px 0;
+}
+.header h1 { 
+  font-size: calc(20px * var(--font-scale)); 
+  font-weight: 700; 
+  margin: 0; 
+  color: #0f172a; 
+  cursor: default; 
+  user-select: none;
+  display: inline-block;
+  padding: 8px 18px;
+  border-radius: 14px;
+  background: var(--card-bg);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  border: 1px solid rgba(255,255,255,0.6);
+  transition: background 0.15s;
+}
+
+.nav-bar { display: none; width: 100%; flex-direction: column; gap: 8px; background: var(--card-bg); padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-top: 2px; }
+.nav-bar.active { display: flex; }
+.nav-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.select-group { display: flex; gap: 6px; flex: 1; }
+
+.nav-bar select, select, input[type="date"], input[type="text"], input[type="number"], textarea { 
+  padding: 9px 12px; 
+  border-radius: 10px; 
+  border: 1px solid #cbd5e1; 
+  font-size: calc(14px * var(--font-scale)); 
+  font-weight: 600; 
+  background: rgba(255,255,255,0.9); 
+  color: var(--text); 
+  outline: none; 
+  width: 100%; 
+}
+.nav-bar select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: none;
+  padding-right: 12px;
+  text-align: center;
+}
+select { flex: 1; }
+
+.btn-group { display: flex; gap: 4px; }
+.btn-action { background: rgba(241, 245, 249, 0.9); color: var(--text); border: 1px solid #e2e8f0; padding: 9px 12px; border-radius: 10px; font-size: calc(13px * var(--font-scale)); font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.btn-action.primary { background: var(--primary); color: #fff; border: none; }
+.btn-action.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-action.danger { background: #fee2e2; color: var(--danger); border: none; }
+.btn-action:active { opacity: 0.8; transform: scale(0.98); }
+
+/* 🍎 Apple 風格自訂日期區間卡片 (Inset Grouped Frosted Popover) */
+.btn-action svg.ui-ico, svg.sf-ico {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+  vertical-align: -2px;
+}
+.panel-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.panel-title-group svg.sf-ico {
+  width: 16px;
+  height: 16px;
+  stroke: var(--primary);
+}
+.panel-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--primary);
+  cursor: pointer;
+  font-weight: 700;
+}
+.range-panel {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.09);
+  text-align: left;
+  animation: tabFadeIn 0.16s ease-out;
+}
+.range-panel.active { display: flex; }
+.range-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.range-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.range-title svg {
+  width: 16px;
+  height: 16px;
+  stroke: var(--primary);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.range-presets {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.range-preset-chip {
+  border: none;
+  background: rgba(15, 23, 42, 0.055);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.range-preset-chip:hover {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+.range-close-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.range-close-btn:hover { background: rgba(15, 23, 42, 0.12); color: var(--text); }
+.range-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.range-date-tray {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.04);
+  border: 0.5px solid rgba(148, 163, 184, 0.25);
+}
+.range-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.range-date-field span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding-left: 2px;
+  letter-spacing: 0.3px;
+}
+.range-date-field input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 0.5px solid rgba(148, 163, 184, 0.35);
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  font-weight: 600;
+}
+.range-arrow {
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  padding-top: 14px;
+}
+.range-arrow svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.range-pill-btn {
+  border-radius: 11px !important;
+  padding: 9px 13px !important;
+  font-size: 12.5px !important;
+  gap: 5px !important;
+}
+/* 📱 手機版自訂區間日期：改成 Apple Calendar 兩行內嵌對齊卡，徹底解決 iOS 日期框溢出 */
+@media (max-width: 639px) {
+  .range-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .range-date-tray {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .range-date-field {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    position: relative;
+  }
+  .range-date-field + .range-arrow + .range-date-field::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 12px;
+    height: 1px;
+    background: rgba(148, 163, 184, 0.22);
+  }
+  .range-date-field span {
+    font-size: 12.5px;
+    font-weight: 650;
+    padding-left: 0;
+    white-space: nowrap;
+  }
+  .range-date-field input[type="date"] {
+    width: auto;
+    max-width: 168px;
+    padding: 5px 8px;
+    font-size: 13px;
+    text-align: right;
+  }
+  .range-arrow {
+    display: none;
+  }
+}
+/* 全裝置支援「只開自訂區間卡」模式（唔顯示多餘年份/月份/同步重複列） */
+.nav-bar.desktop-range-only {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+}
+.nav-bar.desktop-range-only .nav-top {
+  display: none !important;
+}
+.nav-bar.desktop-range-only .range-panel {
+  max-width: 620px;
+  margin: 2px auto 0;
+  width: 100%;
+}
+.mobile-header-pills {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+#mobileRangePillBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+#mobileRangePillBtn:active { transform: scale(0.96); }
+#mobileRangePillBtn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+}
+#mobileRangePillBtn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (min-width: 1024px) {
+  #mobileRangePillBtn { display: none !important; }
+}
+@media (prefers-color-scheme: dark) {
+  #mobileRangePillBtn {
+    background: rgba(30, 41, 59, 0.78);
+    border-color: rgba(148, 163, 184, 0.22);
+    color: #f8fafc;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .range-panel {
+    background: rgba(30, 41, 59, 0.88);
+    border-color: rgba(148, 163, 184, 0.22);
+  }
+  .range-date-tray {
+    background: rgba(15, 23, 42, 0.55);
+    border-color: rgba(148, 163, 184, 0.2);
+  }
+  .range-preset-chip, .range-close-btn {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+  }
+}
+
+.form-section { display: none; background: var(--card-bg); padding: 16px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; }
+.form-section.active { display: block; }
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; font-size: calc(12px * var(--font-scale)); font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; }
+
+.summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+
+.summary-card { 
+  background: linear-gradient(135deg, #6366f1, #4f46e5); 
+  color: #fff; 
+  padding: 14px 12px; 
+  border-radius: 16px; 
+  text-align: center; 
+  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.18); 
+  cursor: pointer; 
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
+  position: relative; 
+  user-select: none;
+  opacity: 0.85;
+  border: 2px solid transparent;
+}
+.summary-card.secondary { 
+  background: linear-gradient(135deg, #0ea5e9, #0284c7); 
+  box-shadow: 0 4px 10px rgba(14, 165, 233, 0.18); 
+}
+.summary-card:active { transform: scale(0.97); }
+
+.summary-card.active-stat {
+  opacity: 1;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.summary-card .title { font-size: calc(11px * var(--font-scale)); opacity: 0.9; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: center; gap: 3px; font-weight: 600; }
+
+#cardMonthly .amount { font-size: calc(20px * var(--font-scale)); font-weight: 800; margin-top: 2px; letter-spacing: -0.5px; word-break: break-all; }
+#cardYearlyAvg .amount { font-size: calc(16px * var(--font-scale)); font-weight: 800; margin-top: 2px; letter-spacing: -0.5px; word-break: break-all; }
+
+.summary-card .sub-amount { font-size: calc(12px * var(--font-scale)); font-weight: 700; margin-top: 2px; opacity: 0.95; }
+
+.calendar-card { background: var(--card-bg); padding: 14px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+.weekday-header { font-size: calc(12px * var(--font-scale)); font-weight: 700; color: var(--text-muted); padding-bottom: 6px; }
+
+/* 🌊 日曆格子的「裝水特效」基礎設定 */
+/* 🌊 統一的日曆格子背景與裝水特效基礎設定 */
+/* 🌊 融入毛玻璃卡片風格的統一日曆格子 */
+/* 🌊 融入毛玻璃卡片風格的統一日曆格子 */
+.day-cell { 
+  position: relative;
+  overflow: hidden; 
+  min-height: 52px; 
+  border-radius: 10px; 
+  /* 统一設定所有格子的背景（你可以用你喜歡的透明度，例如 0.6） */
+  background: rgba(255, 255, 255, 0.65) !important; 
+  border: 1px solid rgba(226, 232, 240, 0.7); 
+  padding: 4px 2px; 
+  display: flex; 
+  flex-direction: column; 
+  justify-content: space-between; 
+  align-items: center; 
+  cursor: pointer; 
+  transition: all 0.2s ease; 
+  user-select: none; 
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
+}
+
+/* 🌊 移除反光線，純粹以完美漸變實現 Smooth 過渡 */
+.water-fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: var(--dynamic-water-gradient, linear-gradient(to top, rgba(79, 70, 229, 0.32) 0%, rgba(79, 70, 229, 0.16) 55%, rgba(79, 70, 229, 0) 100%));
+  z-index: 1;
+  transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 確保數字與金額顯示在水位的最上層，清晰可見 */
+.day-num { 
+  position: relative;
+  z-index: 2;
+  font-size: calc(13px * var(--font-scale)) !important; 
+  font-weight: 600 !important; 
+  color: #334155; 
+}
+
+.day-amount { 
+  position: relative;
+  z-index: 2;
+  font-size: calc(9.5px * var(--font-scale)) !important; 
+  font-weight: 700 !important; 
+  color: var(--calendar-amount-color) !important;
+  line-height: 1; 
+}
+
+.day-cell.has-expense { border-color: #cbd5e1; }
+
+.day-cell.range-highlight { background: #e0e7ff !important; border-color: #818cf8 !important; }
+.day-cell.today { border: 2px solid var(--primary); }
+
+/* 當天被選中時的樣式 */
+.day-cell.selected { background: var(--primary) !important; border-color: var(--primary) !important; }
+.day-cell.selected .water-fill { background: rgba(255, 255, 255, 0.25); }
+.day-cell.selected .day-num, .day-cell.selected .day-amount { color: #ffffff !important; }
+
+.panel-card { background: var(--card-bg); padding: 14px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; }
+.panel-title { font-size: calc(14px * var(--font-scale)); font-weight: 700; margin-bottom: 10px; color: #334155; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--primary); padding-left: 8px; }
+.chart-container { position: relative; height: 260px; }
+
+.tx-controls { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.tx-controls select { padding: 6px 8px; font-size: calc(12px * var(--font-scale)); font-weight: 600; border-radius: 8px; height: 34px; background: rgba(248,250,252,0.9); border: 1px solid #cbd5e1; }
+
+.detail-row { border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background 0.1s; }
+.detail-row:hover { background: rgba(248, 250, 252, 0.6); }
+    .detail-summary { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: flex-start; /* 改為 top 對齊，避免單行雙行不協調 */
+  padding: 12px 4px; 
+  gap: 8px;
+}
+.detail-left { 
+  display: flex; 
+  flex-direction: column; 
+  flex: 1; /* 讓左邊自動佔滿剩餘空間 */
+  min-width: 0; /* 關鍵：允許 flex 子元素正確收縮換行 */
+}
+.detail-cat { 
+  font-size: calc(14px * var(--font-scale)); 
+  font-weight: 600; 
+  color: #1e293b; 
+  display: flex; 
+  align-items: center; 
+  gap: 6px; 
+  flex-wrap: wrap; /* 允許標籤同 Note 換行 */
+}
+/* 新增：專門控制 Note 文字過長時自動換行，不會頂走右邊金額 */
+.detail-note-text {
+  word-break: break-all;
+  overflow-wrap: break-word;
+}
+.detail-right-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end; /* 金額靠右對齊 */
+  white-space: nowrap;   /* 防止港幣金額自己斷行 */
+  flex-shrink: 0;        /* 確保金額區塊絕對不會被擠壓 */
+}
+.detail-amount { 
+  font-size: calc(15px * var(--font-scale)); 
+  font-weight: 700; 
+  color: #0f172a; 
+}
+/* 新增：外幣金額顯示在下一行的樣式 */
+.detail-sub-currency {
+  font-size: calc(11.5px * var(--font-scale));
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.detail-drawer { display: none; background: rgba(248, 250, 252, 0.95); padding: 12px 14px; border-radius: 12px; margin-bottom: 10px; font-size: calc(13px * var(--font-scale)); border: 1px solid #e2e8f0; }
+.detail-drawer.active { display: block; }
+.drawer-info { margin-bottom: 8px; color: #475569; display: flex; justify-content: space-between; }
+
+.drawer-actions { display: flex; gap: 8px; margin-top: 10px; }
+.btn-delete { background: #fee2e2; color: var(--danger); border: none; padding: 8px 12px; border-radius: 8px; font-size: calc(13px * var(--font-scale)); font-weight: 600; cursor: pointer; flex: 1; transition: background 0.2s; }
+.btn-edit { background: #fef3c7; color: #d97706; border: none; padding: 8px 12px; border-radius: 8px; font-size: calc(13px * var(--font-scale)); font-weight: 600; cursor: pointer; flex: 1; transition: background 0.2s; }
+.btn-delete:active { background: #fecaca; }
+.btn-edit:active { background: #fde68a; }
+
+.chart-section { display: none; }
+.spinning { animation: spin 1s linear infinite; }
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+.slider-container { display: flex; align-items: center; gap: 10px; }
+.slider-container input[type="range"] { flex: 1; }
+.slider-value { font-size: 12px; font-weight: 700; color: var(--primary); min-width: 38px; text-align: right; }
+
+.setting-section-box { background: rgba(255,255,255,0.6); padding: 10px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #e2e8f0; }
+.setting-section-box h4 { margin: 0 0 8px 0; font-size: 13px; color: var(--primary); }
+.custom-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 12px; }
+.custom-row label { flex: 1; margin: 0 !important; display: flex; align-items: center; gap: 4px; }
+.custom-row input[type="color"] { width: 36px; height: 28px; border: none; border-radius: 4px; cursor: pointer; background: transparent; }
+
+.hidden-color-val { display: none; }
+.icon-img-thumb {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  vertical-align: middle;
+  display: inline-block;
+  border-radius: 4px;
+}
+/* 🎯 Radial Menu 放射狀選單樣式 */
+/* 🎯 3x4 快速選擇彈出面板樣式 */
+#radialMenuOverlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; width: 100vw; height: 100vh;
+  background: transparent; /* 取消背景 blur 與陰影阻擋 */
+  z-index: 9998;
+  justify-content: center;
+  align-items: center;
+}
+#radialMenuOverlay.active { display: flex; }
+
+.radial-container {
+  position: relative;
+  width: 280px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  text-align: center;
+}
+
+.radial-header {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 12px;
+}
+
+/* 3x4 網格排列 */
+.grid-options-3x4 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.grid-btn {
+  background: #f1f5f9;
+  color: var(--text);
+  border: 1px solid #cbd5e1;
+  padding: 14px 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.1s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  user-select: none;
+}
+.grid-btn:active, .grid-btn.selected {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+  transform: scale(0.96);
+}
+
+/* 🔄 秒開快取背景同步提示 */
+#syncStatusPill {
+  display: none;
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  right: 12px;
+  z-index: 9998;
+  background: rgba(15, 23, 42, 0.82);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;pointer-events: none;
+}
+#syncStatusPill.show { display: inline-flex; align-items: center; gap: 5px; }
+
+/* 🔍 搜尋欄 */
+.tx-search-wrap {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.tx-search-box {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.tx-search-box input {
+  width: 100%;
+  padding: 8px 30px 8px 12px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 13px;
+  background: #fff;
+  color: var(--text);
+  outline: none;
+}
+.tx-search-box input:focus { border-color: var(--primary); }
+.tx-search-clear {
+  position: absolute;
+  right: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  display: none;
+  padding: 2px 6px;
+}
+.tx-search-clear.show { display: inline-block; }
+.tx-search-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding: 7px 9px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  cursor: pointer;
+  user-select: none;
+}
+.tx-search-scope.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+/* 💸 支出 / 💰 退款收入 切換 */
+.tx-type-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tx-type-btn {
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  color: var(--text-muted);
+  border-radius: 10px;
+  padding: 9px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+}
+.tx-type-btn.active-expense {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+.tx-type-btn.active-refund {
+  border-color: #10b981;
+  background: #ecfdf5;
+  color: #059669;
+}
+.detail-amount.is-refund { color: #10b981 !important; }
+.refund-badge {
+  display: inline-block;
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 5px;
+  margin-left: 4px;
+}
+
+/* 💳 自訂支付方式新增與刪除 */
+.pay-del-btn {
+  border: none;
+  background: #fee2e2;
+  color: #dc2626;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.add-payment-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #cbd5e1;
+  align-items: center;
+}
+.add-payment-bar input[type="text"] {
+  padding: 7px 9px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #fff;
+}
+
+/* ✨ 毛玻璃可讀性升級 */
+body {
+  padding-bottom: calc(74px + max(0px, env(safe-area-inset-bottom, 0px) - 14px)) !important;
+}
+.panel-card, .calendar-card, .form-section, .nav-bar {
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* 📂 設定頁手風琴摺疊 */
+details.setting-accordion {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 14px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+details.setting-accordion summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+details.setting-accordion summary::-webkit-details-marker { display: none; }
+details.setting-accordion summary::after {
+  content: '▸';
+  font-size: 13px;
+  color: var(--text-muted);
+  transition: transform 0.18s;
+}
+details.setting-accordion[open] summary::after { transform: rotate(90deg); }
+.setting-accordion-body {
+  padding: 4px 12px 12px;
+  border-top: 1px solid rgba(226, 232, 240, 0.7);
+}
+
+/* 📅 交易明細日期分組小標題 */
+.date-group-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  margin-top: 10px;
+  margin-bottom: 2px;
+  background: rgba(241, 245, 249, 0.85);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.date-group-header:first-child { margin-top: 2px; }
+.date-group-total { color: var(--text); font-weight: 700; }
+.date-group-total.is-refund { color: #10b981; }
+
+/* 📱 底部固定導覽列 (平衡 3 + 1 + 3 佈局，＋ 掣絕對置中) */
+#bottomTabBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9000;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 52px repeat(3, 1fr);
+  align-items: center;
+  padding: 5px 4px max(8px, calc(env(safe-area-inset-bottom, 0px) - 14px));
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border-top: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+}
+.tab-item {
+  position: relative;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 0;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 0;
+}
+.tab-badge {
+  display: none;
+  position: absolute;
+  top: 0px;
+  right: calc(50% - 18px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45);
+}
+.tab-badge.show { display: inline-block; }
+.tab-item .tab-ico {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tab-item .tab-ico svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tab-item.active { color: var(--primary); font-weight: 700; }
+.tab-add-btn {
+  width: 46px;
+  height: 46px;
+  margin: -18px auto 0;
+  border-radius: 999px;
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+  cursor: pointer;
+}
+.tab-add-btn:active { transform: scale(0.95); }
+
+/* 📤 報表圖片匯出工作室 (Export Studio) */
+.export-opt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.export-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.export-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
+.export-preview-wrap {
+  display: none;
+  margin-top: 14px;
+  text-align: center;
+}
+.export-preview-wrap.show { display: block; }
+.export-preview-img {
+  width: 100%;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  display: block;
+  margin-bottom: 10px;
+}
+.export-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+/* ⏳ Apple Pay 待處理 (Pending) 提醒列與審核卡片 */
+#pendingBanner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  border: 1.5px solid #f59e0b;
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.16);
+  cursor: pointer;
+}
+#pendingBanner.show { display: flex; }
+.pending-banner-text { font-size: 13px; font-weight: 700; color: #92400e; }
+.pending-banner-btn {
+  background: #f59e0b;
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pending-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid #fde68a;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.pending-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.pending-reason {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.pending-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pending-card input, .pending-card select {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 9px;
+  font-size: 13px;
+  background: #fff;
+}
+.pending-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ✨ 高級排版微調：等寬數字 + 無消費日期降噪 */
+.day-amount, .detail-amount, .summary-card .amount, .date-group-total {
+  font-variant-numeric: tabular-nums;
+}
+.day-cell:not(.has-expense):not(.today) .day-num {
+  opacity: 0.48;
+}
+.tab-add-btn {
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 42%, transparent);
+}
+
+/* 🧭 頂部極簡月份快捷切換膠囊 */
+#quickMonthBar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 0;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+}
+.qm-btn {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  line-height: 1;
+}
+.qm-btn:active { background: rgba(15, 23, 42, 0.08); }
+#quickMonthLabel {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 10px;
+  cursor: pointer;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+/* 💬 原生感底部浮動 Toast 提示 */
+#appToast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(74px + max(0px, env(safe-area-inset-bottom, 0px) - 14px));
+  transform: translateX(-50%) translateY(16px);
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.9);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  max-width: 88vw;
+  text-align: center;
+}
+#appToast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+#appToast.warn { background: rgba(180, 83, 9, 0.94); }
+#appToast.success { background: rgba(5, 150, 105, 0.94); }
+
+/* 🍎 原生下拉更新提示 (Pull-to-Refresh) */
+#ptrIndicator {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%) translateY(-60px);
+  z-index: 9997;
+  background: rgba(15, 23, 42, 0.86);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+#ptrIndicator.visible {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* 🍎 iOS Bottom Sheet 滑出動畫 + 頁面淡入 */
+@keyframes sheetSlideUp {
+  from { opacity: 0; transform: translateY(28px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes tabFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#formSection.active {
+  animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#pendingSection.active, #exportSection.active, #settingSection.active {
+  animation: tabFadeIn 0.16s ease-out;
+}
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.55);
+  margin: -4px auto 12px;
+}
+
+/* 🌙 自動跟隨 iPhone 深色模式 (Auto Dark Mode) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a;
+    --card-bg: rgba(30, 41, 59, 0.84);
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+  }
+  body { color: #f8fafc; }
+  .panel-card, .calendar-card, .form-section, .nav-bar {
+    border-color: rgba(148, 163, 184, 0.22) !important;
+  }
+  #bottomTabBar {
+    background: rgba(15, 23, 42, 0.88);
+    border-top-color: rgba(51, 65, 85, 0.85);
+  }
+  #quickMonthBar {
+    background: rgba(30, 41, 59, 0.82);
+    border-color: rgba(148, 163, 184, 0.25);
+  }
+  .qm-btn, #quickMonthLabel { color: #f8fafc; }
+  select, input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="search"], textarea, .tx-search-box input {
+    background: rgba(15, 23, 42, 0.85) !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
+  }
+  .btn-action:not(.primary):not(.danger) {
+    background: rgba(30, 41, 59, 0.9);
+    color: #f8fafc;
+    border-color: #334155;
+  }
+  .date-group-header, .tx-search-scope, .export-check, details.setting-accordion, .pending-card {
+    background: rgba(15, 23, 42, 0.72) !important;
+    border-color: #334155 !important;
+    color: #e2e8f0;
+  }
+  .date-group-total { color: #f8fafc; }
+  .detail-row { border-bottom-color: rgba(51, 65, 85, 0.6); }
+  .detail-row:hover { background: rgba(51, 65, 85, 0.35); }
+  .tx-type-btn { background: #0f172a; border-color: #334155; color: #94a3b8; }
+  .day-cell { background: rgba(15, 23, 42, 0.55); color: #e2e8f0; }
+}
+
+/* 🍎 原生 iOS 風格確認彈窗 (UIAlertController) */
+#iosConfirmBackdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(15, 23, 42, 0.42);
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+#iosConfirmBackdrop.show {
+  display: flex;
+  animation: iosBackdropIn 0.16s ease-out;
+}
+@keyframes iosBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes iosAlertPop {
+  from { opacity: 0; transform: scale(1.08); }
+  to { opacity: 1; transform: scale(1); }
+}
+.ios-alert-dialog {
+  width: 278px;
+  max-width: 86vw;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.24);
+  overflow: hidden;
+  text-align: center;
+  animation: iosAlertPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ios-alert-body {
+  padding: 20px 18px 16px;
+}
+.ios-alert-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 6px;
+  letter-spacing: -0.2px;
+  line-height: 1.3;
+}
+.ios-alert-msg {
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--text-muted);
+  margin: 0;
+  white-space: pre-line;
+  word-break: break-word;
+}
+.ios-alert-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 0.5px solid rgba(148, 163, 184, 0.45);
+}
+.ios-alert-btn {
+  padding: 13px 8px;
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s;
+}
+.ios-alert-btn + .ios-alert-btn {
+  border-left: 0.5px solid rgba(148, 163, 184, 0.45);
+}
+.ios-alert-btn.cancel {
+  font-weight: 500;
+  color: #007aff;
+}
+.ios-alert-btn.confirm {
+  font-weight: 700;
+  color: #007aff;
+}
+.ios-alert-btn.confirm.destructive {
+  color: #ff3b30;
+}
+.ios-alert-btn:active {
+  background: rgba(15, 23, 42, 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  .ios-alert-dialog {
+    background: rgba(30, 41, 59, 0.92);
+    border: 0.5px solid rgba(148, 163, 184, 0.22);
+  }
+  .ios-alert-actions { border-top-color: rgba(148, 163, 184, 0.24); }
+  .ios-alert-btn + .ios-alert-btn { border-left-color: rgba(148, 163, 184, 0.24); }
+  .ios-alert-btn.cancel { color: #0a84ff; }
+  .ios-alert-btn.confirm { color: #0a84ff; }
+  .ios-alert-btn.confirm.destructive { color: #ff453a; }
+  .ios-alert-btn:active { background: rgba(255, 255, 255, 0.08); }
+}
+
+/* 📱 自訂 App Icon 與背景即時預覽器 */
+.icon-uploader-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(248, 250, 252, 0.85);
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  margin-bottom: 6px;
+}
+.icon-squircle-preview {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: #e2e8f0;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+  flex-shrink: 0;
+}
+.bg-preview-card {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(241, 245, 249, 0.8);
+  border: 1px solid #e2e8f0;
+}
+.bg-preview-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.bg-preview-toggle {
+  display: inline-flex;
+  background: rgba(226, 232, 240, 0.85);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+}
+.bg-preview-toggle button {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.bg-preview-toggle button.active {
+  background: #fff;
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+.bg-preview-stage {
+  position: relative;
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  background-color: var(--bg);
+  transition: width 0.2s ease, height 0.2s ease;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+}
+.bg-preview-stage.mobile {
+  width: 148px;
+  height: 240px;
+}
+.bg-preview-stage.desktop {
+  width: 100%;
+  height: 170px;
+}
+.bg-preview-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bg-preview-mock {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.bg-preview-mock-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--card-bg);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.bg-preview-mock-card {
+  width: 82%;
+  max-width: 210px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--card-bg);
+
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.bg-preview-mock-card strong {
+  display: block;
+  font-size: 15px;
+  color: var(--primary);
+  margin-top: 2px;
+}
+@media (prefers-color-scheme: dark) {
+  .icon-uploader-box, .bg-preview-card {
+    background: rgba(15, 23, 42, 0.65);
+    border-color: #334155;
+  }
+  .bg-preview-toggle { background: rgba(30, 41, 59, 0.9); }
+  .bg-preview-toggle button.active { background: #334155; color: #f8fafc; }
+}
+
+/* 🔢 Apple 等寬數字對齊（手機與電腦共用，金額絕不左右跳動） */
+.summary-card .amount, .summary-card .sub-amount, .day-amt, .detail-amt, .date-group-total, #detailTotalAmount {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 💻 電腦版專屬元件（手機預設隱藏） */
+#desktopSidebar, #desktopModeSeg, #desktopRefreshBtn, #cardDesktopInsight, #desktopFormBackdrop {
+  display: none;
+}
+
+/* 📱 平板中等寬度（768px - 1023px）微調 */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .container { max-width: 680px; }
+  #bottomTabBar {
+    left: 50%; right: auto; transform: translateX(-50%);
+    width: 540px; bottom: 14px; border-radius: 22px; padding: 6px 12px;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  }
+}
+
+/* 💻 High-End 電腦版設計（macOS × iOS 風格，≥ 1024px 自動啟用） */
+@media (min-width: 1024px) {
+  body {
+    padding-bottom: 28px !important;
+  }
+
+  /* 1. 左側固定毛玻璃 macOS Sidebar */
+  #desktopSidebar {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    bottom: 16px;
+    width: 236px;
+    z-index: 8900;
+    padding: 18px 14px 14px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.80);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 0.5px solid rgba(255, 255, 255, 0.78);
+    box-shadow: 0 14px 40px rgba(15, 23, 42, 0.10);
+  }
+  .ds-brand {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.3px;
+    padding: 6px 10px 14px;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ds-add-btn {
+    width: 100%;
+    border: none;
+    border-radius: 13px;
+    padding: 11px 14px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 34%, transparent);
+    transition: transform 0.15s ease, filter 0.15s ease;
+    margin-bottom: 14px;
+  }
+  .ds-add-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .ds-add-btn:active { transform: scale(0.98); }
+  .ds-kbd {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+  }
+  .ds-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+  }
+  .ds-nav-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    padding: 8px 10px 4px;
+  }
+  .ds-nav-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 10px 12px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+    text-align: left;
+  }
+  .ds-nav-item svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+    opacity: 0.78;
+  }
+  .ds-nav-item:hover {
+    background: rgba(15, 23, 42, 0.055);
+  }
+  .ds-nav-item.active {
+    background: color-mix(in srgb, var(--primary) 13%, transparent);
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .ds-nav-item.active svg { opacity: 1; }
+  .ds-badge {
+    display: none;
+    margin-left: auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 20px;
+    text-align: center;
+  }
+  .ds-badge.show { display: inline-block; }
+  .ds-footer {
+    padding-top: 12px;
+    border-top: 0.5px solid rgba(148, 163, 184, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ds-status-pill {
+    width: 100%;
+    border: none;
+    background: rgba(15, 23, 42, 0.045);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 10px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .ds-status-pill:hover { background: rgba(15, 23, 42, 0.08); color: var(--text); }
+  .ds-status-pill.travel-on {
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    color: var(--primary);
+  }
+
+  /* 隱藏手機底部列 */
+  #bottomTabBar { display: none !important; }
+
+  /* 2. 右側主工作區 */
+  .container {
+    margin-left: 268px;
+    margin-right: auto;
+    max-width: 1520px;
+    width: calc(100vw - 292px);
+    padding: 20px 24px 32px;
+    z-index: auto;
+  }
+
+  /* 3. 頂部 Apple Command Bar */
+  .header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 0;
+  }
+  .header h1 { display: none; }
+  #quickMonthBar {
+    padding: 4px 8px;
+    gap: 6px;
+  }
+  #quickMonthLabel {
+    font-size: 14px;
+    padding: 5px 14px;
+  }
+  #desktopModeSeg {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 0.5px solid rgba(255, 255, 255, 0.78);
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+    gap: 2px;
+  }
+  .ds-seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .ds-seg-btn:hover { color: var(--text); }
+  .ds-seg-btn.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 35%, transparent);
+  }
+  #desktopRefreshBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0.5px solid rgba(255, 255, 255, 0.78);
+    background: rgba(255, 255, 255, 0.78);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+    transition: transform 0.15s, background 0.15s;
+  }
+  #desktopRefreshBtn:hover { background: #fff; transform: translateY(-1px); }
+  .header .nav-bar { flex-basis: 100%; }
+
+  /* 4. 頂部 2 格對稱 High-End KPI 摘要列 */
+  .summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .summary-card {
+    padding: 18px 20px;
+    border-radius: 18px;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+  }
+  .summary-card:hover { transform: translateY(-2px); }
+
+  /* 5. 總覽頁 Bento 黃金雙欄：左(日曆 + 圓餅圖) ｜ 右(寬敞固定高度可捲動即時明細) */
+  body[data-tab="overview"] #mainView {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(380px, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  body[data-tab="overview"] #calendarView,
+  body[data-tab="overview"] #dailyTrendViewCard,
+  body[data-tab="overview"] #yearlyTrendView,
+  body[data-tab="overview"] #mainChartPanel {
+    grid-column: 1;
+    min-width: 0;
+  }
+  body[data-tab="overview"] #txListPanel {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    min-width: 0;
+    position: sticky;
+    top: 18px;
+    max-height: calc(100vh - 140px);
+    display: flex !important;
+    flex-direction: column;
+    margin-bottom: 0;
+  }
+  body[data-tab="overview"] #txListPanel #detailList {
+    overflow-y: auto;
+    flex: 1;
+    padding-right: 4px;
+  }
+
+  /* 6. 圖表頁 Bento 2×3 均勻矩陣（頂部全寬日曆/年圖，下方 6 張圖表 2 欄對齊） */
+  body[data-tab="charts"] #mainView {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  body[data-tab="charts"] #calendarView,
+  body[data-tab="charts"] #dailyTrendViewCard,
+  body[data-tab="charts"] #yearlyTrendView {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+    min-width: 0;
+  }
+  body[data-tab="charts"] #mainChartPanel {
+    margin-bottom: 0;
+    min-width: 0;
+  }
+  body[data-tab="charts"] #chartSection.active {
+    display: contents !important;
+  }
+  body[data-tab="charts"] #chartSection .panel-card {
+    margin-bottom: 0;
+    min-width: 0;
+  }
+
+  /* 7. 明細頁全寬舒適閱讀 */
+  body[data-tab="list"] #txListPanel {
+    max-width: 980px;
+    margin: 0 auto;
+  }
+
+  /* 8. 待處理 / 匯出 / 設定置中寬度 */
+  #pendingSection, #exportSection, #settingSection {
+    max-width: 780px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* 9. 新增 / 編輯帳目置中懸浮 macOS Sheet 彈窗（確保永遠位於模糊遮罩正上方） */
+  #desktopFormBackdrop.show {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background: rgba(15, 23, 42, 0.42);
+
+    animation: iosBackdropIn 0.16s ease-out;
+  }
+  @keyframes desktopSheetPop {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+  #formSection.active {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 500px;
+    max-width: 92vw;
+    max-height: 88vh;
+    overflow-y: auto;
+    z-index: 9600;
+    margin: 0 !important;
+    padding: 20px 22px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.96) !important;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.30) !important;
+    animation: desktopSheetPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* 10. 桌面滑鼠懸停微動效 */
+  .day-cell { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+  .day-cell:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08); }
+  .detail-row { transition: background 0.12s ease; border-radius: 10px; }
+  #appToast { bottom: 26px; left: calc(50% + 126px); }
+  #syncStatusPill { top: 20px; right: 24px; }
+}
+
+@media (min-width: 1024px) and (prefers-color-scheme: dark) {
+  #desktopSidebar {
+    background: rgba(15, 23, 42, 0.80);
+    border-color: rgba(148, 163, 184, 0.20);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  }
+  .ds-nav-item:hover { background: rgba(255, 255, 255, 0.07); }
+  .ds-status-pill { background: rgba(255, 255, 255, 0.06); }
+  .ds-status-pill:hover { background: rgba(255, 255, 255, 0.11); }
+  #desktopModeSeg, #desktopRefreshBtn {
+    background: rgba(30, 41, 59, 0.80);
+    border-color: rgba(148, 163, 184, 0.22);
+    color: #f8fafc;
+  }
+  #desktopRefreshBtn:hover { background: rgba(51, 65, 85, 0.9); }
+  #cardDesktopInsight {
+    background: rgba(30, 41, 59, 0.84);
+    border-color: rgba(148, 163, 184, 0.22);
+  }
+  #formSection.active {
+    background: rgba(30, 41, 59, 0.96) !important;
+  }
+}
+
+/* ==========================================
+   🍎 Apple Health × Wallet Chart System
+   ========================================== */
+.chart-container.apple-doughnut-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  height: auto !important;
+  min-height: 220px;
+}
+.apple-doughnut-canvas-box {
+  position: relative;
+  width: 196px;
+  height: 196px;
+  margin: 2px auto 0;
+  flex-shrink: 0;
+}
+@media (min-width: 560px) {
+  .chart-container.apple-doughnut-mode {
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr);
+    align-items: center;
+    gap: 18px;
+  }
+  .apple-doughnut-canvas-box {
+    width: 184px;
+    height: 184px;
+    margin: 0 auto;
+  }
+}
+.apple-chart-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 0;
+}
+@media (max-width: 1023px) {
+  body[data-tab="overview"] #txListPanel {
+    display: none !important;
+  }
+}
+.apple-legend-row {
+  cursor: pointer;
+  padding: 6px 9px;
+  border-radius: 10px;
+  transition: background 0.14s ease, opacity 0.14s ease, transform 0.12s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.apple-legend-row:hover {
+  background: rgba(15, 23, 42, 0.045);
+}
+.apple-legend-row:active {
+  transform: scale(0.99);
+}
+.apple-legend-row.selected {
+  background: rgba(79, 70, 229, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.22);
+}
+.apple-legend-row.dimmed {
+  opacity: 0.38;
+}
+.apple-legend-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+.apple-legend-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+.apple-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+.apple-legend-name {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.apple-legend-name img {
+  width: 16px !important;
+  height: 16px !important;
+  object-fit: contain;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+#syncStatusPill.has-failed {
+  background: rgba(239, 68, 68, 0.94);
+  color: #ffffff;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.apple-legend-right {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.apple-legend-amt {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 12.5px;
+}
+.apple-legend-pct {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 11px;
+  min-width: 38px;
+  text-align: right;
+}
+.apple-legend-bar-track {
+  margin-top: 5px;
+  height: 3.5px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+.apple-legend-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.apple-legend-empty {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  padding: 18px 8px;
+}
+@media (prefers-color-scheme: dark) {
+  .apple-legend-row:hover { background: rgba(255, 255, 255, 0.07); }
+  .apple-legend-row.selected {
+    background: rgba(129, 140, 248, 0.18);
+    box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.35);
+  }
+  .apple-legend-dot { box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.75); }
+  .apple-legend-name, .apple-legend-amt { color: #f1f5f9; }
+  .apple-legend-pct { color: #94a3b8; }
+  .apple-legend-bar-track { background: rgba(148, 163, 184, 0.22); }
+}
+
+/* ==========================================
+   ✨ iOS 原生絲滑分頁切換過渡（純透明度交叉淡入，唔破壞毛玻璃、唔左右亂彈）
+   ========================================== */
+@keyframes iosTabFadeIn {
+  0% { opacity: 0.42; }
+  100% { opacity: 1; }
+}
+@keyframes iosTabIconSpring {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.84); }
+  72% { transform: scale(1.10); }
+  100% { transform: scale(1); }
+}
+.ios-tab-enter-fade {
+  animation: iosTabFadeIn 0.14s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+.tab-icon-spring {
+  animation: iosTabIconSpring 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ios-tab-enter-fade, .tab-icon-spring {
+    animation: none !important;
+  }
+}
+
+/* ==========================================
+   💳 Apple Wallet × iOS Inset Grouped 明細列表
+   ========================================== */
+@keyframes iosDrawerIn {
+  0% { opacity: 0; transform: translateY(-4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+#txListPanel .tx-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+#txListPanel .tx-search-box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.tx-search-ico {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--text-muted);
+  pointer-events: none;
+  opacity: 0.78;
+}
+#txListPanel .tx-search-box input {
+  width: 100%;
+  height: 38px;
+  padding: 0 30px 0 33px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  outline: none;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+#txListPanel .tx-search-box input:focus {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(79, 70, 229, 0.45);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+#txListPanel .tx-search-scope {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+#txListPanel .tx-search-scope.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+}
+#txListPanel .tx-controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+#txListPanel .tx-controls select {
+  flex: 1;
+  height: 32px;
+  padding: 0 24px 0 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(148, 163, 184, 0.20);
+  background-color: rgba(148, 163, 184, 0.11);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tx-date-section {
+  margin-bottom: 14px;
+}
+.tx-date-section:last-child {
+  margin-bottom: 2px;
+}
+.tx-date-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px 6px;
+}
+.tx-date-head-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+.tx-date-head-sum {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tx-date-head-sum.is-refund {
+  color: #10b981;
+}
+.tx-group-card {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+}
+.tx-row {
+  position: relative;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+.tx-row + .tx-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 64px;
+  right: 14px;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.18);
+}
+.tx-row:hover {
+  background: rgba(15, 23, 42, 0.03);
+}
+.tx-row:active {
+  background: rgba(15, 23, 42, 0.055);
+}
+.tx-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+}
+.tx-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+.tx-avatar img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 5px;
+}
+.tx-mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tx-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tx-title {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+.tx-refund-pill {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+.tx-meta {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+.tx-amt-col {
+  flex-shrink: 0;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.tx-amt {
+  font-size: 14.5px;
+  font-weight: 750;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.tx-amt.is-refund {
+  color: #10b981;
+}
+.tx-fx-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: rgba(148, 163, 184, 0.16);
+  padding: 1px 6px;
+  border-radius: 99px;
+  line-height: 1.35;
+}
+.tx-drawer {
+  display: none;
+  padding: 0 14px 12px 64px;
+  animation: iosDrawerIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tx-drawer.active {
+  display: block;
+}
+.tx-drawer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.11);
+  line-height: 1.4;
+  word-break: break-word;
+}
+.tx-drawer-meta strong {
+  color: var(--text);
+  font-weight: 650;
+}
+.tx-drawer-actions {
+  display: flex;
+  gap: 8px;
+}
+.tx-btn-edit, .tx-btn-del {
+  flex: 1;
+  height: 34px;
+  border: none;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.14s ease;
+}
+.tx-btn-edit:active, .tx-btn-del:active {
+  transform: scale(0.97);
+}
+.tx-btn-edit {
+  background: rgba(79, 70, 229, 0.11);
+  color: var(--primary);
+}
+.tx-btn-del {
+  background: rgba(239, 68, 68, 0.11);
+  color: #ef4444;
+}
+.tx-btn-edit svg, .tx-btn-del svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tx-empty-state {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 28px 12px;
+}
+@media (prefers-color-scheme: dark) {
+  #txListPanel .tx-search-box input {
+    background: rgba(15, 23, 42, 0.55);
+    border-color: rgba(148, 163, 184, 0.22);
+    color: #f8fafc;
+  }
+  #txListPanel .tx-search-box input:focus {
+    background: rgba(30, 41, 59, 0.92);
+    border-color: rgba(129, 140, 248, 0.55);
+  }
+  #txListPanel .tx-search-scope,
+  #txListPanel .tx-controls select {
+    background-color: rgba(15, 23, 42, 0.55);
+    border-color: rgba(148, 163, 184, 0.22);
+    color: #cbd5e1;
+  }
+  .tx-group-card {
+    background: rgba(30, 41, 59, 0.72);
+    border-color: rgba(148, 163, 184, 0.18);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  }
+  .tx-row + .tx-row::before { background: rgba(148, 163, 184, 0.15); }
+  .tx-row:hover { background: rgba(255, 255, 255, 0.045); }
+  .tx-row:active { background: rgba(255, 255, 255, 0.08); }
+  .tx-title, .tx-amt, .tx-drawer-meta strong { color: #f8fafc; }
+  .tx-meta, .tx-date-head-label, .tx-date-head-sum, .tx-drawer-meta { color: #94a3b8; }
+  .tx-fx-pill { background: rgba(148, 163, 184, 0.20); color: #cbd5e1; }
+  .tx-drawer-meta { background: rgba(15, 23, 42, 0.48); }
+  .tx-btn-edit { background: rgba(129, 140, 248, 0.18); color: #a5b4fc; }
+  .tx-btn-del { background: rgba(248, 113, 113, 0.18); color: #fca5a5; }
+  .tx-refund-pill { background: rgba(16, 185, 129, 0.20); color: #34d399; }
+}
+
+/* ==========================================
+   🍎 全站統一 iOS 極簡設計系統（Nav / KPI / Form / Export / Settings）
+   ========================================== */
+/* 1. 手機版頂部移除與底部重複嘅 新增 / 設定 掣，保留清爽年月 + 區間 + 同步 */
+@media (max-width: 1023px) {
+  #navBar #addTxBtn,
+  #navBar #settingBtn {
+    display: none !important;
+  }
+  #navBar .nav-top {
+    gap: 8px;
+  }
+}
+
+/* 2. KPI 摘要卡主次層級強化 */
+.summary-card {
+  transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.summary-card .title {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.86;
+}
+.summary-card .amount {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.summary-card.active-stat {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.11), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+/* 3. 日曆卡片極簡頂部標頭 */
+.cal-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+.cal-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 750;
+  color: var(--text);
+}
+.cal-trend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+.cal-trend-pill:active { transform: scale(0.96); }
+.cal-trend-pill svg { width: 13px; height: 13px; stroke: var(--primary); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 4. ➕ 新增 / 編輯交易表單：Apple Hero Amount + Inset Grouped */
+.ios-hero-amount-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: rgba(148, 163, 184, 0.11);
+  border: 1px solid rgba(148, 163, 184, 0.20);
+}
+.ios-hero-curr {
+  width: 92px !important;
+  flex: none !important;
+  height: 40px;
+  border-radius: 11px !important;
+  font-weight: 750 !important;
+  font-size: 14px !important;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.90) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+}
+.ios-hero-input {
+  flex: 1;
+  min-width: 0;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 30px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em;
+  text-align: right;
+  padding: 2px 4px !important;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.ios-fx-tray {
+  display: none;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(79, 70, 229, 0.07);
+  border: 1px solid rgba(79, 70, 229, 0.18);
+}
+.ios-fx-tray.show { display: block; animation: iosDrawerIn 0.18s ease; }
+.ios-fx-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ios-fx-row input {
+  width: 92px !important;
+  flex: none !important;
+  padding: 6px 8px !important;
+  font-size: 13px !important;
+  font-weight: 700;
+  text-align: center;
+  border-radius: 9px !important;
+}
+.ios-fx-hkd-preview {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.ios-inset-card {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.20);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.ios-inset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  position: relative;
+}
+.ios-inset-row + .ios-inset-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.18);
+}
+.ios-inset-label {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ios-inset-control {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.ios-inset-control select,
+.ios-inset-control input {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 4px 2px !important;
+  font-size: 14px !important;
+  font-weight: 600;
+  text-align: right;
+  color: var(--text);
+  width: 100%;
+}
+
+/* 5. 📤 Export Studio：3 格視覺主題卡 + iOS Toggle Switch 清單 */
+.ios-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ios-theme-card {
+  border: 1.5px solid rgba(148, 163, 184, 0.24);
+  border-radius: 14px;
+  padding: 10px 8px;
+  text-align: center;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.72);
+  transition: all 0.15s ease;
+}
+.ios-theme-card.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.16);
+}
+.ios-theme-swatch {
+  width: 100%;
+  height: 26px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+.ios-theme-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ios-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  position: relative;
+}
+.ios-toggle-row + .ios-toggle-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.18);
+}
+.ios-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 44px !important;
+  height: 26px !important;
+  flex: none !important;
+  border-radius: 99px !important;
+  background: rgba(148, 163, 184, 0.35) !important;
+  border: none !important;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.18s ease;
+  padding: 0 !important;
+}
+.ios-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ios-switch:checked {
+  background: #34c759 !important;
+}
+.ios-switch:checked::after {
+  transform: translateX(18px);
+}
+
+/* 6. ⚙️ 設定頁：原生 iOS 彩色圓角圖示徽章 */
+.ios-set-sum {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+}
+.ios-set-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+}
+.ios-set-ico svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ios-set-ico.blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.ios-set-ico.purple { background: linear-gradient(135deg, #a855f7, #7c3aed); }
+.ios-set-ico.orange { background: linear-gradient(135deg, #f97316, #ea580c); }
+.ios-set-ico.green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.ios-set-ico.teal { background: linear-gradient(135deg, #14b8a6, #0d9488); }
+
+@media (prefers-color-scheme: dark) {
+  .ios-hero-amount-box {
+    background: rgba(15, 23, 42, 0.55);
+    border-color: rgba(148, 163, 184, 0.22);
+  }
+  .ios-hero-curr {
+    background: rgba(30, 41, 59, 0.92) !important;
+    color: #f8fafc !important;
+    border-color: rgba(148, 163, 184, 0.24) !important;
+  }
+  .ios-hero-input, .ios-inset-control select, .ios-inset-control input, .cal-card-title, .ios-theme-name, .ios-toggle-row {
+    color: #f8fafc;
+  }
+  .ios-inset-card, .ios-theme-card {
+    background: rgba(30, 41, 59, 0.72);
+    border-color: rgba(148, 163, 184, 0.18);
+  }
+  .ios-fx-tray {
+    background: rgba(129, 140, 248, 0.14);
+    border-color: rgba(129, 140, 248, 0.28);
+  }
+  .ios-fx-hkd-preview { color: #a5b4fc; }
+  .cal-trend-pill {
+    background: rgba(30, 41, 59, 0.75);
+    border-color: rgba(148, 163, 184, 0.24);
+    color: #e2e8f0;
+  }
+}
+
+/* ==========================================
+   🔖 已儲存區間支出 Quick View
+   ========================================== */
+.range-qv-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(79, 70, 229, 0.24);
+  background: rgba(79, 70, 229, 0.09);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.range-qv-toggle.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+.range-qv-list {
+  display: none;
+  flex-direction: column;
+  border-radius: 13px;
+  background: rgba(15, 23, 42, 0.035);
+  border: 0.5px solid rgba(148, 163, 184, 0.24);
+  overflow: hidden;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.range-qv-list.show {
+  display: flex;
+  animation: iosDrawerIn 0.16s ease;
+}
+.range-qv-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.14s ease;
+}
+.range-qv-item + .range-qv-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.18);
+}
+.range-qv-item:hover { background: rgba(15, 23, 42, 0.04); }
+.range-qv-item.selected { background: rgba(79, 70, 229, 0.09); }
+.range-qv-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.range-qv-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.range-qv-sub {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.range-qv-amt {
+  flex-shrink: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.range-qv-empty {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 14px 10px;
+}
+
+/* ==========================================
+   🎡 iOS 原生年月滾輪選擇器（Scroll Wheel Picker）
+   ========================================== */
+#ymWheelOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9800;
+  background: rgba(15, 23, 42, 0.42);
+
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16vh 18px 16px;
+}
+#ymWheelOverlay.active {
+  display: flex;
+  animation: iosTabFadeIn 0.16s ease;
+}
+.ym-wheel-sheet {
+  width: 100%;
+  max-width: 300px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 22px;
+  padding: 10px 14px 14px;
+  box-shadow: 0 20px 56px rgba(15, 23, 42, 0.26);
+}
+@media (min-width: 640px) {
+  #ymWheelOverlay { padding: 16px; }
+  .ym-wheel-sheet {
+    max-width: 320px;
+    padding: 12px 16px 16px;
+  }
+}
+.ym-wheel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 0.5px solid rgba(148, 163, 184, 0.22);
+}
+.ym-wheel-title {
+  font-size: 13.5px;
+  font-weight: 750;
+  color: var(--text);
+}
+.ym-wheel-btn {
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 5px 7px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ym-wheel-btn.primary {
+  color: var(--primary);
+  font-weight: 750;
+}
+.ym-wheel-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  height: 160px;
+  overflow: hidden;
+}
+.ym-wheel-highlight {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 60px;
+  height: 40px;
+  border-radius: 11px;
+  background: rgba(148, 163, 184, 0.15);
+  pointer-events: none;
+  z-index: 1;
+}
+.ym-wheel-col {
+  position: relative;
+  z-index: 2;
+  height: 160px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 60px 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%);
+}
+.ym-wheel-col::-webkit-scrollbar { display: none; }
+.ym-wheel-item {
+  height: 40px;
+  line-height: 40px;
+  text-align: center;
+  scroll-snap-align: center;
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  opacity: 0.46;
+  transform: scale(0.92);
+  transition: opacity 0.12s ease, transform 0.12s ease, color 0.12s ease;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ym-wheel-item.active {
+  color: var(--text);
+  font-weight: 800;
+  opacity: 1;
+  transform: scale(1);
+}
+@media (prefers-color-scheme: dark) {
+  .range-qv-list {
+    background: rgba(15, 23, 42, 0.55);
+    border-color: rgba(148, 163, 184, 0.22);
+  }
+  .range-qv-item:hover { background: rgba(255, 255, 255, 0.05); }
+  .range-qv-item.selected { background: rgba(129, 140, 248, 0.18); }
+  .range-qv-name { color: #f8fafc; }
+  .range-qv-amt { color: #a5b4fc; }
+  .ym-wheel-sheet {
+    background: rgba(30, 41, 59, 0.96);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .ym-wheel-title, .ym-wheel-item.active { color: #f8fafc; }
+  .ym-wheel-highlight { background: rgba(148, 163, 184, 0.18); }
+  .ym-wheel-btn.primary { color: #a5b4fc; }
+}
+
+/* ⏳ 待處理／記帳表單：真自訂 Logo 付款方式膠囊列（自動換行，電腦／手機一眼睇晒） */
+.pending-pay-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0 4px;
+  margin-bottom: 8px;
+}
+.pending-pay-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.84);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.pending-pay-pill img {
+  width: 16px !important;
+  height: 16px !important;
+  object-fit: contain;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+.pending-pay-pill.active {
+  border-color: var(--primary);
+  background: rgba(79, 70, 229, 0.11);
+  color: var(--primary);
+  box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.18);
+}
+@media (prefers-color-scheme: dark) {
+  .pending-pay-pill {
+    background: rgba(30, 41, 59, 0.78);
+    border-color: rgba(148, 163, 184, 0.24);
+    color: #e2e8f0;
+  }
+  .pending-pay-pill.active {
+    background: rgba(129, 140, 248, 0.20);
+    border-color: #818cf8;
+    color: #c7d2fe;
+  }
+}
+
+/* 🎯 知止預算條 + 今日安全額度 */
+.budget-strip {
+  background: rgba(var(--card-rgb, 255, 255, 255), var(--card-alpha, 0.92));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 0.5px solid rgba(148, 163, 184, 0.24);
+  border-radius: 18px;
+  padding: 12px 15px;
+  margin: -4px 0 14px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+.budget-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.budget-strip-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.budget-safe-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+.budget-safe-pill.warn {
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+}
+.budget-safe-pill.over {
+  background: rgba(239, 68, 68, 0.16);
+  color: #dc2626;
+}
+.budget-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+.budget-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #34d399);
+  transition: width 0.35s ease;
+}
+.budget-fill.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.budget-fill.over { background: linear-gradient(90deg, #ef4444, #f87171); }
+.budget-strip-sub {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* 🌊 裝水日曆：預算超標警戒色 */
+.water-fill.budget-warn {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.28), rgba(245, 158, 11, 0.46)) !important;
+}
+.water-fill.budget-over {
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.30), rgba(239, 68, 68, 0.52)) !important;
+}
+
+/* 🏷️ 分類圖例預算標籤 */
+.cat-budget-pill {
+  display: inline-block;
+  margin-left: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  vertical-align: middle;
+}
+.cat-budget-pill.warn { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+.cat-budget-pill.over { background: rgba(239, 68, 68, 0.16); color: #dc2626; }
+
+/* 🔁 固定帳單清單項目 */
+.recurring-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.09);
+  margin-bottom: 6px;
+}
+.recurring-row-info { flex: 1; min-width: 0; }
+.recurring-row-title { font-size: 13px; font-weight: 700; color: var(--text); }
+.recurring-row-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.recurring-add-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.recurring-add-grid input, .recurring-add-grid select {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+/* 👁️ 一鍵隱私遮罩 */
+#privacyToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(148, 163, 184, 0.30);
+  background: rgba(var(--card-rgb, 255, 255, 255), 0.78);
+  color: var(--text);
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+#privacyToggleBtn svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#privacyToggleBtn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+body.privacy-masked .summary-card .amount,
+body.privacy-masked .summary-card .sub-amount,
+body.privacy-masked .day-amount,
+body.privacy-masked .tx-amt,
+body.privacy-masked .tx-fx-pill,
+body.privacy-masked .tx-date-head-sum,
+body.privacy-masked #detailTotalAmount,
+body.privacy-masked .apple-legend-amt,
+body.privacy-masked .apple-legend-val,
+body.privacy-masked .budget-maskable,
+body.privacy-masked .range-qv-amt {
+  filter: blur(7px) !important;
+  user-select: none;
+  transition: filter 0.18s ease;
+}
+
+/* 🎯 統一頂部 3 張 KPI 卡字體、大小與字重 */
+.summary-card .title {
+  font-size: calc(12px * var(--font-scale)) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+.summary-card .amount,
+#cardMonthly .amount,
+#cardYearlyAvg .amount,
+#cardDesktopInsight .amount {
+  font-size: calc(20px * var(--font-scale)) !important;
+  font-weight: 800 !important;
+  line-height: 1.18;
+  margin-top: 4px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.summary-card .sub-amount,
+#cardYearlyAvg .sub-amount,
+#cardDesktopInsight .sub-amount {
+  font-size: calc(12px * var(--font-scale)) !important;
+  font-weight: 700 !important;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 🧮 算式即時預覽標籤 + 1 行精簡運算列（手機數字鍵盤專用） */
+.math-eval-hint {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  min-height: 0;
+  margin-top: 2px;
+  display: none;
+}
+.math-eval-hint.show { display: block; }
+.math-op-bar {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+.math-op-btn {
+  flex: 1;
+  max-width: 58px;
+  height: 30px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(148, 163, 184, 0.30);
+  background: rgba(148, 163, 184, 0.11);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: transform 0.1s ease, background 0.12s ease;
+}
+.math-op-btn:active { transform: scale(0.93); }
+.math-op-btn.eq {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+/* 🔍 明細搜尋欄：預設收合為放大鏡，撳先展開 */
+.tx-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tx-search-toggle-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(148, 163, 184, 0.30);
+  background: rgba(148, 163, 184, 0.11);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.15s ease;
+}
+.tx-search-toggle-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tx-search-toggle-btn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.tx-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+#txListPanel #txSearchWrap:not(.open) {
+  display: none !important;
+}
+#txListPanel #txSearchWrap.open {
+  display: flex !important;
+  margin-bottom: 8px;
+}
+
+/* 💳 信用卡細項（Optional 發卡銀行 / 卡名） */
+.tx-card-tray {
+  display: none;
+  margin: -2px 0 10px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: rgba(148, 163, 184, 0.10);
+  border: 0.5px solid rgba(148, 163, 184, 0.22);
+}
+.tx-card-tray.show { display: block; }
+.tx-card-tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.tx-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.tx-card-chip {
+  border: 1px solid rgba(148, 163, 184, 0.30);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.tx-card-chip.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.tx-card-input {
+  width: 100%;
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  font-size: 12.5px !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+}
+.tx-card-pill {
+  display: inline-block;
+  padding: 0 6px;
+  margin-left: 3px;
+  border-radius: 999px;
+  background: rgba(79, 70, 229, 0.10);
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: baseline;
+}
+.cc-breakdown-box {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 0.5px dashed rgba(148, 163, 184, 0.35);
+}
+.cc-breakdown-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.cc-breakdown-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cc-breakdown-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.12);
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text);
+  cursor: pointer;
+  border: 0.5px solid rgba(148, 163, 184, 0.22);
+}
+.cc-breakdown-chip b {
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-color-scheme: dark) {
+  .tx-card-chip, .tx-card-input {
+    background: rgba(30, 41, 59, 0.78) !important;
+    color: #e2e8f0 !important;
+    border-color: rgba(148, 163, 184, 0.26) !important;
+  }
+  .tx-card-chip.active {
+    background: var(--primary) !important;
+    color: #fff !important;
+  }
+}
+
+/* 📈 較上月同期脈搏標籤 */
+.kpi-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+.kpi-sub-row .sub-amount {
+  margin-top: 0 !important;
+}
+.mom-pulse-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  white-space: nowrap;
+}
+.mom-pulse-pill.good {
+  background: rgba(16, 185, 129, 0.28);
+  color: #ecfdf5;
+}
+.mom-pulse-pill.up {
+  background: rgba(239, 68, 68, 0.30);
+  color: #fef2f2;
+}
+
+/* ↩️ 5 秒刪除復原條（iOS Snackbar） */
+#undoToastBar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 18px);
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  max-width: calc(100vw - 28px);
+}
+#undoToastBar.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+.undo-toast-msg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.undo-toast-btn {
+  border: none;
+  background: #f59e0b;
+  color: #0f172a;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.undo-toast-btn:active { transform: scale(0.95); }
+@media (min-width: 1024px) {
+  #undoToastBar { bottom: 28px; }
+}
+
+/* 🌅 頂部柔和護眼漸層（無論背景圖幾光幾花，頂部標題與按鈕永遠清晰可讀） */
+#topAdaptiveScrim {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(78px + env(safe-area-inset-top, 0px));
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.72) 0%, rgba(248, 250, 252, 0.28) 58%, rgba(248, 250, 252, 0) 100%);
+}
+@media (prefers-color-scheme: dark) {
+  #topAdaptiveScrim {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.74) 0%, rgba(15, 23, 42, 0.30) 58%, rgba(15, 23, 42, 0) 100%);
+  }
+}
+
+/* 📐 3 級 Apple 圓角規範：外框大卡 20px ｜ 內嵌卡片 14px ｜ 輸入與膠囊 11px / 999px */
+.panel-card, .calendar-card, .form-section, .summary-card, .budget-strip {
+  border-radius: 20px;
+}
+.tx-group-card, .ios-inset-card, .setting-section-box, .pending-card {
+  border-radius: 14px;
+}
