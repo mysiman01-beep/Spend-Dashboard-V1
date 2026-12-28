@@ -3591,6 +3591,91 @@
         color: #fff !important;
       }
     }
+
+    /* 📈 較上月同期脈搏標籤 */
+    .kpi-sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 3px;
+    }
+    .kpi-sub-row .sub-amount {
+      margin-top: 0 !important;
+    }
+    .mom-pulse-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      font-variant-numeric: tabular-nums;
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      white-space: nowrap;
+    }
+    .mom-pulse-pill.good {
+      background: rgba(16, 185, 129, 0.28);
+      color: #ecfdf5;
+    }
+    .mom-pulse-pill.up {
+      background: rgba(239, 68, 68, 0.30);
+      color: #fef2f2;
+    }
+
+    /* ↩️ 5 秒刪除復原條（iOS Snackbar） */
+    #undoToastBar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 18px);
+      z-index: 10050;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px 10px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: calc(100vw - 28px);
+    }
+    #undoToastBar.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+    .undo-toast-msg {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .undo-toast-btn {
+      border: none;
+      background: #f59e0b;
+      color: #0f172a;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .undo-toast-btn:active { transform: scale(0.95); }
+    @media (min-width: 1024px) {
+      #undoToastBar { bottom: 28px; }
+    }
   </style>
 </head>
 <body data-tab="overview">
@@ -4083,7 +4168,7 @@
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.3.1 · 信用卡自動細分</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.4.0 · 並發鎖 + 復原刪除 + 同期對比</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -4248,6 +4333,10 @@
 
       <button type="button" class="btn-action primary" style="width:100%; padding:12px; justify-content:center; font-size:14.5px; border-radius:13px;" onclick="generateExportImage()">生成高清報表圖片</button>
 
+      <div style="margin-top:10px; padding-top:10px; border-top:0.5px solid rgba(148,163,184,0.22);">
+        <button type="button" class="btn-action" style="width:100%; padding:11px; justify-content:center; font-size:13.5px; border-radius:13px;" onclick="exportAllCsvBackup()">📥 匯出全帳本 CSV 備份（Excel 直接開）</button>
+      </div>
+
       <div class="export-preview-wrap" id="exportPreviewWrap">
         <div class="export-hint">已生成高清圖片！可按下方按鈕分享／存相簿，或喺 iPhone 長按圖片直接「儲存到相片」</div>
         <img id="exportPreviewImg" class="export-preview-img" alt="Export Report Preview">
@@ -4260,7 +4349,10 @@
       <div class="summary-card active-stat" id="cardMonthly" onclick="handleStatClick('monthly')">
         <div class="title" id="primaryTitle"><span>本月支出</span></div>
         <div class="amount" id="primaryAmount">$0.0</div>
-        <div class="sub-amount" id="primaryDailyAvg">$0.0 / 日</div>
+        <div class="kpi-sub-row">
+          <div class="sub-amount" id="primaryDailyAvg">$0.0 / 日</div>
+          <span class="mom-pulse-pill" id="primaryMomPill" style="display:none;"></span>
+        </div>
       </div>
       <div class="summary-card secondary" id="cardYearlyAvg" onclick="handleStatClick('yearlyAvg')">
         <div class="title" id="secondaryYearTitle"><span>全年累計</span></div>
@@ -4378,13 +4470,13 @@
           </div>
           
           <div class="tx-controls">
-            <select id="txLimitSelect" onchange="updateDashboard()" title="Display Limit">
+            <select id="txLimitSelect" onchange="renderTransactionListOnly()" title="Display Limit">
               <option value="10" selected>顯示 10 筆</option>
               <option value="30">顯示 30 筆</option>
               <option value="60">顯示 60 筆</option>
               <option value="ALL">顯示全部</option>
             </select>
-            <select id="txSortSelect" onchange="updateDashboard()" title="Sort Order">
+            <select id="txSortSelect" onchange="renderTransactionListOnly()" title="Sort Order">
               <option value="date-desc" selected>最新優先</option>
               <option value="date-asc">最舊優先</option>
               <option value="amount-desc">金額由高至低</option>
@@ -5067,13 +5159,13 @@
 
     function mapBgTaskToGasAction(task) {
       if (!task) return null;
-      if (task.type === 'approve') return { action: 'approvePendingRow', args: [task.payload], label: '確認待處理' };
-      if (task.type === 'dismiss') return { action: 'deletePendingRow', args: [task.payload, false], label: '忽略待處理' };
-      if (task.type === 'saveTx') return { action: 'addTransaction', args: [task.payload], label: '儲存帳單', txId: task.payload && task.payload.txId };
-      if (task.type === 'deleteTx') return { action: 'deleteExpenseRow', args: [task.payload], label: '刪除帳單' };
-      if (task.type === 'saveConfig') return { action: 'saveConfigData', args: [task.payload], label: '儲存設定' };
-      if (task.type === 'saveRange') return { action: 'saveDateRange', args: [task.payload.name, task.payload.startDate, task.payload.endDate], label: '儲存區間' };
-      if (task.type === 'deleteRange') return { action: 'deleteDateRangeRow', args: [task.payload], label: '刪除區間' };
+      if (task.type === 'approve') return { action: 'approvePendingRow', args: [Object.assign({}, task.payload, { lightweight: true })], label: '確認待處理' };
+      if (task.type === 'dismiss') return { action: 'deletePendingRow', args: [task.payload, true], label: '忽略待處理' };
+      if (task.type === 'saveTx') return { action: 'addTransaction', args: [Object.assign({}, task.payload, { lightweight: true })], label: '儲存帳單', txId: task.payload && task.payload.txId };
+      if (task.type === 'deleteTx') return { action: 'deleteExpenseRow', args: [Object.assign({}, task.payload, { lightweight: true })], label: '刪除帳單' };
+      if (task.type === 'saveConfig') return { action: 'saveConfigData', args: [Object.assign({}, task.payload, { lightweight: true })], label: '儲存設定' };
+      if (task.type === 'saveRange') return { action: 'saveDateRange', args: [task.payload.name, task.payload.startDate, task.payload.endDate, true], label: '儲存區間' };
+      if (task.type === 'deleteRange') return { action: 'deleteDateRangeRow', args: [task.payload, true], label: '刪除區間' };
       return null;
     }
 
@@ -5132,10 +5224,14 @@
     }
 
     window.addEventListener('beforeunload', function(e) {
+      if (typeof flushPendingUndoDelete === 'function') flushPendingUndoDelete(true);
       if (bgSyncRunning || bgSyncQueue.length > 0) {
         e.preventDefault();
         e.returnValue = '';
       }
+    });
+    window.addEventListener('pagehide', function() {
+      if (typeof flushPendingUndoDelete === 'function') flushPendingUndoDelete(true);
     });
 
     function confirmPendingItem(pendingId, idx) {
@@ -5424,15 +5520,25 @@
       }
     }
 
+    let txSearchDebounceTimer = null;
     function onSearchInput() {
       const input = document.getElementById('txSearchInput');
       const clearBtn = document.getElementById('txSearchClear');
       txSearchQuery = (input.value || '').trim();
       if (clearBtn) clearBtn.classList.toggle('show', txSearchQuery.length > 0);
-      updateDashboard();
+      if (txSearchDebounceTimer) clearTimeout(txSearchDebounceTimer);
+      txSearchDebounceTimer = setTimeout(() => {
+        txSearchDebounceTimer = null;
+        if (typeof renderTransactionListOnly === 'function') renderTransactionListOnly();
+        else updateDashboard();
+      }, 150);
     }
 
     function clearSearchInput(keepCollapsed) {
+      if (txSearchDebounceTimer) {
+        clearTimeout(txSearchDebounceTimer);
+        txSearchDebounceTimer = null;
+      }
       const input = document.getElementById('txSearchInput');
       if (input) input.value = '';
       txSearchQuery = '';
@@ -5444,7 +5550,8 @@
         if (wrap) wrap.classList.remove('open');
         if (btn) btn.classList.remove('active');
       }
-      updateDashboard();
+      if (typeof renderTransactionListOnly === 'function') renderTransactionListOnly();
+      else updateDashboard();
     }
 
 
@@ -5454,8 +5561,8 @@
         // ==========================================
     // 🚀 網頁初始化與載入入口
     // ==========================================
-    const APP_VERSION = 'v1.3.1';
-    const APP_BUILD_LABEL = '信用卡自動細分';
+    const APP_VERSION = 'v1.4.0';
+    const APP_BUILD_LABEL = '並發鎖 + 復原刪除 + 同期對比';
     let lastActiveTime = Date.now();
 
     async function forceCheckAppUpdate() {
@@ -8164,6 +8271,48 @@
         }
         primaryDailyEl.innerText = `$${(monthSelectedTotal / dayDivisor).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 日`;
       }
+
+      // 📈 較上月同期脈搏標籤（當月比上月同日累計，過往月份比上月全月）
+      const momEl = document.getElementById('primaryMomPill');
+      if (momEl) {
+        if (!isRangeMode && monthVal !== 'ALL') {
+          const mNum = parseInt(monthVal, 10);
+          const nowD = new Date();
+          const isCurMonth = (year === nowD.getFullYear() && mNum === (nowD.getMonth() + 1));
+          const prevY = mNum === 1 ? (year - 1) : year;
+          const prevM = mNum === 1 ? 12 : (mNum - 1);
+          const prevDaysInM = new Date(prevY, prevM, 0).getDate();
+          const cutoffDay = isCurMonth ? Math.min(nowD.getDate(), prevDaysInM) : prevDaysInM;
+
+          const curCompareTotal = isCurMonth
+            ? monthFilteredData.filter(d => d.day <= nowD.getDate()).reduce((s, d) => s + d.amount, 0)
+            : monthSelectedTotal;
+          const prevCompareTotal = allData
+            .filter(d => d.year === prevY && d.month === prevM && d.day <= cutoffDay)
+            .reduce((s, d) => s + d.amount, 0);
+
+          if (prevCompareTotal > 0) {
+            const diffPct = ((curCompareTotal - prevCompareTotal) / prevCompareTotal) * 100;
+            const rounded = Math.round(diffPct);
+            const labelPrefix = isCurMonth ? '較上月同期 ' : '較上月 ';
+            momEl.classList.remove('good', 'up');
+            if (rounded < 0) {
+              momEl.classList.add('good');
+              momEl.innerText = `${labelPrefix}${rounded}% ↓`;
+            } else if (rounded > 0) {
+              momEl.classList.add('up');
+              momEl.innerText = `${labelPrefix}+${rounded}% ↑`;
+            } else {
+              momEl.innerText = `${labelPrefix}持平`;
+            }
+            momEl.style.display = 'inline-flex';
+          } else {
+            momEl.style.display = 'none';
+          }
+        } else {
+          momEl.style.display = 'none';
+        }
+      }
       const segM = document.getElementById('dsSegMonth');
       const segY = document.getElementById('dsSegYear');
       const segR = document.getElementById('dsSegRange');
@@ -8540,7 +8689,15 @@
       }
 
 
-      // 🔍 關鍵字搜尋過濾（支援備注、商戶、分類、支付方式、發卡銀行/卡名）
+      lastTxListSourceData = displayData;
+      renderTransactionListOnly();
+    }
+
+    let lastTxListSourceData = [];
+    function renderTransactionListOnly() {
+      let displayData = Array.isArray(lastTxListSourceData) ? lastTxListSourceData : [];
+
+      // 🔍 關鍵字搜尋過濾（只局部重繪明細列表，唔觸發日曆同圖表重繪！）
       if (txSearchQuery) {
         const q = txSearchQuery.toLowerCase();
         const searchPool = txSearchAllMonths ? allData : displayData;
@@ -8745,24 +8902,63 @@
     }
 
 
-    async function confirmDelete(rowIndex, txId) {
+    // ↩️ 5 秒刪除復原引擎（延遲 5 秒先送入 Outbox，期內撳「復原」零損耗還原）
+    let pendingUndoDelete = null;
+
+    function hideUndoToastBar() {
+      const bar = document.getElementById('undoToastBar');
+      if (bar) bar.classList.remove('show');
+    }
+
+    function flushPendingUndoDelete(commit) {
+      if (!pendingUndoDelete) return;
+      const job = pendingUndoDelete;
+      pendingUndoDelete = null;
+      if (job.timer) clearTimeout(job.timer);
+      hideUndoToastBar();
+      if (commit) {
+        enqueueBgSync({ type: 'deleteTx', payload: job.deletePayload });
+      }
+    }
+
+    function undoLastDelete() {
+      if (!pendingUndoDelete) return;
+      const job = pendingUndoDelete;
+      pendingUndoDelete = null;
+      if (job.timer) clearTimeout(job.timer);
+      hideUndoToastBar();
+
+      // 還原先前遞減過嘅 rowIndex，再將原紀錄插回 allData
+      if (job.targetRow > 0) {
+        allData.forEach(d => {
+          if (d.rowIndex >= job.targetRow) d.rowIndex += 1;
+        });
+      }
+      allData.push(job.item);
+      saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList, recurring: recurringList });
+      updateDashboard();
+      showToast('↩️ 已復原該筆紀錄', 'success');
+    }
+
+    function confirmDelete(rowIndex, txId) {
       const item = (txId && (allData || []).find(d => d.txId === txId))
         || (allData || []).find(d => d.rowIndex === rowIndex);
       if (!item) return;
 
-      const summaryLine = `${item.dateStr} · ${item.currency || 'HKD'} ${item.origAmount}${item.note ? ' · ' + item.note : (item.category ? ' · ' + item.category : '')}`;
-      const confirmed = await showIosConfirm({
-        title: '確定刪除呢筆紀錄？',
-        message: (summaryLine ? summaryLine + '\n' : '') + '刪除後無法復原。',
-        cancelText: '取消',
-        confirmText: '刪除',
-        destructive: true
-      });
-      if (!confirmed) return;
+      // 若上一筆仲喺 5 秒倒數內，先即刻提交上一筆
+      if (pendingUndoDelete) {
+        flushPendingUndoDelete(true);
+      }
 
-      // ⚡ 樂觀即時從畫面移除（支援 txId 精準定位 + 離線即時刪除）
       const targetRow = item.rowIndex;
       const targetTxId = item.txId || txId || '';
+      const deletePayload = {
+        txId: targetTxId,
+        rowIndex: targetRow > 0 ? targetRow : null,
+        fingerprint: window.WowStorage ? window.WowStorage.makeTxFingerprint(item) : ''
+      };
+
+      // ⚡ 樂觀即時從畫面移除
       allData = allData.filter(d => {
         if (targetTxId && d.txId) return d.txId !== targetTxId;
         return d.rowIndex !== targetRow;
@@ -8772,16 +8968,69 @@
           if (d.rowIndex > targetRow) d.rowIndex -= 1;
         });
       }
-      saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+      saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList, recurring: recurringList });
       updateDashboard();
 
-      // 排隊送去持久化 Outbox 背景安全刪除（帶 txId + 指紋雙重驗證，絕唔會誤刪隔籬行）
-      const deletePayload = {
-        txId: targetTxId,
-        rowIndex: targetRow > 0 ? targetRow : null,
-        fingerprint: window.WowStorage ? window.WowStorage.makeTxFingerprint(item) : ''
+      // 顯示 5 秒 Undo 復原條
+      const labelTxt = `${item.note || item.category || '紀錄'} ${item.currency || 'HKD'} ${Math.abs(item.origAmount || 0)}`;
+      const msgEl = document.getElementById('undoToastMsg');
+      const barEl = document.getElementById('undoToastBar');
+      if (msgEl) msgEl.textContent = `已刪除：${labelTxt}`;
+      if (barEl) barEl.classList.add('show');
+
+      const timer = setTimeout(() => {
+        flushPendingUndoDelete(true);
+      }, 5000);
+
+      pendingUndoDelete = {
+        item: Object.assign({}, item),
+        targetRow: targetRow,
+        deletePayload: deletePayload,
+        timer: timer
       };
-      enqueueBgSync({ type: 'deleteTx', payload: deletePayload });
+    }
+
+    // 📥 一鍵匯出全帳本 CSV 備份（UTF-8 BOM，Excel / Numbers 直接開唔亂碼）
+    function exportAllCsvBackup() {
+      const rows = (allData || []).slice().sort((a, b) => (b.dateStr + (b.timeStr || '')).localeCompare(a.dateStr + (a.timeStr || '')));
+      if (rows.length === 0) {
+        showToast('⚠️ 暫無帳單資料可匯出', 'warn');
+        return;
+      }
+      const csvCell = (val) => {
+        const s = val === null || val === undefined ? '' : String(val);
+        return /[",\n\r]/.test(s) ? ('"' + s.replace(/"/g, '""') + '"') : s;
+      };
+      const headers = ['日期', '時間', '貨幣', '原幣金額', '匯率', '港幣金額', '用途分類', '支付方式', '發卡銀行', '備注', 'txId'];
+      const lines = [headers.map(csvCell).join(',')];
+      rows.forEach(d => {
+        lines.push([
+          d.dateStr || '',
+          d.timeStr || '',
+          d.currency || 'HKD',
+          d.origAmount !== undefined ? d.origAmount : d.amount,
+          d.rate || 1,
+          d.amount !== undefined ? d.amount : 0,
+          d.category || '',
+          d.payment || '',
+          d.cardName || '',
+          d.note || '',
+          d.txId || ''
+        ].map(csvCell).join(','));
+      });
+      const csvContent = '\uFEFF' + lines.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const todayTag = new Date().toISOString().slice(0, 10);
+      const fileName = `知止帳本備份_${todayTag}.csv`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(`✅ 已匯出 ${rows.length} 筆帳單 CSV 備份`, 'success');
     }
 
 
@@ -10256,5 +10505,9 @@
       <span>設定</span>
     </button>
   </nav>
+  <div id="undoToastBar" role="status" aria-live="polite">
+    <span class="undo-toast-msg" id="undoToastMsg">已刪除紀錄</span>
+    <button type="button" class="undo-toast-btn" onclick="undoLastDelete()">復原</button>
+  </div>
 </body>
 </html>
