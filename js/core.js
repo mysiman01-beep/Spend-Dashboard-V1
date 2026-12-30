@@ -804,8 +804,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.9.0';
-const APP_BUILD_LABEL = '專屬區間頁與一鍵區間匯出';
+const APP_VERSION = 'v1.9.1';
+const APP_BUILD_LABEL = '修復區間卡片查看與匯出點擊';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
@@ -2643,7 +2643,12 @@ function selectMonthFromRadial(month) {
 
 
 function escapeHtml(text) {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return String(text === null || text === undefined ? '' : text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 let cropImg = new Image();

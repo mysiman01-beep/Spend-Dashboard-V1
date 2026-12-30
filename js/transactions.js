@@ -1189,6 +1189,22 @@ function updateRangeTabLivePreview() {
   metaEl.innerText = `共 ${st.days} 日 · 日均 ${avgText} · ${st.count} 筆${topText}`;
 }
 
+let currentRangeTabCards = [];
+
+function openRangeCardByIdx(cardIdx) {
+  const c = currentRangeTabCards[cardIdx];
+  if (!c) return;
+  applyRangeAndOpenOverview(c.startDate, c.endDate, c.name, c.sheetRow);
+}
+
+function exportRangeCardByIdx(cardIdx) {
+  const c = currentRangeTabCards[cardIdx];
+  if (!c) return;
+  if (typeof exportRangeCardToPng === 'function') {
+    exportRangeCardToPng(c.startDate, c.endDate, c.name, c.origIdx);
+  }
+}
+
 function renderRangeTab() {
   updateRangeTabLivePreview();
   const listEl = document.getElementById('rangeSummaryCardsList');
@@ -1221,7 +1237,9 @@ function renderRangeTab() {
     if (countEl) countEl.innerText = '快速近期摘要（儲存區間後會自動顯示喺度）';
   }
 
-  listEl.innerHTML = cards.map(c => {
+  currentRangeTabCards = cards;
+
+  listEl.innerHTML = cards.map((c, cardIdx) => {
     const st = computeRangeStats_(c.startDate, c.endDate);
     const isAct = Boolean(isRangeMode && activeRange && activeRange.start === c.startDate && activeRange.end === c.endDate && activeRange.name === c.name);
     const amtStr = masked
@@ -1232,14 +1250,9 @@ function renderRangeTab() {
       ? st.topCats.map(tc => `<span class="rsc-cat-pill">${escapeHtml(tc.cat)} ${tc.pct}%</span>`).join('')
       : `<span class="rsc-cat-pill">暫無消費紀錄</span>`;
 
-    const safeNameAttr = escapeHtml(JSON.stringify(c.name));
-    const safeStartAttr = escapeHtml(JSON.stringify(c.startDate));
-    const safeEndAttr = escapeHtml(JSON.stringify(c.endDate));
-    const safeRow = c.sheetRow !== null && c.sheetRow !== undefined ? Number(c.sheetRow) : 'null';
-
     return `
       <div class="range-summary-card${isAct ? ' is-active-range' : ''}">
-        <div class="rsc-main" onclick="applyRangeAndOpenOverview(${safeStartAttr}, ${safeEndAttr}, ${safeNameAttr}, ${safeRow})">
+        <div class="rsc-main" onclick="openRangeCardByIdx(${cardIdx})">
           <div class="rsc-left">
             <div class="rsc-title-row">
               <span class="rsc-title">${escapeHtml(c.name)}</span>
@@ -1254,11 +1267,11 @@ function renderRangeTab() {
           </div>
         </div>
         <div class="rsc-footer">
-          <button type="button" class="rsc-foot-btn primary" onclick="applyRangeAndOpenOverview(${safeStartAttr}, ${safeEndAttr}, ${safeNameAttr}, ${safeRow})">
+          <button type="button" class="rsc-foot-btn primary" onclick="openRangeCardByIdx(${cardIdx})">
             <svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/></svg>
             <span>查看圖表與明細</span>
           </button>
-          <button type="button" class="rsc-foot-btn" onclick="exportRangeCardToPng(${safeStartAttr}, ${safeEndAttr}, ${safeNameAttr}, ${c.origIdx})">
+          <button type="button" class="rsc-foot-btn" onclick="exportRangeCardByIdx(${cardIdx})">
             <svg viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="8 7 12 3 16 7"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
             <span>匯出 PNG</span>
           </button>
