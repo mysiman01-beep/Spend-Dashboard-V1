@@ -4,7 +4,7 @@
  * - 靜態圖示採用 Cache-First
  * - 絕不攔截 GAS API / 匯率 API 的 POST 請求
  */
-const CACHE_NAME = 'zhizhi-pwa-v1.8.1';
+const CACHE_NAME = 'zhizhi-pwa-v1.8.2';
 const APP_SHELL = [
   './',
   './index.html',

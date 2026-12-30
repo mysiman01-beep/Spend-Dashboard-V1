@@ -797,8 +797,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.8.1';
-const APP_BUILD_LABEL = 'Apple 原生更多選單 + CSV 確認';
+const APP_VERSION = 'v1.8.2';
+const APP_BUILD_LABEL = '修正拖曳誤觸刷新 + 零待機耗電';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
@@ -1124,11 +1124,16 @@ function initPendingMascotFab() {
   let origLeft = 0, origTop = 0;
   let curLeft = 0, curTop = 0;
 
+  // 🛑 阻止觸控冒泡到 document，徹底防止拖曳公仔時誤觸下拉更新或滑動手勢
+  fab.addEventListener('touchstart', function(e) { e.stopPropagation(); }, { passive: true });
+  fab.addEventListener('touchmove', function(e) { e.stopPropagation(); }, { passive: true });
+
   fab.addEventListener('pointerdown', function(e) {
     if (mascotLaunching) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     isDown = true;
     moved = false;
+    window.__isDraggingMascot = true;
     const rect = fab.getBoundingClientRect();
     startX = e.clientX;
     startY = e.clientY;
@@ -1159,6 +1164,7 @@ function initPendingMascotFab() {
   function finishPointer(e, canceled) {
     if (!isDown) return;
     isDown = false;
+    window.__isDraggingMascot = false;
     fab.classList.remove('is-dragging');
     try { if (e && e.pointerId !== undefined) fab.releasePointerCapture(e.pointerId); } catch (err) {}
     if (moved) {
@@ -2302,6 +2308,8 @@ function initPullToRefresh() {
   if (!ptr) return;
 
   document.addEventListener('touchstart', function(e) {
+    if (window.__isDraggingMascot) return;
+    if (e.target && e.target.closest && e.target.closest('#pendingMascotFab, #moreMenuOverlay, #ymWheelOverlay, #bgCropModal')) return;
     if (window.scrollY <= 2 && e.touches && e.touches.length === 1) {
       startY = e.touches[0].clientY;
       pulling = true;
@@ -2310,6 +2318,12 @@ function initPullToRefresh() {
   }, { passive: true });
 
   document.addEventListener('touchmove', function(e) {
+    if (window.__isDraggingMascot) {
+      pulling = false;
+      ready = false;
+      ptr.classList.remove('visible');
+      return;
+    }
     if (!pulling || !e.touches || e.touches.length !== 1) return;
     const dy = e.touches[0].clientY - startY;
     if (dy > 24 && window.scrollY <= 2) {
