@@ -512,13 +512,15 @@ function initPersistentSyncBridge() {
     const p = document.getElementById('syncStatusPill');
     if (!p) return;
     p.classList.remove('has-failed');
-    if (stats.syncing) {
-      showSyncPill(`🔄 同步中（餘 ${Math.max(1, stats.total)} 項）…`, 0);
+    if (stats.syncing && stats.total > 0) {
+      showSyncPill(`🔄 同步中（餘 ${stats.total} 項）…`, 0);
     } else if (stats.failed > 0) {
       p.classList.add('has-failed');
       showSyncPill(`⚠️ ${stats.failed} 筆待同步 · 點擊重試`, 0);
     } else if (stats.pending > 0) {
       showSyncPill(`⏳ 待同步（${stats.pending} 項）`, 0);
+    } else if (!bgSyncHideTimer) {
+      p.classList.remove('show');
     }
   });
 
@@ -795,8 +797,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.7.1';
-const APP_BUILD_LABEL = '靜默 UID 核對優化';
+const APP_VERSION = 'v1.7.2';
+const APP_BUILD_LABEL = '修正空佇列假同步提示';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {

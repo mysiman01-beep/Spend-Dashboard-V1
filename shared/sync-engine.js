@@ -64,14 +64,23 @@
       return { ran: false, remaining: (await getStats()).total };
     }
 
+    await window.WowStorage.init();
+    let initialItems = await window.WowStorage.getOutboxItems();
+    const hasActionable = opts.retryFailed
+      ? initialItems.length > 0
+      : initialItems.some(function(it) { return it.status !== 'failed'; });
+    if (!hasActionable) {
+      await notifyListeners();
+      return { ran: false, syncedCount: 0, remaining: initialItems.length, syncMetas: [] };
+    }
+
     isDraining = true;
     await notifyListeners();
     let syncedCount = 0;
     const syncMetas = [];
 
     try {
-      await window.WowStorage.init();
-      let items = await window.WowStorage.getOutboxItems();
+      let items = initialItems;
 
       if (opts.retryFailed) {
         for (let i = 0; i < items.length; i++) {
