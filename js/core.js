@@ -371,13 +371,28 @@ function compressImageFile(file, maxDim, quality) {
   });
 }
 
+const FULL_SYNC_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 日靜默全量自檢安全網
+let currentSyncMeta = { fullUid: '', archiveUid: '', archiveYm: '', lastFullSyncAt: 0 };
+
 function saveDashboardCache(payload) {
   if (!payload) return;
+  const metaToSave = (payload.syncMeta && payload.syncMeta.fullUid)
+    ? {
+        fullUid: payload.syncMeta.fullUid,
+        archiveUid: payload.syncMeta.archiveUid || '',
+        archiveYm: payload.syncMeta.archiveYm || '',
+        lastFullSyncAt: payload.syncMeta.lastFullSyncAt || currentSyncMeta.lastFullSyncAt || Date.now()
+      }
+    : (currentSyncMeta && currentSyncMeta.fullUid ? Object.assign({}, currentSyncMeta) : null);
+
   const snapshot = {
     expenses: payload.expenses || [],
     ranges: payload.ranges || [],
     config: payload.config || {},
     pending: payload.pending || [],
+    recurring: Array.isArray(payload.recurring) ? payload.recurring : (Array.isArray(recurringList) ? recurringList : []),
+    syncMeta: metaToSave,
+    lastFullSyncAt: metaToSave ? metaToSave.lastFullSyncAt : 0,
     savedAt: Date.now()
   };
   if (window.WowStorage) {
@@ -507,9 +522,42 @@ function initPersistentSyncBridge() {
     }
   });
 
-  window.WowSync.onAllSynced(function() {
+  window.WowSync.onAllSynced(function(syncedCount, syncMetas) {
     showSyncPill('✅ 已全部同步', 1800);
-    if (!window.WowApiClient || window.WowApiClient.getConn()) {
+    // ⚡ Optimistic UID Fast-Forward：若寫入鏈條無任何外部插入（prevFullUid 完美銜接），直接快進本地 UID 並省去額外一次拉表！
+    let allFastForwarded = false;
+    if (Array.isArray(syncMetas) && syncMetas.length > 0 && currentSyncMeta && currentSyncMeta.fullUid && currentSyncMeta.archiveYm) {
+      let cursorFullUid = currentSyncMeta.fullUid;
+      let cursorArchiveUid = currentSyncMeta.archiveUid;
+      let chainOk = true;
+      for (let i = 0; i < syncMetas.length; i++) {
+        const m = syncMetas[i];
+        if (!m || !m.fullUid || !m.prevFullUid || m.archiveYm !== currentSyncMeta.archiveYm || m.prevFullUid !== cursorFullUid) {
+          chainOk = false;
+          break;
+        }
+        cursorFullUid = m.fullUid;
+        cursorArchiveUid = m.archiveUid || cursorArchiveUid;
+      }
+      if (chainOk) {
+        allFastForwarded = true;
+        currentSyncMeta = {
+          fullUid: cursorFullUid,
+          archiveUid: cursorArchiveUid,
+          archiveYm: currentSyncMeta.archiveYm,
+          lastFullSyncAt: currentSyncMeta.lastFullSyncAt || Date.now()
+        };
+        saveDashboardCache({
+          expenses: allData,
+          ranges: savedRanges,
+          config: configData,
+          pending: pendingList,
+          recurring: recurringList,
+          syncMeta: currentSyncMeta
+        });
+      }
+    }
+    if (!allFastForwarded && (!window.WowApiClient || window.WowApiClient.getConn())) {
       loadData(null, { skipOutboxWait: true });
     }
   });
@@ -747,8 +795,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.6.0';
-const APP_BUILD_LABEL = '模組化架構拆分';
+const APP_VERSION = 'v1.7.0';
+const APP_BUILD_LABEL = '雙層 UID 智慧增量同步';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
@@ -1985,6 +2033,25 @@ function enableDailyRecurringSchedule() {
     .setupDailyRecurringTrigger();
 }
 
+function enableSheetChangeSync() {
+  showSyncPill('🔄 啟用表單改動偵測…', 0);
+  google.script.run
+    .withFailureHandler(err => {
+      showSyncPill('⚠️ 啟用失敗', 2500);
+      showToast('⚠️ 無法啟用：' + (err && err.message ? err.message : '請先部署最新 GAS'), 'warn');
+    })
+    .withSuccessHandler(res => {
+      if (res && res.status === 'Success') {
+        showSyncPill('✅ 已啟用表單偵測', 2200);
+        showToast(res.message || '✅ 已啟用表單改動即時偵測（含右鍵刪行）', 'success');
+      } else {
+        showSyncPill('⚠️ 啟用失敗', 2500);
+        showToast('⚠️ ' + (res ? res.message : '未知錯誤'), 'warn');
+      }
+    })
+    .setupSheetChangeTrigger();
+}
+
 
 function initPullToRefresh() {
   let startY = 0;
@@ -2025,8 +2092,8 @@ function initPullToRefresh() {
     ptr.classList.remove('visible');
     if (ready) {
       loadData(function() {
-        showToast('✅ 資料已更新', 'success');
-      });
+        showToast('✅ 已強制全量更新', 'success');
+      }, { forceFull: true });
     }
     ready = false;
   }, { passive: true });

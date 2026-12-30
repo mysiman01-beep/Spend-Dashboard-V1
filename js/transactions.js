@@ -503,6 +503,19 @@ function initAddTxDefaults() {
 }
 
 
+function getExpenseYm_(exp) {
+  if (!exp) return '';
+  const y = parseInt(exp.year, 10);
+  const m = parseInt(exp.month, 10);
+  if (y > 0 && m >= 1 && m <= 12) {
+    return `${y}-${String(m).padStart(2, '0')}`;
+  }
+  const s = String(exp.dateStr || '');
+  const match = s.match(/(\d{4})[\-\/](\d{1,2})/);
+  if (match) return `${match[1]}-${String(parseInt(match[2], 10)).padStart(2, '0')}`;
+  return '';
+}
+
 function handleDataResponse(res) {
   if (res && res.status === "Success" && res.data) {
     allData = res.data.expenses || [];
@@ -510,7 +523,23 @@ function handleDataResponse(res) {
     configData = res.data.config || {};
     pendingList = res.data.pending || [];
     if (Array.isArray(res.data.recurring)) recurringList = res.data.recurring;
-    saveDashboardCache(res.data);
+    const incomingMeta = res.data.syncMeta || res.syncMeta || null;
+    if (incomingMeta && incomingMeta.fullUid) {
+      currentSyncMeta = {
+        fullUid: incomingMeta.fullUid,
+        archiveUid: incomingMeta.archiveUid || '',
+        archiveYm: incomingMeta.archiveYm || '',
+        lastFullSyncAt: Date.now()
+      };
+    }
+    saveDashboardCache({
+      expenses: allData,
+      ranges: savedRanges,
+      config: configData,
+      pending: pendingList,
+      recurring: recurringList,
+      syncMeta: currentSyncMeta
+    });
     applyConfig();
     initSelectors();
     initAddTxDefaults();
@@ -524,7 +553,7 @@ function handleDataResponse(res) {
 async function loadData(callback, opts) {
   const syncPill = document.getElementById('syncStatusPill');
   const cached = await loadDashboardCacheAsync();
-  const hasCache = Boolean(cached && cached.expenses);
+  const hasCache = Boolean(cached && Array.isArray(cached.expenses));
 
   if (hasCache) {
     // ⚡ 秒開快取（IndexedDB 優先）：即時用上次資料渲染，完全離線都用得
@@ -534,6 +563,14 @@ async function loadData(callback, opts) {
       configData = cached.config || {};
       pendingList = cached.pending || [];
       if (Array.isArray(cached.recurring)) recurringList = cached.recurring;
+      if (cached.syncMeta && cached.syncMeta.fullUid) {
+        currentSyncMeta = {
+          fullUid: cached.syncMeta.fullUid || '',
+          archiveUid: cached.syncMeta.archiveUid || '',
+          archiveYm: cached.syncMeta.archiveYm || '',
+          lastFullSyncAt: cached.syncMeta.lastFullSyncAt || cached.lastFullSyncAt || 0
+        };
+      }
       applyConfig();
       initSelectors();
       initAddTxDefaults();
@@ -565,13 +602,29 @@ async function loadData(callback, opts) {
     try {
       if (await window.WowSync.hasPendingWork()) {
         const drainRes = await window.WowSync.drain({ retryFailed: false });
-        if (drainRes && (drainRes.pending > 0 || drainRes.failed > 0)) {
+        if (drainRes && drainRes.remaining > 0) {
           if (callback) callback();
           return;
         }
       }
     } catch (e) {}
   }
+
+  // ⚡ A+B 自然月雙層 UID 智慧請求（手動刷新 / 超過 7 日安全自檢 / 本地快取不完整 → 強制 Level 2 全量）
+  const forceFull = Boolean(opts && opts.forceFull);
+  const lastFullAt = (currentSyncMeta && currentSyncMeta.lastFullSyncAt) ? currentSyncMeta.lastFullSyncAt : 0;
+  const expiredFullTtl = !lastFullAt || (Date.now() - lastFullAt >= FULL_SYNC_TTL_MS);
+  const canUseUidSync = !forceFull && hasCache && allData.length > 0 && !expiredFullTtl
+    && Boolean(currentSyncMeta && currentSyncMeta.fullUid && currentSyncMeta.archiveYm);
+
+  const syncReq = canUseUidSync
+    ? {
+        fullUid: currentSyncMeta.fullUid,
+        archiveUid: currentSyncMeta.archiveUid || '',
+        archiveYm: currentSyncMeta.archiveYm,
+        forceFull: false
+      }
+    : { forceFull: true };
 
   google.script.run
     .withFailureHandler(err => {
@@ -591,12 +644,75 @@ async function loadData(callback, opts) {
         if (!result || result.status === "Error") {
           throw new Error(result ? result.message : "Empty result");
         }
-        allData = result.expenses || [];
-        savedRanges = result.ranges || [];
-        configData = result.config || {};
-        pendingList = result.pending || [];
-        if (Array.isArray(result.recurring)) recurringList = result.recurring;
-        saveDashboardCache(result);
+
+        // ⚡ Level 0：全表無改動 → 0 讀表直接秒過，不重繪畫面！
+        if (result.notModified === true) {
+          if (result.syncMeta && result.syncMeta.fullUid) {
+            currentSyncMeta = {
+              fullUid: result.syncMeta.fullUid,
+              archiveUid: result.syncMeta.archiveUid || currentSyncMeta.archiveUid || '',
+              archiveYm: result.syncMeta.archiveYm || currentSyncMeta.archiveYm || '',
+              lastFullSyncAt: currentSyncMeta.lastFullSyncAt || Date.now()
+            };
+          }
+          if (callback) callback();
+          return;
+        }
+
+        // ⚡ Level 1：僅本月熱資料更新 → 保留本地冷封存（< hotSinceYm）並無縫併入本月最新帳目
+        if (result.deltaOnly === true && result.hotSinceYm) {
+          const hotSinceYm = String(result.hotSinceYm);
+          const coldExpenses = (allData || []).filter(d => {
+            const ym = getExpenseYm_(d);
+            return ym && ym < hotSinceYm;
+          });
+          allData = coldExpenses.concat(result.expenses || []);
+          savedRanges = result.ranges || [];
+          configData = result.config || {};
+          pendingList = result.pending || [];
+          if (Array.isArray(result.recurring)) recurringList = result.recurring;
+          if (result.syncMeta && result.syncMeta.fullUid) {
+            currentSyncMeta = {
+              fullUid: result.syncMeta.fullUid,
+              archiveUid: result.syncMeta.archiveUid || currentSyncMeta.archiveUid || '',
+              archiveYm: result.syncMeta.archiveYm || hotSinceYm,
+              lastFullSyncAt: currentSyncMeta.lastFullSyncAt || Date.now()
+            };
+          }
+          saveDashboardCache({
+            expenses: allData,
+            ranges: savedRanges,
+            config: configData,
+            pending: pendingList,
+            recurring: recurringList,
+            syncMeta: currentSyncMeta
+          });
+        } else {
+          // 📦 Level 2：完整全量同步（亦 100% 向下相容舊版無 syncMeta 之 GAS）
+          allData = result.expenses || [];
+          savedRanges = result.ranges || [];
+          configData = result.config || {};
+          pendingList = result.pending || [];
+          if (Array.isArray(result.recurring)) recurringList = result.recurring;
+          if (result.syncMeta && result.syncMeta.fullUid) {
+            currentSyncMeta = {
+              fullUid: result.syncMeta.fullUid,
+              archiveUid: result.syncMeta.archiveUid || '',
+              archiveYm: result.syncMeta.archiveYm || '',
+              lastFullSyncAt: Date.now()
+            };
+          } else {
+            currentSyncMeta = { fullUid: '', archiveUid: '', archiveYm: '', lastFullSyncAt: Date.now() };
+          }
+          saveDashboardCache({
+            expenses: allData,
+            ranges: savedRanges,
+            config: configData,
+            pending: pendingList,
+            recurring: recurringList,
+            syncMeta: currentSyncMeta
+          });
+        }
 
         applyConfig();
         initSelectors();
@@ -618,7 +734,7 @@ async function loadData(callback, opts) {
           document.getElementById('loadingOverlay').classList.remove('active');
         }
       }
-    }).getAllDashboardData();
+    }).getAllDashboardData(syncReq);
 }
 
 
@@ -628,7 +744,7 @@ function refreshData() {
   
   loadData(function() {
     if (icon) icon.classList.remove('spinning');
-  }); 
+  }, { forceFull: true }); 
 }
 
 

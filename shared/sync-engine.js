@@ -67,6 +67,7 @@
     isDraining = true;
     await notifyListeners();
     let syncedCount = 0;
+    const syncMetas = [];
 
     try {
       await window.WowStorage.init();
@@ -108,6 +109,7 @@
           if (ok) {
             await window.WowStorage.removeOutboxItem(nextItem.id);
             syncedCount++;
+            syncMetas.push(res && res.syncMeta ? res.syncMeta : null);
           } else {
             nextItem.status = 'failed';
             nextItem.retries = (nextItem.retries || 0) + 1;
@@ -132,12 +134,12 @@
       await notifyListeners();
       if (syncedCount > 0 && finalStats.total === 0) {
         onCompleteCallbacks.forEach(function(cb) {
-          try { cb(syncedCount); } catch (e) {}
+          try { cb(syncedCount, syncMetas); } catch (e) {}
         });
       }
     }
 
-    return { ran: true, syncedCount: syncedCount, remaining: (await getStats()).total };
+    return { ran: true, syncedCount: syncedCount, remaining: (await getStats()).total, syncMetas: syncMetas };
   }
 
   async function clearFailedItem(id) {

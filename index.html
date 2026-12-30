@@ -44,7 +44,7 @@
     }
   </script>
 
-  <link rel="stylesheet" href="./css/app.css?v=1.6.0">
+  <link rel="stylesheet" href="./css/app.css?v=1.7.0">
 </head>
 <body data-tab="overview">
   <div id="bgImageLayer"></div>
@@ -529,15 +529,16 @@
         </div>
       </details>
 
-      <div style="margin-top:10px;">
-        <button type="button" class="btn-action" style="width:100%; padding:11px; justify-content:center; border-radius:13px;" onclick="window.WowApiClient && window.WowApiClient.openSetup()">更改 Google Sheet API 網址 / Token</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <button type="button" class="btn-action" style="flex:1; min-width:155px; padding:11px; justify-content:center; border-radius:13px;" onclick="window.WowApiClient && window.WowApiClient.openSetup()">更改 API 網址 / Token</button>
+        <button type="button" class="btn-action" style="flex:1; min-width:155px; padding:11px; justify-content:center; border-radius:13px;" onclick="enableSheetChangeSync()">啟用表單改動偵測</button>
       </div>
       <div style="display:flex; gap:8px; margin-top:12px;">
         <button class="btn-action primary" style="flex:1.4; padding:12px; justify-content:center; border-radius:13px; font-size:14.5px;" onclick="saveSettings()">儲存設定</button>
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.6.0 · 模組化架構拆分</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.7.0 · 雙層 UID 智慧增量同步</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -967,9 +968,9 @@
     <span class="undo-toast-msg" id="undoToastMsg">已刪除紀錄</span>
     <button type="button" class="undo-toast-btn" onclick="undoLastDelete()">復原</button>
   </div>
-  <script src="./js/core.js?v=1.6.0"></script>
-  <script src="./js/transactions.js?v=1.6.0"></script>
-  <script src="./js/charts.js?v=1.6.0"></script>
-  <script src="./js/export.js?v=1.6.0"></script>
+  <script src="./js/core.js?v=1.7.0"></script>
+  <script src="./js/transactions.js?v=1.7.0"></script>
+  <script src="./js/charts.js?v=1.7.0"></script>
+  <script src="./js/export.js?v=1.7.0"></script>
 </body>
 </html>
