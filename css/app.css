@@ -970,7 +970,7 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
 .date-group-total { color: var(--text); font-weight: 700; }
 .date-group-total.is-refund { color: #10b981; }
 
-/* 📱 底部固定導覽列 (平衡 3 + 1 + 3 佈局，＋ 掣絕對置中) */
+/* 📱 底部固定導覽列 (Apple 黃金對稱 2 + 1 + 2 佈局，＋ 掣絕對置中) */
 #bottomTabBar {
   position: fixed;
   left: 0;
@@ -978,9 +978,9 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   bottom: 0;
   z-index: 9000;
   display: grid;
-  grid-template-columns: repeat(3, 1fr) 52px repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr) 58px repeat(2, 1fr);
   align-items: center;
-  padding: 5px 4px max(8px, calc(env(safe-area-inset-bottom, 0px) - 14px));
+  padding: 5px 8px max(8px, calc(env(safe-area-inset-bottom, 0px) - 14px));
   background: rgba(255, 255, 255, 0.90);
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
@@ -998,7 +998,7 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   justify-content: center;
   gap: 2px;
   padding: 4px 0;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
   cursor: pointer;
   min-width: 0;
@@ -3582,3 +3582,290 @@ body.privacy-masked .range-qv-amt {
 .tx-group-card, .ios-inset-card, .setting-section-box, .pending-card {
   border-radius: 14px;
 }
+
+/* ==========================================
+   🎀 可愛公仔浮動待處理按鈕（AssistiveTouch 自由拖曳＋磁吸貼邊＋點擊彈入轉場）
+   ========================================== */
+#pendingMascotFab {
+  position: fixed;
+  left: calc(100vw - 74px);
+  top: calc(100vh - 168px);
+  width: 62px;
+  height: 62px;
+  z-index: 9150;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  filter: drop-shadow(0 8px 18px rgba(15, 23, 42, 0.22));
+  will-change: transform, left, top, opacity;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.24s ease, transform 0.34s cubic-bezier(0.22, 1.25, 0.36, 1), filter 0.2s ease;
+}
+#pendingMascotFab.visible {
+  display: flex;
+  opacity: 1;
+  transform: scale(1);
+}
+#pendingMascotFab.visible:not(.is-dragging):not(.is-launching) .mascot-img {
+  animation: mascotIdleFloat 3.4s ease-in-out infinite;
+}
+#pendingMascotFab.is-snapping {
+  transition: left 0.34s cubic-bezier(0.22, 1.18, 0.36, 1), top 0.34s cubic-bezier(0.22, 1.18, 0.36, 1), transform 0.22s ease, opacity 0.22s ease;
+}
+#pendingMascotFab.is-dragging {
+  cursor: grabbing;
+  transform: scale(1.1) !important;
+  filter: drop-shadow(0 14px 26px rgba(15, 23, 42, 0.32));
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+#pendingMascotFab.is-launching {
+  pointer-events: none;
+  animation: mascotLaunchPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+#pendingMascotFab .mascot-img {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
+  display: block;
+}
+#pendingMascotFab .mascot-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff453a 0%, #ef4444 100%);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(239, 68, 68, 0.45);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes mascotIdleFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(-2deg); }
+}
+@keyframes mascotLaunchPop {
+  0% { transform: scale(1) rotate(0deg); opacity: 1; }
+  40% { transform: scale(1.24) rotate(-8deg); opacity: 1; }
+  100% { transform: scale(0.35) rotate(12deg); opacity: 0; }
+}
+
+/* ✨ 點擊公仔嗰下嘅光環擴散＋待處理面板由公仔位置彈出動畫 */
+#mascotTransitionRing {
+  position: fixed;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9140;
+  opacity: 0;
+  display: none;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.34) 0%, rgba(211, 131, 1, 0.16) 52%, rgba(211, 131, 1, 0) 74%);
+  border: 2px solid rgba(245, 158, 11, 0.52);
+  transform: translate(-50%, -50%) scale(0.6);
+}
+#mascotTransitionRing.burst {
+  display: block;
+  animation: mascotRingBurst 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes mascotRingBurst {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.65); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(4.8); }
+}
+.mascot-pending-bloom {
+  animation: pendingBloomIn 0.38s cubic-bezier(0.22, 1.06, 0.36, 1) both;
+}
+@keyframes pendingBloomIn {
+  0% { opacity: 0; transform: scale(0.88) translateY(14px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* 隱藏原本頂部佔位嘅舊待處理橫幅，改由可愛浮動公仔擔綱主角 */
+#pendingBanner { display: none !important; }
+
+/* ==========================================
+   ✨「更多」iOS 底部彈出功能選單 (Action Sheet)
+   ========================================== */
+#moreMenuOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9300;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: rgba(15, 23, 42, 0.36);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+#moreMenuOverlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.more-sheet {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 26px;
+  padding: 10px 14px 14px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+  transform: translateY(34px) scale(0.97);
+  transition: transform 0.32s cubic-bezier(0.22, 1.08, 0.36, 1);
+}
+#moreMenuOverlay.open .more-sheet {
+  transform: translateY(0) scale(1);
+}
+.more-sheet-handle {
+  width: 38px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.28);
+  margin: 0 auto 10px;
+}
+.more-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 10px;
+}
+.more-sheet-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+}
+.more-sheet-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.more-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.more-sheet-item {
+  width: 100%;
+  border: none;
+  border-radius: 16px;
+  padding: 12px 13px;
+  background: rgba(15, 23, 42, 0.04);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.16s ease;
+}
+.more-sheet-item:active {
+  transform: scale(0.98);
+  background: rgba(15, 23, 42, 0.08);
+}
+.more-item-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+}
+.more-item-ico svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.more-ico-settings { background: linear-gradient(135deg, #64748b, #475569); }
+.more-ico-export   { background: linear-gradient(135deg, #f59e0b, #d38301); }
+.more-ico-pending  { background: linear-gradient(135deg, #fb7185, #ef4444); }
+.more-ico-csv      { background: linear-gradient(135deg, #10b981, #059669); }
+.more-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.more-item-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+.more-item-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.more-pending-pill {
+  display: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+.more-pending-pill.show { display: inline-block; }
+.more-item-chev {
+  font-size: 19px;
+  color: var(--text-muted);
+  opacity: 0.65;
+  line-height: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  .more-sheet {
+    background: rgba(30, 41, 59, 0.92);
+    border-color: rgba(148, 163, 184, 0.22);
+  }
+  .more-sheet-item {
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .more-sheet-item:active {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  #pendingMascotFab .mascot-badge {
+    border-color: #0f172a;
+  }
+}
+

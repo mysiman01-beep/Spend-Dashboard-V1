@@ -797,8 +797,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.7.2';
-const APP_BUILD_LABEL = '修正空佇列假同步提示';
+const APP_VERSION = 'v1.8.0';
+const APP_BUILD_LABEL = '浮動待處理公仔與 5 格導覽';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
@@ -849,6 +849,7 @@ window.onload = function() {
     loadData();
     setupGestures();
     initPullToRefresh();
+    initPendingMascotFab();
     handleInitialDeepLink();
 
     if (window.WowSync) {
@@ -936,12 +937,13 @@ function updateBottomTabActive(tabKey) {
   const map = {
     overview: 'tabOverview',
     charts: 'tabCharts',
-    export: 'tabExport',
     list: 'tabList',
-    pending: 'tabPending',
-    settings: 'tabSettings'
+    export: 'tabMore',
+    pending: 'tabMore',
+    settings: 'tabMore',
+    more: 'tabMore'
   };
-  ['tabOverview', 'tabCharts', 'tabExport', 'tabList', 'tabPending', 'tabSettings'].forEach(id => {
+  ['tabOverview', 'tabCharts', 'tabList', 'tabMore'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('active', id === map[tabKey]);
   });
@@ -949,6 +951,239 @@ function updateBottomTabActive(tabKey) {
     const dsEl = document.getElementById('dsNav-' + k);
     if (dsEl) dsEl.classList.toggle('active', k === tabKey);
   });
+  if (typeof syncPendingMascotVisibility === 'function') {
+    syncPendingMascotVisibility();
+  }
+}
+
+// ==========================================
+// ✨「更多」iOS 底部彈出功能選單
+// ==========================================
+function openMoreMenuSheet() {
+  triggerTabIconSpring('more');
+  const overlay = document.getElementById('moreMenuOverlay');
+  if (!overlay) return;
+  const count = (pendingList && pendingList.length) ? pendingList.length : 0;
+  const pill = document.getElementById('morePendingCountPill');
+  if (pill) {
+    pill.innerText = count > 99 ? '99+' : String(count);
+    pill.classList.toggle('show', count > 0);
+  }
+  overlay.classList.add('open');
+}
+
+function closeMoreMenuSheet() {
+  const overlay = document.getElementById('moreMenuOverlay');
+  if (overlay) overlay.classList.remove('open');
+}
+
+function selectMoreMenuAction(action) {
+  closeMoreMenuSheet();
+  setTimeout(() => {
+    if (action === 'csv') {
+      if (typeof exportAllCsvBackup === 'function') exportAllCsvBackup();
+      return;
+    }
+    if (action === 'settings' || action === 'export' || action === 'pending') {
+      switchBottomTab(action);
+    }
+  }, 110);
+}
+
+// ==========================================
+// 🎀 可愛小女孩浮動待處理按鈕（自由拖曳＋記住位置＋點擊光環彈入轉場）
+// ==========================================
+const MASCOT_POS_STORAGE_KEY = 'wow_mascot_pos_v1';
+let mascotLaunching = false;
+
+function getMascotBounds_() {
+  const fabSize = 62;
+  const padX = 10;
+  const minY = 66;
+  const maxY = Math.max(minY + 20, window.innerHeight - fabSize - 88);
+  const maxX = Math.max(padX, window.innerWidth - fabSize - padX);
+  return { fabSize, minX: padX, maxX, minY, maxY };
+}
+
+function applySavedMascotPosition_(fab) {
+  if (!fab) return;
+  const b = getMascotBounds_();
+  let left = b.maxX;
+  let top = Math.min(b.maxY, Math.max(b.minY, window.innerHeight * 0.66));
+  try {
+    const raw = localStorage.getItem(MASCOT_POS_STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved && typeof saved.xRatio === 'number' && typeof saved.yRatio === 'number') {
+        left = b.minX + Math.min(1, Math.max(0, saved.xRatio)) * (b.maxX - b.minX);
+        top = b.minY + Math.min(1, Math.max(0, saved.yRatio)) * (b.maxY - b.minY);
+      }
+    }
+  } catch (e) {}
+  fab.style.left = Math.round(Math.min(b.maxX, Math.max(b.minX, left))) + 'px';
+  fab.style.top = Math.round(Math.min(b.maxY, Math.max(b.minY, top))) + 'px';
+}
+
+function saveMascotPosition_(left, top) {
+  const b = getMascotBounds_();
+  const xRatio = (b.maxX > b.minX) ? (left - b.minX) / (b.maxX - b.minX) : 1;
+  const yRatio = (b.maxY > b.minY) ? (top - b.minY) / (b.maxY - b.minY) : 0.7;
+  try {
+    localStorage.setItem(MASCOT_POS_STORAGE_KEY, JSON.stringify({
+      xRatio: Number(Math.min(1, Math.max(0, xRatio)).toFixed(4)),
+      yRatio: Number(Math.min(1, Math.max(0, yRatio)).toFixed(4))
+    }));
+  } catch (e) {}
+}
+
+function syncPendingMascotVisibility() {
+  const fab = document.getElementById('pendingMascotFab');
+  if (!fab) return;
+  const count = (pendingList && pendingList.length) ? pendingList.length : 0;
+  const settingSec = document.getElementById('settingSection');
+  const formSec = document.getElementById('formSection');
+  const pendingSec = document.getElementById('pendingSection');
+  const isInPending = currentBottomTab === 'pending' || (pendingSec && pendingSec.classList.contains('active'));
+  const isInModal = (settingSec && settingSec.classList.contains('active')) || (formSec && formSec.classList.contains('active'));
+  const shouldShow = count > 0 && !isInPending && !isInModal && !mascotLaunching;
+
+  if (shouldShow) {
+    if (!fab.classList.contains('visible')) {
+      applySavedMascotPosition_(fab);
+      fab.classList.remove('is-launching');
+      fab.classList.add('visible');
+    }
+  } else if (!mascotLaunching) {
+    fab.classList.remove('visible');
+  }
+}
+
+function triggerMascotToPendingTransition(originX, originY) {
+  const fab = document.getElementById('pendingMascotFab');
+  const ring = document.getElementById('mascotTransitionRing');
+  const pendingSec = document.getElementById('pendingSection');
+  if (mascotLaunching) return;
+  mascotLaunching = true;
+
+  // 1. 觸發公仔彈跳微旋轉縮放
+  if (fab) {
+    fab.classList.remove('is-snapping', 'is-dragging');
+    fab.classList.add('is-launching');
+  }
+
+  // 2. 由點擊座標發射柔光擴散環
+  if (ring) {
+    ring.style.left = Math.round(originX) + 'px';
+    ring.style.top = Math.round(originY) + 'px';
+    ring.classList.remove('burst');
+    void ring.offsetWidth;
+    ring.classList.add('burst');
+  }
+
+  // 3. 在彈跳高潮切換去待處理畫面，並將面板展開原點指向公仔位置
+  setTimeout(() => {
+    closeMoreMenuSheet();
+    switchBottomTab('pending');
+    if (pendingSec) {
+      const originXPct = Math.min(95, Math.max(5, Math.round((originX / Math.max(1, window.innerWidth)) * 100)));
+      const originYPct = Math.min(90, Math.max(10, Math.round((originY / Math.max(1, window.innerHeight)) * 100)));
+      pendingSec.style.transformOrigin = `${originXPct}% ${originYPct}%`;
+      pendingSec.classList.remove('mascot-pending-bloom');
+      void pendingSec.offsetWidth;
+      pendingSec.classList.add('mascot-pending-bloom');
+      setTimeout(() => {
+        pendingSec.classList.remove('mascot-pending-bloom');
+        pendingSec.style.transformOrigin = '';
+      }, 420);
+    }
+  }, 150);
+
+  setTimeout(() => {
+    mascotLaunching = false;
+    if (fab) {
+      fab.classList.remove('is-launching', 'visible');
+    }
+    if (ring) ring.classList.remove('burst');
+    syncPendingMascotVisibility();
+  }, 440);
+}
+
+function initPendingMascotFab() {
+  const fab = document.getElementById('pendingMascotFab');
+  if (!fab || fab.__mascotBound) return;
+  fab.__mascotBound = true;
+  applySavedMascotPosition_(fab);
+
+  let isDown = false;
+  let moved = false;
+  let startX = 0, startY = 0;
+  let origLeft = 0, origTop = 0;
+  let curLeft = 0, curTop = 0;
+
+  fab.addEventListener('pointerdown', function(e) {
+    if (mascotLaunching) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    isDown = true;
+    moved = false;
+    const rect = fab.getBoundingClientRect();
+    startX = e.clientX;
+    startY = e.clientY;
+    origLeft = rect.left;
+    origTop = rect.top;
+    curLeft = origLeft;
+    curTop = origTop;
+    fab.classList.remove('is-snapping');
+    try { fab.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  fab.addEventListener('pointermove', function(e) {
+    if (!isDown) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!moved && Math.hypot(dx, dy) >= 8) {
+      moved = true;
+      fab.classList.add('is-dragging');
+    }
+    if (!moved) return;
+    const b = getMascotBounds_();
+    curLeft = Math.min(b.maxX, Math.max(b.minX, origLeft + dx));
+    curTop = Math.min(b.maxY, Math.max(b.minY, origTop + dy));
+    fab.style.left = Math.round(curLeft) + 'px';
+    fab.style.top = Math.round(curTop) + 'px';
+  });
+
+  function finishPointer(e, canceled) {
+    if (!isDown) return;
+    isDown = false;
+    fab.classList.remove('is-dragging');
+    try { if (e && e.pointerId !== undefined) fab.releasePointerCapture(e.pointerId); } catch (err) {}
+    if (moved) {
+      saveMascotPosition_(curLeft, curTop);
+    } else if (!canceled) {
+      const rect = fab.getBoundingClientRect();
+      triggerMascotToPendingTransition(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    }
+  }
+
+  fab.addEventListener('pointerup', function(e) { finishPointer(e, false); });
+  fab.addEventListener('pointercancel', function(e) { finishPointer(e, true); });
+
+  // 鍵盤無障礙支援（Enter / Space）
+  fab.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const rect = fab.getBoundingClientRect();
+      triggerMascotToPendingTransition(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    }
+  });
+
+  window.addEventListener('resize', function() {
+    if (fab.classList.contains('visible')) {
+      applySavedMascotPosition_(fab);
+    }
+  });
+
+  syncPendingMascotVisibility();
 }
 
 function setDesktopPeriodMode(mode) {

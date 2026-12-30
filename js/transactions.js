@@ -5,28 +5,36 @@
 
 function renderPendingBanner() {
   const banner = document.getElementById('pendingBanner');
-  const txt = document.getElementById('pendingBannerText');
   const badge = document.getElementById('pendingTabBadge');
+  const mascotBadge = document.getElementById('pendingMascotBadge');
+  const morePill = document.getElementById('morePendingCountPill');
   const sec = document.getElementById('pendingSection');
   const count = (pendingList && pendingList.length) ? pendingList.length : 0;
+  const countText = count > 99 ? '99+' : String(count);
 
   if (badge) {
-    badge.innerText = count > 99 ? '99+' : String(count);
+    badge.innerText = countText;
     badge.classList.toggle('show', count > 0);
+  }
+  if (mascotBadge) {
+    mascotBadge.innerText = countText;
+  }
+  if (morePill) {
+    morePill.innerText = countText;
+    morePill.classList.toggle('show', count > 0);
   }
   const dsBadge = document.getElementById('dsPendingBadge');
   if (dsBadge) {
-    dsBadge.innerText = count > 99 ? '99+' : String(count);
+    dsBadge.innerText = countText;
     dsBadge.classList.toggle('show', count > 0);
   }
 
-  if (banner && txt) {
-    if (count > 0 && currentBottomTab !== 'pending') {
-      txt.innerText = `⏳ 有 ${count} 筆 Apple Pay 待確認交易`;
-      banner.classList.add('show');
-    } else {
-      banner.classList.remove('show');
-    }
+  if (banner) {
+    banner.classList.remove('show');
+  }
+
+  if (typeof syncPendingMascotVisibility === 'function') {
+    syncPendingMascotVisibility();
   }
 
   if (sec && (sec.classList.contains('active') || currentBottomTab === 'pending')) {
@@ -829,6 +837,9 @@ function toggleAddTxView() {
     addBtn.innerText = '➕';
     updateDashboard();
     applyBottomTabVisibility();
+  }
+  if (typeof syncPendingMascotVisibility === 'function') {
+    syncPendingMascotVisibility();
   }
 }
 
