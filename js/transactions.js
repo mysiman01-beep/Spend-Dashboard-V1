@@ -552,6 +552,7 @@ function handleDataResponse(res) {
 
 async function loadData(callback, opts) {
   const syncPill = document.getElementById('syncStatusPill');
+  const isManual = Boolean(opts && opts.manual);
   const cached = await loadDashboardCacheAsync();
   const hasCache = Boolean(cached && Array.isArray(cached.expenses));
 
@@ -577,7 +578,11 @@ async function loadData(callback, opts) {
       renderPendingBanner();
       updateDashboard();
       document.getElementById('loadingOverlay').classList.remove('active');
-      if (syncPill && navigator.onLine !== false) syncPill.classList.add('show');
+      // 🔇 只有手動重新整理時先彈「同步中」；平時開 App 背景靜默核對 UID，唔騷擾畫面
+      if (isManual && syncPill && navigator.onLine !== false) {
+        syncPill.innerText = '🔄 強制同步全量資料中…';
+        syncPill.classList.add('show');
+      }
     } catch (e) {}
   } else {
     logStatus("Connecting to Google Cloud...", 25);
@@ -587,7 +592,7 @@ async function loadData(callback, opts) {
   if (navigator.onLine === false) {
     if (syncPill) syncPill.classList.remove('show');
     if (hasCache) {
-      showToast('📴 離線模式：已載入本機快取', 'warn');
+      if (isManual) showToast('📴 離線模式：已載入本機快取', 'warn');
       if (callback) callback();
     } else {
       logStatus("Offline (no local cache yet)", 100);
@@ -633,7 +638,7 @@ async function loadData(callback, opts) {
         logStatus("ERROR: " + err.message, 100);
         alert("Load Failed: " + err.message);
         setTimeout(() => document.getElementById('loadingOverlay').classList.remove('active'), 1500);
-      } else {
+      } else if (isManual) {
         showToast('⚠️ 雲端同步暫時失敗，已保留本機資料', 'warn');
       }
     })
@@ -645,7 +650,7 @@ async function loadData(callback, opts) {
           throw new Error(result ? result.message : "Empty result");
         }
 
-        // ⚡ Level 0：全表無改動 → 0 讀表直接秒過，不重繪畫面！
+        // ⚡ Level 0：全表無改動 → 0 讀表、0 提示、0 重繪，完全靜默秒過！
         if (result.notModified === true) {
           if (result.syncMeta && result.syncMeta.fullUid) {
             currentSyncMeta = {
@@ -687,6 +692,7 @@ async function loadData(callback, opts) {
             recurring: recurringList,
             syncMeta: currentSyncMeta
           });
+          if (hasCache && !isManual) showSyncPill('✅ 已同步本月最新', 1500);
         } else {
           // 📦 Level 2：完整全量同步（亦 100% 向下相容舊版無 syncMeta 之 GAS）
           allData = result.expenses || [];
@@ -744,7 +750,7 @@ function refreshData() {
   
   loadData(function() {
     if (icon) icon.classList.remove('spinning');
-  }, { forceFull: true }); 
+  }, { forceFull: true, manual: true }); 
 }
 
 

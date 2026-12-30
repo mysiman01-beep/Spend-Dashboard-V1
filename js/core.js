@@ -795,8 +795,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.7.0';
-const APP_BUILD_LABEL = '雙層 UID 智慧增量同步';
+const APP_VERSION = 'v1.7.1';
+const APP_BUILD_LABEL = '靜默 UID 核對優化';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
@@ -860,15 +860,14 @@ window.onload = function() {
       };
     }
 
-    // 🎯 監聽網頁重新回到前景（例如在 iOS 切走超過 5 分鐘再開返），先排空 Outbox 避免覆蓋本機未同步紀錄
+    // 🎯 監聽網頁重新回到前景（例如在 iOS 切走超過 5 分鐘再開返），先排空 Outbox，再靜默核對雙層 UID（唔強制全量）
     document.addEventListener("visibilitychange", async function() {
       if (document.visibilityState === "visible") {
         let now = Date.now();
         if (window.WowSync && await window.WowSync.hasPendingWork()) {
           await window.WowSync.drain({ retryFailed: true });
         } else if (now - lastActiveTime > 5 * 60 * 1000) {
-          console.log("⏱️ 超過 5 分鐘未操作，自動重新整理 Data...");
-          refreshData();
+          loadData();
         }
         lastActiveTime = now;
       } else {
@@ -2093,7 +2092,7 @@ function initPullToRefresh() {
     if (ready) {
       loadData(function() {
         showToast('✅ 已強制全量更新', 'success');
-      }, { forceFull: true });
+      }, { forceFull: true, manual: true });
     }
     ready = false;
   }, { passive: true });
