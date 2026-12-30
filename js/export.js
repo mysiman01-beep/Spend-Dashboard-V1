@@ -463,3 +463,82 @@ async function shareExportImage() {
   } catch (e) {}
   downloadExportImage();
 }
+
+// ==========================================
+// 📤 一鍵將指定區間匯出成高清 PNG（從區間頁／主畫面提示條直達）
+// ==========================================
+function exportRangeCardToPng(startDate, endDate, title, savedIdx) {
+  if (!startDate || !endDate) {
+    showToast('⚠️ 請先選擇開始及結束日期', 'warn');
+    return;
+  }
+  if (startDate > endDate) {
+    showToast('⚠️ 開始日期不可遲於結束日期', 'warn');
+    return;
+  }
+  const hasData = (allData || []).some(d => d.dateStr >= startDate && d.dateStr <= endDate);
+  if (!hasData) {
+    showToast('⚠️ 呢個區間未有消費紀錄可匯出', 'warn');
+    return;
+  }
+
+  if (typeof switchBottomTab === 'function') {
+    switchBottomTab('export');
+  }
+
+  // 確保 initExportPanel 已完成填充選單
+  initExportPanel();
+
+  const sel = document.getElementById('exportScopeSelect');
+  const startEl = document.getElementById('exportStartDate');
+  const endEl = document.getElementById('exportEndDate');
+  const titleEl = document.getElementById('exportTitleInput');
+
+  const validSaved = (typeof savedIdx === 'number' && savedIdx >= 0 && savedRanges && savedRanges[savedIdx]);
+  if (sel) {
+    if (validSaved) {
+      sel.value = `range_${savedIdx}`;
+    } else {
+      sel.value = 'custom';
+      if (startEl) startEl.value = startDate;
+      if (endEl) endEl.value = endDate;
+    }
+  }
+  onExportScopeChange();
+  if (!validSaved) {
+    if (startEl) startEl.value = startDate;
+    if (endEl) endEl.value = endDate;
+  }
+  if (titleEl) {
+    titleEl.value = (title && String(title).trim()) ? String(title).trim() : `${startDate} ~ ${endDate}`;
+  }
+
+  generateExportImage();
+
+  const previewWrap = document.getElementById('exportPreviewWrap');
+  if (previewWrap && previewWrap.classList.contains('show')) {
+    setTimeout(() => {
+      previewWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  }
+}
+
+function exportCurrentRangeToPng() {
+  const start = document.getElementById('startDateInput')?.value || '';
+  const end = document.getElementById('endDateInput')?.value || '';
+  const note = (document.getElementById('rangeNoteInput')?.value || '').trim();
+  const title = note || (start && end ? `${start} ~ ${end}` : '自訂區間消費報表');
+  exportRangeCardToPng(start, end, title, -1);
+}
+
+function exportActiveRangeToPng() {
+  if (!isRangeMode || !activeRange) {
+    showToast('⚠️ 目前未有啟用中嘅自訂區間', 'warn');
+    return;
+  }
+  const matchIdx = (savedRanges || []).findIndex(r =>
+    r.startDate === activeRange.start && r.endDate === activeRange.end && r.name === activeRange.name
+  );
+  exportRangeCardToPng(activeRange.start, activeRange.end, activeRange.name, matchIdx);
+}
+

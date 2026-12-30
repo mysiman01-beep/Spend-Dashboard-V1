@@ -43,6 +43,15 @@ function updateDashboard() {
     calTitleEl.innerHTML = `<svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span>${escapeHtml(calText)}</span>`;
   }
 
+  // 📅 主畫面活躍自訂區間防迷路提示條
+  const arb = document.getElementById('activeRangeBar');
+  const arbText = document.getElementById('activeRangeBarText');
+  const showArb = Boolean(isRangeMode && activeRange && ['overview', 'charts', 'list'].includes(currentBottomTab));
+  if (arb) arb.classList.toggle('show', showArb);
+  if (arbText && isRangeMode && activeRange) {
+    arbText.innerText = `${activeRange.name}（${activeRange.start} ~ ${activeRange.end}）`;
+  }
+
 
   // 1. 設定右邊 Yearly 卡片既數值
   document.getElementById('secondaryYearTitle').innerHTML = `<span>${year}年 全年累計</span>`;

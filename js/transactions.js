@@ -789,25 +789,32 @@ function initSelectors() {
 
 
   const savedSelect = document.getElementById('savedRangeSelect');
-  let savedHtml = `<option value="">選擇已儲存的日期區間…</option>`;
-  savedRanges.forEach((r, idx) => {
-    savedHtml += `<option value="${idx}">${r.name}（${r.startDate} ~ ${r.endDate}）</option>`;
-  });
-  savedSelect.innerHTML = savedHtml;
+  if (savedSelect) {
+    let savedHtml = `<option value="">選擇已儲存的日期區間…</option>`;
+    savedRanges.forEach((r, idx) => {
+      savedHtml += `<option value="${idx}">${r.name}（${r.startDate} ~ ${r.endDate}）</option>`;
+    });
+    savedSelect.innerHTML = savedHtml;
+  }
+  const rangeSec = document.getElementById('rangeSection');
+  if (rangeSec && rangeSec.classList.contains('active') && typeof renderRangeTab === 'function') {
+    renderRangeTab();
+  }
 }
 
 
 function toggleRangePanel() {
-  const panel = document.getElementById('rangePanel');
-  const btn = document.getElementById('rangeBtn');
-  panel.classList.toggle('active');
-  btn.classList.toggle('active');
+  if (typeof switchBottomTab === 'function') {
+    switchBottomTab('range');
+  }
 }
 
 
 function toggleAddTxView() {
   const formSec = document.getElementById('formSection');
   const settingSec = document.getElementById('settingSection');
+  const rangeSec = document.getElementById('rangeSection');
+  const arb = document.getElementById('activeRangeBar');
   const mainView = document.getElementById('mainDashboardView');
   const sumGrid = document.getElementById('summaryGrid');
   const addBtn = document.getElementById('addTxBtn');
@@ -818,6 +825,10 @@ function toggleAddTxView() {
 
   if (!isVisible) {
     settingSec.classList.remove('active');
+    if (!isDesktop) {
+      if (rangeSec) rangeSec.classList.remove('active');
+      if (arb) arb.classList.remove('show');
+    }
     initAddTxDefaults();
     formSec.classList.add('active');
     if (isDesktop) {
@@ -1060,8 +1071,10 @@ function onMonthChange() {
   activeRange = null;
   selectedFilterValue = null;
   selectedWeekdayFilter = null;
-  document.getElementById('rangePanel').classList.remove('active');
-  document.getElementById('rangeBtn').classList.remove('active');
+  const rp = document.getElementById('rangePanel');
+  const rb = document.getElementById('rangeBtn');
+  if (rp) rp.classList.remove('active');
+  if (rb) rb.classList.remove('active');
   selectedDay = null;
   activeStatMode = 'monthly';
   updateDashboard();
@@ -1078,65 +1091,259 @@ function onYearChange() {
 
 
 function onSavedRangeSelect() {
-  const idx = document.getElementById('savedRangeSelect').value;
+  const sel = document.getElementById('savedRangeSelect');
+  if (!sel) return;
+  const idx = sel.value;
   if (idx === "") return;
-  const range = savedRanges[parseInt(idx)];
+  const range = savedRanges[parseInt(idx, 10)];
   if (range) {
-    document.getElementById('startDateInput').value = range.startDate;
-    document.getElementById('endDateInput').value = range.endDate;
-    isRangeMode = true;
-    activeRange = { start: range.startDate, end: range.endDate, name: range.name, sheetRow: range.sheetRow };
-    selectedDay = null;
-    selectedFilterValue = null;
-    selectedWeekdayFilter = null;
-    activeStatMode = 'monthly';
-    updateDashboard();
+    applyRangeAndOpenOverview(range.startDate, range.endDate, range.name, range.sheetRow);
   }
 }
 
 
 function onCustomDateChange() {
-  const start = document.getElementById('startDateInput').value;
-  const end = document.getElementById('endDateInput').value;
-  if (start && end) {
-    isRangeMode = true;
-    const note = document.getElementById('rangeNoteInput').value.trim() || "Custom Range";
-    activeRange = { start: start, end: end, name: note, sheetRow: null };
-    selectedDay = null;
-    selectedFilterValue = null;
-    selectedWeekdayFilter = null;
-    activeStatMode = 'monthly';
-    updateDashboard();
+  updateRangeTabLivePreview();
+}
+
+
+// ==========================================
+// 📅 專屬「自訂區間」分頁：即時摘要預覽 + 最近區間摘要卡
+// ==========================================
+function formatRangeDateYmd_(d) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function computeRangeStats_(startDate, endDate) {
+  const matched = (allData || []).filter(d => d.dateStr >= startDate && d.dateStr <= endDate);
+  let total = 0;
+  const catMap = {};
+  matched.forEach(d => {
+    const amt = Number(d.amount) || 0;
+    total += amt;
+    if (amt > 0) {
+      const cat = d.category || '其他';
+      catMap[cat] = (catMap[cat] || 0) + amt;
+    }
+  });
+  const sD = parseLocalDate(startDate);
+  const eD = parseLocalDate(endDate);
+  const days = Math.max(1, Math.round((eD - sD) / 86400000) + 1);
+  const dailyAvg = total / days;
+  const grossPos = Object.values(catMap).reduce((s, v) => s + v, 0) || 1;
+  const topCats = Object.keys(catMap)
+    .map(cat => ({ cat, amount: catMap[cat], pct: Math.round((catMap[cat] / grossPos) * 100) }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 2);
+  return { total, count: matched.length, days, dailyAvg, topCats };
+}
+
+function initRangeTab() {
+  const startEl = document.getElementById('startDateInput');
+  const endEl = document.getElementById('endDateInput');
+  const noteEl = document.getElementById('rangeNoteInput');
+  if (isRangeMode && activeRange && activeRange.start && activeRange.end) {
+    if (startEl) startEl.value = activeRange.start;
+    if (endEl) endEl.value = activeRange.end;
+    if (noteEl && !noteEl.value.trim()) noteEl.value = activeRange.name || '';
+  } else if (startEl && endEl && (!startEl.value || !endEl.value)) {
+    const now = new Date();
+    const s = new Date(now);
+    s.setDate(now.getDate() - 6);
+    startEl.value = formatRangeDateYmd_(s);
+    endEl.value = formatRangeDateYmd_(now);
   }
+  renderRangeTab();
+}
+
+function updateRangeTabLivePreview() {
+  const startEl = document.getElementById('startDateInput');
+  const endEl = document.getElementById('endDateInput');
+  const totalEl = document.getElementById('rlpTotal');
+  const metaEl = document.getElementById('rlpMeta');
+  if (!startEl || !endEl || !totalEl || !metaEl) return;
+
+  const s = startEl.value;
+  const e = endEl.value;
+  if (!s || !e) {
+    totalEl.innerText = 'HK$ 0.0';
+    metaEl.innerText = '請選擇開始及結束日期';
+    return;
+  }
+  if (s > e) {
+    totalEl.innerText = '—';
+    metaEl.innerText = '⚠️ 開始日期不可遲於結束日期';
+    return;
+  }
+
+  const st = computeRangeStats_(s, e);
+  const masked = (typeof isPrivacyMasked === 'function' && isPrivacyMasked());
+  const fmtAmt = n => Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  totalEl.innerText = masked
+    ? 'HK$••••'
+    : (st.total < 0 ? `+HK$ ${fmtAmt(st.total)}` : `HK$ ${fmtAmt(st.total)}`);
+
+  const avgText = masked ? '$•••/日' : `$${fmtAmt(st.dailyAvg)}/日`;
+  const topText = st.topCats.length > 0 ? ` · 最高：${st.topCats[0].cat} ${st.topCats[0].pct}%` : '';
+  metaEl.innerText = `共 ${st.days} 日 · 日均 ${avgText} · ${st.count} 筆${topText}`;
+}
+
+function renderRangeTab() {
+  updateRangeTabLivePreview();
+  const listEl = document.getElementById('rangeSummaryCardsList');
+  const countEl = document.getElementById('rangeSummaryCount');
+  if (!listEl) return;
+
+  const masked = (typeof isPrivacyMasked === 'function' && isPrivacyMasked());
+  const fmtAmt = n => Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  let cards = [];
+  if (savedRanges && savedRanges.length > 0) {
+    cards = savedRanges.map((r, origIdx) => ({
+      name: r.name,
+      startDate: r.startDate,
+      endDate: r.endDate,
+      sheetRow: r.sheetRow,
+      origIdx,
+      isDynamic: false
+    })).sort((a, b) => String(b.endDate || '').localeCompare(String(a.endDate || '')));
+    if (countEl) countEl.innerText = `共 ${cards.length} 個已儲存區間`;
+  } else {
+    const now = new Date();
+    const d7 = new Date(now); d7.setDate(now.getDate() - 6);
+    const d30 = new Date(now); d30.setDate(now.getDate() - 29);
+    const todayStr = formatRangeDateYmd_(now);
+    cards = [
+      { name: '最近 7 日', startDate: formatRangeDateYmd_(d7), endDate: todayStr, sheetRow: null, origIdx: -1, isDynamic: true },
+      { name: '最近 30 日', startDate: formatRangeDateYmd_(d30), endDate: todayStr, sheetRow: null, origIdx: -1, isDynamic: true }
+    ];
+    if (countEl) countEl.innerText = '快速近期摘要（儲存區間後會自動顯示喺度）';
+  }
+
+  listEl.innerHTML = cards.map(c => {
+    const st = computeRangeStats_(c.startDate, c.endDate);
+    const isAct = Boolean(isRangeMode && activeRange && activeRange.start === c.startDate && activeRange.end === c.endDate && activeRange.name === c.name);
+    const amtStr = masked
+      ? 'HK$••••'
+      : (st.total < 0 ? `+HK$ ${fmtAmt(st.total)}` : `HK$ ${fmtAmt(st.total)}`);
+    const avgStr = masked ? '$•••/日' : `$${fmtAmt(st.dailyAvg)}/日`;
+    const catPills = st.topCats.length > 0
+      ? st.topCats.map(tc => `<span class="rsc-cat-pill">${escapeHtml(tc.cat)} ${tc.pct}%</span>`).join('')
+      : `<span class="rsc-cat-pill">暫無消費紀錄</span>`;
+
+    const safeNameAttr = escapeHtml(JSON.stringify(c.name));
+    const safeStartAttr = escapeHtml(JSON.stringify(c.startDate));
+    const safeEndAttr = escapeHtml(JSON.stringify(c.endDate));
+    const safeRow = c.sheetRow !== null && c.sheetRow !== undefined ? Number(c.sheetRow) : 'null';
+
+    return `
+      <div class="range-summary-card${isAct ? ' is-active-range' : ''}">
+        <div class="rsc-main" onclick="applyRangeAndOpenOverview(${safeStartAttr}, ${safeEndAttr}, ${safeNameAttr}, ${safeRow})">
+          <div class="rsc-left">
+            <div class="rsc-title-row">
+              <span class="rsc-title">${escapeHtml(c.name)}</span>
+              ${isAct ? '<span class="rsc-tag">檢視中</span>' : (c.isDynamic ? '<span class="rsc-tag">近期速覽</span>' : '')}
+            </div>
+            <div class="rsc-dates">${escapeHtml(c.startDate)} ~ ${escapeHtml(c.endDate)} · ${st.days} 日</div>
+            <div class="rsc-cats">${catPills}</div>
+          </div>
+          <div class="rsc-right">
+            <div class="rsc-amount">${amtStr}</div>
+            <div class="rsc-sub">${avgStr} · ${st.count} 筆</div>
+          </div>
+        </div>
+        <div class="rsc-footer">
+          <button type="button" class="rsc-foot-btn primary" onclick="applyRangeAndOpenOverview(${safeStartAttr}, ${safeEndAttr}, ${safeNameAttr}, ${safeRow})">
+            <svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/></svg>
+            <span>查看圖表與明細</span>
+          </button>
+          <button type="button" class="rsc-foot-btn" onclick="exportRangeCardToPng(${safeStartAttr}, ${safeEndAttr}, ${safeNameAttr}, ${c.origIdx})">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="8 7 12 3 16 7"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
+            <span>匯出 PNG</span>
+          </button>
+          ${!c.isDynamic ? `
+          <button type="button" class="rsc-foot-btn danger" onclick="deleteSavedRangeByIndex(${c.origIdx})">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            <span>刪除</span>
+          </button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function applyRangeAndOpenOverview(start, end, name, sheetRow) {
+  if (!start || !end) {
+    showToast('⚠️ 請先選擇開始及結束日期', 'warn');
+    return;
+  }
+  if (start > end) {
+    showToast('⚠️ 開始日期不可遲於結束日期', 'warn');
+    return;
+  }
+  const finalName = (name && String(name).trim()) ? String(name).trim() : `${start} ~ ${end}`;
+  isRangeMode = true;
+  activeRange = { start, end, name: finalName, sheetRow: sheetRow || null };
+  selectedDay = null;
+  selectedFilterValue = null;
+  selectedWeekdayFilter = null;
+  activeStatMode = 'monthly';
+  if (typeof switchBottomTab === 'function') {
+    switchBottomTab('overview');
+  }
+  updateDashboard();
+  showToast(`📅 已切換至「${finalName}」`, 'success');
+}
+
+function applyCurrentRangeAndView() {
+  const start = document.getElementById('startDateInput')?.value || '';
+  const end = document.getElementById('endDateInput')?.value || '';
+  const note = (document.getElementById('rangeNoteInput')?.value || '').trim();
+  const label = note || (start && end ? `${start} ~ ${end}` : '自訂區間');
+  applyRangeAndOpenOverview(start, end, label, null);
+}
+
+function exitRangeModeToMonth() {
+  isRangeMode = false;
+  activeRange = null;
+  selectedDay = null;
+  selectedFilterValue = null;
+  selectedWeekdayFilter = null;
+  activeStatMode = 'monthly';
+  updateDashboard();
+  showToast('📅 已返回月份檢視', 'success');
 }
 
 
 function handleSaveDateRange() {
-  const name = document.getElementById('rangeNoteInput').value.trim();
-  const startDate = document.getElementById('startDateInput').value;
-  const endDate = document.getElementById('endDateInput').value;
+  const nameInput = document.getElementById('rangeNoteInput');
+  const name = nameInput ? nameInput.value.trim() : '';
+  const startDate = document.getElementById('startDateInput')?.value || '';
+  const endDate = document.getElementById('endDateInput')?.value || '';
   if (!name || !startDate || !endDate) {
     showToast('⚠️ 請輸入區間名稱及起止日期', 'warn');
+    return;
+  }
+  if (startDate > endDate) {
+    showToast('⚠️ 開始日期不可遲於結束日期', 'warn');
     return;
   }
 
   // ⚡ 樂觀即時寫入本地清單 + 排入持久化 Outbox
   const tempRow = -Date.now();
   savedRanges.push({ sheetRow: tempRow, name, startDate, endDate });
-  document.getElementById('rangeNoteInput').value = '';
+  if (nameInput) nameInput.value = '';
   saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
   initSelectors();
-  if (typeof renderSavedRangesQuickView === 'function') renderSavedRangesQuickView();
+  renderRangeTab();
   showToast('✅ 已儲存日期區間', 'success');
 
   enqueueBgSync({ type: 'saveRange', payload: { name, startDate, endDate } });
 }
 
 
-async function handleDeleteDateRange() {
-  const idx = document.getElementById('savedRangeSelect').value;
-  if (idx === "") { showToast('⚠️ 請先選擇要刪除的已儲存區間', 'warn'); return; }
-  const numIdx = parseInt(idx, 10);
+async function deleteSavedRangeByIndex(numIdx) {
   const range = savedRanges[numIdx];
   if (!range) return;
   const confirmed = await showIosConfirm({
@@ -1155,18 +1362,28 @@ async function handleDeleteDateRange() {
       if (r.sheetRow && r.sheetRow > range.sheetRow) r.sheetRow -= 1;
     });
   }
-  isRangeMode = false;
-  activeRange = null;
-  closeRangePanel();
+  if (isRangeMode && activeRange && activeRange.start === range.startDate && activeRange.end === range.endDate && activeRange.name === range.name) {
+    isRangeMode = false;
+    activeRange = null;
+  }
   saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
   initSelectors();
-  if (typeof renderSavedRangesQuickView === 'function') renderSavedRangesQuickView();
+  renderRangeTab();
   updateDashboard();
   showToast('✅ 已刪除日期區間', 'success');
 
   if (range.sheetRow && range.sheetRow > 0) {
     enqueueBgSync({ type: 'deleteRange', payload: range.sheetRow });
   }
+}
+
+async function handleDeleteDateRange() {
+  const sel = document.getElementById('savedRangeSelect');
+  if (!sel || sel.value === "") {
+    showToast('⚠️ 請先選擇要刪除的已儲存區間', 'warn');
+    return;
+  }
+  await deleteSavedRangeByIndex(parseInt(sel.value, 10));
 }
 
 

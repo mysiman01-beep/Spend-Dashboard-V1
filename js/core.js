@@ -234,6 +234,10 @@ function togglePrivacyMask() {
   if (typeof updateDashboard === 'function' && Array.isArray(allData) && allData.length > 0) {
     updateDashboard();
   }
+  const rangeSec = document.getElementById('rangeSection');
+  if (rangeSec && rangeSec.classList.contains('active') && typeof renderRangeTab === 'function') {
+    renderRangeTab();
+  }
   showToast(next ? '🙈 已開啟隱私遮罩' : '👁️ 已顯示金額', 'success');
 }
 
@@ -461,6 +465,9 @@ function stepMonth(delta) {
   }
   yearSel.value = String(y);
   monthSel.value = String(m);
+  if (currentBottomTab === 'range' && typeof switchBottomTab === 'function') {
+    switchBottomTab('overview');
+  }
   onMonthChange();
 }
 
@@ -797,8 +804,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.8.2';
-const APP_BUILD_LABEL = '修正拖曳誤觸刷新 + 零待機耗電';
+const APP_VERSION = 'v1.9.0';
+const APP_BUILD_LABEL = '專屬區間頁與一鍵區間匯出';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
@@ -826,7 +833,7 @@ function handleInitialDeepLink() {
     if (!tab) return;
     if (tab === 'add') {
       setTimeout(() => { if (typeof toggleAddTxView === 'function') toggleAddTxView(); }, 120);
-    } else if (['pending', 'charts', 'list', 'export', 'settings', 'overview'].includes(tab)) {
+    } else if (['pending', 'charts', 'list', 'range', 'export', 'settings', 'overview'].includes(tab)) {
       setTimeout(() => { if (typeof switchBottomTab === 'function') switchBottomTab(tab); }, 120);
     }
     if (window.history && window.history.replaceState) {
@@ -928,7 +935,7 @@ function toggleNavBar() {
 }
 
 
-let currentBottomTab = 'overview'; // 'overview' | 'charts' | 'export' | 'list' | 'pending' | 'settings'
+let currentBottomTab = 'overview'; // 'overview' | 'charts' | 'range' | 'export' | 'list' | 'pending' | 'settings'
 let lastExportDataUrl = '';
 let lastExportFilename = 'expense_report.png';
 
@@ -938,6 +945,7 @@ function updateBottomTabActive(tabKey) {
     overview: 'tabOverview',
     charts: 'tabCharts',
     list: 'tabList',
+    range: 'tabMore',
     export: 'tabMore',
     pending: 'tabMore',
     settings: 'tabMore',
@@ -947,7 +955,7 @@ function updateBottomTabActive(tabKey) {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('active', id === map[tabKey]);
   });
-  ['overview', 'charts', 'list', 'pending', 'export', 'settings'].forEach(k => {
+  ['overview', 'charts', 'list', 'range', 'pending', 'export', 'settings'].forEach(k => {
     const dsEl = document.getElementById('dsNav-' + k);
     if (dsEl) dsEl.classList.toggle('active', k === tabKey);
   });
@@ -988,7 +996,7 @@ function selectMoreMenuAction(action) {
       if (typeof exportAllCsvBackup === 'function') exportAllCsvBackup();
       return;
     }
-    if (action === 'settings' || action === 'export' || action === 'pending') {
+    if (action === 'range' || action === 'settings' || action === 'export' || action === 'pending') {
       switchBottomTab(action);
     }
   }, 110);
@@ -1199,7 +1207,6 @@ function initPendingMascotFab() {
 function setDesktopPeriodMode(mode) {
   const monthSel = document.getElementById('monthSelect');
   const navBar = document.getElementById('navBar');
-  const rangePanel = document.getElementById('rangePanel');
   if (mode === 'month') {
     isRangeMode = false;
     activeRange = null;
@@ -1207,70 +1214,40 @@ function setDesktopPeriodMode(mode) {
     if (monthSel && monthSel.value === 'ALL') {
       monthSel.value = String(new Date().getMonth() + 1);
     }
-    if (rangePanel) rangePanel.classList.remove('active');
     if (navBar) { navBar.classList.remove('active'); navBar.classList.remove('desktop-range-only'); }
+    if (currentBottomTab === 'range') {
+      switchBottomTab('overview');
+    }
     onMonthChange();
   } else if (mode === 'year') {
     isRangeMode = false;
     activeRange = null;
     activeStatMode = 'yearlyAvg';
     if (monthSel) monthSel.value = 'ALL';
-    if (rangePanel) rangePanel.classList.remove('active');
     if (navBar) { navBar.classList.remove('active'); navBar.classList.remove('desktop-range-only'); }
+    if (currentBottomTab === 'range') {
+      switchBottomTab('overview');
+    }
     updateDashboard();
     applyBottomTabVisibility();
   } else if (mode === 'range') {
-    const isOpen = rangePanel && rangePanel.classList.contains('active') && navBar && navBar.classList.contains('active');
-    if (isOpen) {
-      closeRangePanel();
-    } else {
-      if (navBar) { navBar.classList.add('active'); navBar.classList.add('desktop-range-only'); }
-      if (rangePanel) rangePanel.classList.add('active');
-    }
+    switchBottomTab('range');
   }
 }
 
 function renderSavedRangeQuickView() {
-  const box = document.getElementById('savedRangeQuickView');
-  if (!box) return;
-  if (!savedRanges || savedRanges.length === 0) {
-    box.innerHTML = `<div class="range-qv-empty">暫無已儲存區間，可於下方輸入名稱並儲存</div>`;
-    return;
-  }
-  box.innerHTML = savedRanges.map((r, idx) => {
-    const matched = (allData || []).filter(d => d.dateStr >= r.startDate && d.dateStr <= r.endDate);
-    const total = matched.reduce((s, d) => s + (Number(d.amount) || 0), 0);
-    const amtStr = total < 0
-      ? `+$${Math.abs(total).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
-      : `$${total.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
-    const isSel = isRangeMode && activeRange && activeRange.start === r.startDate && activeRange.end === r.endDate && activeRange.name === r.name;
-    return `
-      <div class="range-qv-item${isSel ? ' selected' : ''}" onclick="selectSavedRangeQuick(${idx})">
-        <div class="range-qv-left">
-          <span class="range-qv-name">${escapeHtml(r.name)}</span>
-          <span class="range-qv-sub">${escapeHtml(r.startDate)} ~ ${escapeHtml(r.endDate)} · ${matched.length} 筆</span>
-        </div>
-        <span class="range-qv-amt">${amtStr}</span>
-      </div>
-    `;
-  }).join('');
+  if (typeof renderRangeTab === 'function') renderRangeTab();
 }
 
 function toggleSavedRangeQuickView() {
-  const box = document.getElementById('savedRangeQuickView');
-  const btn = document.getElementById('rangeQvToggleBtn');
-  if (!box) return;
-  const willShow = !box.classList.contains('show');
-  if (willShow) renderSavedRangeQuickView();
-  box.classList.toggle('show', willShow);
-  if (btn) btn.classList.toggle('active', willShow);
+  if (typeof switchBottomTab === 'function') switchBottomTab('range');
 }
 
 function selectSavedRangeQuick(idx) {
-  const sel = document.getElementById('savedRangeSelect');
-  if (sel) sel.value = String(idx);
-  onSavedRangeSelect();
-  closeRangePanel();
+  const range = savedRanges[idx];
+  if (range && typeof applyRangeAndOpenOverview === 'function') {
+    applyRangeAndOpenOverview(range.startDate, range.endDate, range.name, range.sheetRow);
+  }
 }
 
 // 🎡 iOS 原生年月滾輪選擇器邏輯
@@ -1362,61 +1339,75 @@ function confirmYearMonthWheelPicker() {
   activeStatMode = (mObj && mObj.val === 'ALL') ? 'yearlyAvg' : 'monthly';
   closeRangePanel();
   closeYearMonthWheelPicker();
+  if (currentBottomTab === 'range') {
+    switchBottomTab('overview');
+  }
   updateDashboard();
   applyBottomTabVisibility();
 }
 
 function toggleMobileRangeOnly() {
-  const navBar = document.getElementById('navBar');
-  const rangePanel = document.getElementById('rangePanel');
-  const mobBtn = document.getElementById('mobileRangePillBtn');
-  const isOpen = rangePanel && rangePanel.classList.contains('active') && navBar && navBar.classList.contains('active');
-  if (isOpen) {
-    closeRangePanel();
-  } else {
-    if (navBar) { navBar.classList.add('active'); navBar.classList.add('desktop-range-only'); }
-    if (rangePanel) rangePanel.classList.add('active');
-    if (mobBtn) mobBtn.classList.add('active');
-    const qvBox = document.getElementById('savedRangeQuickView');
-    if (qvBox && qvBox.classList.contains('show')) renderSavedRangeQuickView();
-  }
+  if (typeof switchBottomTab === 'function') switchBottomTab('range');
 }
 
 function closeRangePanel() {
   const navBar = document.getElementById('navBar');
   const rangePanel = document.getElementById('rangePanel');
   const rangeBtn = document.getElementById('rangeBtn');
-  const mobBtn = document.getElementById('mobileRangePillBtn');
   if (rangePanel) rangePanel.classList.remove('active');
   if (rangeBtn) rangeBtn.classList.remove('active');
-  if (mobBtn) mobBtn.classList.toggle('active', !!isRangeMode);
   if (navBar && navBar.classList.contains('desktop-range-only')) {
     navBar.classList.remove('active');
     navBar.classList.remove('desktop-range-only');
   }
 }
 
+const RANGE_AUTO_PRESET_LABELS = ['近 7 日', '近 30 日', '本月至今', '本季至今', '上個月', '今年至今'];
+
 function applyQuickRangePreset(preset) {
   const now = new Date();
   const pad = n => String(n).padStart(2, '0');
   const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   let startDate = new Date(now);
+  let endDate = new Date(now);
   let label = '';
+
   if (preset === 'month') {
     startDate = new Date(now.getFullYear(), now.getMonth(), 1);
     label = '本月至今';
+  } else if (preset === 'quarter') {
+    const qStartMonth = Math.floor(now.getMonth() / 3) * 3;
+    startDate = new Date(now.getFullYear(), qStartMonth, 1);
+    label = '本季至今';
+  } else if (preset === 'lastMonth') {
+    startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    endDate = new Date(now.getFullYear(), now.getMonth(), 0);
+    label = '上個月';
+  } else if (preset === 'ytd') {
+    startDate = new Date(now.getFullYear(), 0, 1);
+    label = '今年至今';
   } else {
     const days = parseInt(preset, 10) || 7;
     startDate.setDate(now.getDate() - (days - 1));
     label = `近 ${days} 日`;
   }
+
   const startEl = document.getElementById('startDateInput');
   const endEl = document.getElementById('endDateInput');
   const noteEl = document.getElementById('rangeNoteInput');
   if (startEl) startEl.value = fmt(startDate);
-  if (endEl) endEl.value = fmt(now);
-  if (noteEl && !noteEl.value.trim()) noteEl.value = label;
-  onCustomDateChange();
+  if (endEl) endEl.value = fmt(endDate);
+  if (noteEl && (!noteEl.value.trim() || RANGE_AUTO_PRESET_LABELS.includes(noteEl.value.trim()))) {
+    noteEl.value = label;
+  }
+
+  document.querySelectorAll('#rangeSection .range-preset-chip').forEach(btn => {
+    btn.classList.toggle('active', String(btn.dataset.preset) === String(preset));
+  });
+
+  if (typeof updateRangeTabLivePreview === 'function') {
+    updateRangeTabLivePreview();
+  }
 }
 
 // ⌨️ 電腦版鍵盤快捷鍵（N 新增記帳、Esc 關閉彈窗）
@@ -1452,12 +1443,16 @@ function applyBottomTabVisibility() {
   const txPanel = document.getElementById('txListPanel');
   const pendingSec = document.getElementById('pendingSection');
   const exportSec = document.getElementById('exportSection');
+  const rangeSec = document.getElementById('rangeSection');
   const settingSec = document.getElementById('settingSection');
   const formSec = document.getElementById('formSection');
+  const arb = document.getElementById('activeRangeBar');
 
   if (settingSec.classList.contains('active') || formSec.classList.contains('active')) {
     if (pendingSec) pendingSec.classList.remove('active');
     if (exportSec) exportSec.classList.remove('active');
+    if (rangeSec) rangeSec.classList.remove('active');
+    if (arb) arb.classList.remove('show');
     return;
   }
 
@@ -1465,6 +1460,8 @@ function applyBottomTabVisibility() {
     sumGrid.style.display = 'none';
     mainView.style.display = 'none';
     if (exportSec) exportSec.classList.remove('active');
+    if (rangeSec) rangeSec.classList.remove('active');
+    if (arb) arb.classList.remove('show');
     if (pendingSec) {
       renderPendingList();
       pendingSec.classList.add('active');
@@ -1477,6 +1474,8 @@ function applyBottomTabVisibility() {
     sumGrid.style.display = 'none';
     mainView.style.display = 'none';
     if (pendingSec) pendingSec.classList.remove('active');
+    if (rangeSec) rangeSec.classList.remove('active');
+    if (arb) arb.classList.remove('show');
     if (exportSec) {
       initExportPanel();
       exportSec.classList.add('active');
@@ -1485,8 +1484,24 @@ function applyBottomTabVisibility() {
     return;
   }
 
+  if (currentBottomTab === 'range') {
+    sumGrid.style.display = 'none';
+    mainView.style.display = 'none';
+    if (pendingSec) pendingSec.classList.remove('active');
+    if (exportSec) exportSec.classList.remove('active');
+    if (arb) arb.classList.remove('show');
+    if (rangeSec) {
+      if (typeof initRangeTab === 'function') initRangeTab();
+      rangeSec.classList.add('active');
+    }
+    renderPendingBanner();
+    return;
+  }
+
   if (pendingSec) pendingSec.classList.remove('active');
   if (exportSec) exportSec.classList.remove('active');
+  if (rangeSec) rangeSec.classList.remove('active');
+  if (arb) arb.classList.toggle('show', Boolean(isRangeMode && activeRange));
   renderPendingBanner();
 
   const restoreTopWidget = () => {
@@ -1571,6 +1586,7 @@ function switchBottomTab(tab) {
   const formSec = document.getElementById('formSection');
   const pendingSec = document.getElementById('pendingSection');
   const exportSec = document.getElementById('exportSection');
+  const rangeSec = document.getElementById('rangeSection');
   const settingBtn = document.getElementById('settingBtn');
   const addBtn = document.getElementById('addTxBtn');
   const prevTab = settingSec.classList.contains('active') ? 'settings' : lastVisitedTab;
@@ -1580,6 +1596,7 @@ function switchBottomTab(tab) {
   if (tab === 'add') {
     if (pendingSec) pendingSec.classList.remove('active');
     if (exportSec) exportSec.classList.remove('active');
+    if (rangeSec) rangeSec.classList.remove('active');
     if (!formSec.classList.contains('active')) {
       settingSec.classList.remove('active');
       if (settingBtn) settingBtn.classList.remove('active');
@@ -1598,6 +1615,7 @@ function switchBottomTab(tab) {
     }
     if (pendingSec) pendingSec.classList.remove('active');
     if (exportSec) exportSec.classList.remove('active');
+    if (rangeSec) rangeSec.classList.remove('active');
     if (!settingSec.classList.contains('active')) {
       formSec.classList.remove('active');
       if (addBtn) { addBtn.classList.remove('active'); addBtn.innerText = '➕'; }
@@ -1616,7 +1634,7 @@ function switchBottomTab(tab) {
     return;
   }
 
-  // 切去 overview / charts / export / list / pending
+  // 切去 overview / charts / range / export / list / pending
   settingSec.classList.remove('active');
   formSec.classList.remove('active');
   if (settingBtn) settingBtn.classList.remove('active');
@@ -1634,6 +1652,7 @@ function switchBottomTab(tab) {
   let animTargets = [];
   if (tab === 'pending') animTargets = [pendingSec];
   else if (tab === 'export') animTargets = [exportSec];
+  else if (tab === 'range') animTargets = [rangeSec];
   else if (tab === 'list') animTargets = [document.getElementById('txListPanel')];
   else if (tab === 'charts') {
     animTargets = (prevTab === 'overview')
@@ -1670,14 +1689,18 @@ function switchBottomTab(tab) {
 function toggleSettingView() {
   const settingSec = document.getElementById('settingSection');
   const formSec = document.getElementById('formSection');
+  const rangeSec = document.getElementById('rangeSection');
   const mainView = document.getElementById('mainDashboardView');
   const sumGrid = document.getElementById('summaryGrid');
   const settingBtn = document.getElementById('settingBtn');
+  const arb = document.getElementById('activeRangeBar');
   const isVisible = settingSec.classList.contains('active');
 
 
   if (!isVisible) {
     formSec.classList.remove('active');
+    if (rangeSec) rangeSec.classList.remove('active');
+    if (arb) arb.classList.remove('show');
     populateSettingForm();
     settingSec.classList.add('active');
     mainView.style.display = 'none';

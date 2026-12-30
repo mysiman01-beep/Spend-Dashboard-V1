@@ -35,7 +35,7 @@
   <script src="./vendor/chart.umd.min.js"></script>
   <script src="./shared/storage.js"></script>
   <script src="./api-client.js"></script>
-  <script src="./shared/sync-engine.js?v=1.8.2"></script>
+  <script src="./shared/sync-engine.js?v=1.9.0"></script>
   <script>
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
       window.addEventListener('load', function() {
@@ -44,7 +44,7 @@
     }
   </script>
 
-  <link rel="stylesheet" href="./css/app.css?v=1.8.2">
+  <link rel="stylesheet" href="./css/app.css?v=1.9.0">
 </head>
 <body data-tab="overview">
   <div id="bgImageLayer"></div>
@@ -88,6 +88,10 @@
       </button>
 
       <div class="ds-nav-label">工具與管理</div>
+      <button type="button" class="ds-nav-item" id="dsNav-range" onclick="switchBottomTab('range')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><path d="M8 15h8"/></svg>
+        <span>自訂區間</span>
+      </button>
       <button type="button" class="ds-nav-item" id="dsNav-pending" onclick="switchBottomTab('pending')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
         <span>待處理交易</span>
@@ -137,10 +141,6 @@
           <button type="button" id="quickMonthLabel" onclick="openYearMonthWheelPicker()" title="滾動選擇年份與月份">2026年 12月</button>
           <button type="button" class="qm-btn" onclick="stepMonth(1)" title="下個月">›</button>
         </div>
-        <button type="button" id="mobileRangePillBtn" onclick="toggleMobileRangeOnly()" title="自訂日期區間">
-          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
-          <span>區間</span>
-        </button>
         <button type="button" id="privacyToggleBtn" onclick="togglePrivacyMask()" title="隱藏／顯示金額（隱私模式）" aria-label="隱私模式">
           <svg id="privacyEyeIcon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
@@ -164,10 +164,6 @@
             <button class="btn-action" id="addTxBtn" onclick="toggleAddTxView()" title="新增記帳">
               <svg class="ui-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
-            <button class="btn-action" id="rangeBtn" onclick="toggleRangePanel()">
-              <svg class="ui-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
-              <span>區間</span>
-            </button>
             <button class="btn-action" id="settingBtn" onclick="toggleSettingView()" title="外觀與設定">
               <svg class="ui-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             </button>
@@ -176,58 +172,18 @@
             </button>
           </div>
         </div>
+      </div>
+    </div>
 
-        <div class="range-panel" id="rangePanel">
-          <div class="range-header">
-            <div class="range-title">
-              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
-              <span>自訂日期區間</span>
-            </div>
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <div class="range-presets">
-                <button type="button" class="range-preset-chip" onclick="applyQuickRangePreset(7)">近 7 日</button>
-                <button type="button" class="range-preset-chip" onclick="applyQuickRangePreset(30)">近 30 日</button>
-                <button type="button" class="range-preset-chip" onclick="applyQuickRangePreset('month')">本月</button>
-                <button type="button" id="rangeQvToggleBtn" class="range-qv-toggle" onclick="toggleSavedRangeQuickView()">區間總覽</button>
-              </div>
-              <button type="button" class="range-close-btn" onclick="closeRangePanel()" title="收起">✕</button>
-            </div>
-          </div>
-
-          <div id="savedRangeQuickView" class="range-qv-list"></div>
-
-          <div class="range-row">
-            <select id="savedRangeSelect" onchange="onSavedRangeSelect()" style="border-radius:11px; font-size:13px;">
-              <option value="">選擇已儲存的日期區間…</option>
-            </select>
-            <button type="button" class="btn-action danger range-pill-btn" onclick="handleDeleteDateRange()" title="刪除已儲存區間">
-              <svg class="ui-ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-              <span>刪除</span>
-            </button>
-          </div>
-
-          <div class="range-date-tray">
-            <div class="range-date-field">
-              <span>開始日期</span>
-              <input type="date" id="startDateInput" onchange="onCustomDateChange()">
-            </div>
-            <div class="range-arrow">
-              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
-            </div>
-            <div class="range-date-field">
-              <span>結束日期</span>
-              <input type="date" id="endDateInput" onchange="onCustomDateChange()">
-            </div>
-          </div>
-
-          <div class="range-row">
-            <input type="text" id="rangeNoteInput" placeholder="區間名稱（例如：日本東京之旅）" style="border-radius:11px; font-size:13px;">
-            <button type="button" class="btn-action primary range-pill-btn" onclick="handleSaveDateRange()">
-              <svg class="ui-ico" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-              <span>儲存區間</span>
-            </button>
-          </div>
-        </div>
+    <!-- 📅 活躍自訂區間提示條（僅啟用自訂區間時顯示，一鍵匯出 PNG 或返回本月） -->
+    <div id="activeRangeBar" role="region" aria-label="目前檢視區間">
+      <div class="arb-info" onclick="switchBottomTab('range')" title="點按切換或編輯區間">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
+        <span id="activeRangeBarText">自訂區間</span>
+      </div>
+      <div class="arb-actions">
+        <button type="button" class="arb-btn" onclick="exportActiveRangeToPng()" title="一鍵匯出呢個區間 PNG">匯出 PNG</button>
+        <button type="button" class="arb-btn arb-exit" onclick="exitRangeModeToMonth()" title="返回月份檢視">返回本月 ✕</button>
       </div>
     </div>
 
@@ -538,7 +494,7 @@
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.8.2 · 修正拖曳誤觸刷新 + 零待機耗電</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.9.0 · 專屬區間頁與一鍵區間匯出</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -712,6 +668,62 @@
         <img id="exportPreviewImg" class="export-preview-img" alt="Export Report Preview">
         <button type="button" class="btn-action primary" style="width:100%; padding:12px; justify-content:center; border-radius:13px;" onclick="shareExportImage()">分享 / 存相簿</button>
       </div>
+    </div>
+
+    <!-- 📅 專屬「自訂區間」分頁（上部設定與即時摘要 + 下部最近與已儲存區間摘要卡） -->
+    <div class="form-section" id="rangeSection">
+      <div class="panel-title">
+        <span class="panel-title-group">
+          <svg class="sf-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><path d="M8 15h8"/></svg>
+          <span>自訂日期區間</span>
+        </span>
+      </div>
+
+      <div class="range-presets-row">
+        <button type="button" class="range-preset-chip" data-preset="7" onclick="applyQuickRangePreset(7)">近 7 日</button>
+        <button type="button" class="range-preset-chip" data-preset="30" onclick="applyQuickRangePreset(30)">近 30 日</button>
+        <button type="button" class="range-preset-chip" data-preset="quarter" onclick="applyQuickRangePreset('quarter')">本季</button>
+        <button type="button" class="range-preset-chip" data-preset="lastMonth" onclick="applyQuickRangePreset('lastMonth')">上月</button>
+        <button type="button" class="range-preset-chip" data-preset="ytd" onclick="applyQuickRangePreset('ytd')">今年至今</button>
+      </div>
+
+      <div class="range-date-tray">
+        <div class="range-date-field">
+          <span>開始日期</span>
+          <input type="date" id="startDateInput" onchange="updateRangeTabLivePreview()">
+        </div>
+        <div class="range-arrow">
+          <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
+        </div>
+        <div class="range-date-field">
+          <span>結束日期</span>
+          <input type="date" id="endDateInput" onchange="updateRangeTabLivePreview()">
+        </div>
+      </div>
+
+      <div class="range-live-preview" id="rangeLivePreview">
+        <div class="rlp-left">
+          <span class="rlp-kicker">所選區間即時摘要</span>
+          <span class="rlp-meta" id="rlpMeta">請選擇開始及結束日期</span>
+        </div>
+        <div class="rlp-total" id="rlpTotal">HK$ 0.0</div>
+      </div>
+
+      <div class="range-row" style="margin-top:10px;">
+        <input type="text" id="rangeNoteInput" placeholder="區間名稱（選填，例如：東京 7 日之旅）" style="border-radius:12px; font-size:13.5px;">
+      </div>
+
+      <div class="range-builder-actions">
+        <button type="button" class="btn-action primary" onclick="applyCurrentRangeAndView()">查看圖表與明細</button>
+        <button type="button" class="btn-action" onclick="handleSaveDateRange()">儲存區間</button>
+        <button type="button" class="btn-action" onclick="exportCurrentRangeToPng()">匯出 PNG</button>
+      </div>
+
+      <div class="range-summary-heading">
+        <h3>最近與已儲存區間</h3>
+        <span id="rangeSummaryCount">載入中…</span>
+      </div>
+      <div id="rangeSummaryCardsList" class="range-summary-list"></div>
     </div>
 
     <!-- 📊 摘要卡片（左右對稱雙卡） -->
@@ -946,6 +958,12 @@
   <!-- ✨「更多」Apple 原生風格懸浮選單 (UIMenu Popover，浮於底部欄上方絕不遮擋) -->
   <div id="moreMenuOverlay" onclick="if(event.target.id==='moreMenuOverlay') closeMoreMenuSheet()">
     <div class="more-popover" role="menu" aria-label="更多功能" onclick="event.stopPropagation()">
+      <button type="button" class="more-menu-row" role="menuitem" onclick="selectMoreMenuAction('range')">
+        <span class="more-row-label">自訂區間</span>
+        <span class="more-row-right">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><path d="M8 15h8"/></svg>
+        </span>
+      </button>
       <button type="button" class="more-menu-row" role="menuitem" onclick="selectMoreMenuAction('settings')">
         <span class="more-row-label">系統設定</span>
         <span class="more-row-right">
@@ -999,9 +1017,9 @@
     <span class="undo-toast-msg" id="undoToastMsg">已刪除紀錄</span>
     <button type="button" class="undo-toast-btn" onclick="undoLastDelete()">復原</button>
   </div>
-  <script src="./js/core.js?v=1.8.2"></script>
-  <script src="./js/transactions.js?v=1.8.2"></script>
-  <script src="./js/charts.js?v=1.8.2"></script>
-  <script src="./js/export.js?v=1.8.2"></script>
+  <script src="./js/core.js?v=1.9.0"></script>
+  <script src="./js/transactions.js?v=1.9.0"></script>
+  <script src="./js/charts.js?v=1.9.0"></script>
+  <script src="./js/export.js?v=1.9.0"></script>
 </body>
 </html>
