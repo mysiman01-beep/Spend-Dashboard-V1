@@ -797,8 +797,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.8.0';
-const APP_BUILD_LABEL = '浮動待處理公仔與 5 格導覽';
+const APP_VERSION = 'v1.8.1';
+const APP_BUILD_LABEL = 'Apple 原生更多選單 + CSV 確認';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
@@ -963,6 +963,10 @@ function openMoreMenuSheet() {
   triggerTabIconSpring('more');
   const overlay = document.getElementById('moreMenuOverlay');
   if (!overlay) return;
+  if (overlay.classList.contains('open')) {
+    overlay.classList.remove('open');
+    return;
+  }
   const count = (pendingList && pendingList.length) ? pendingList.length : 0;
   const pill = document.getElementById('morePendingCountPill');
   if (pill) {
@@ -1556,6 +1560,7 @@ function triggerTabIconSpring(tab) {
 }
 
 function switchBottomTab(tab) {
+  closeMoreMenuSheet();
   const settingSec = document.getElementById('settingSection');
   const formSec = document.getElementById('formSection');
   const pendingSec = document.getElementById('pendingSection');

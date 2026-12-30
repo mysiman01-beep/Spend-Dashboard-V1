@@ -1505,12 +1505,20 @@ function confirmDelete(rowIndex, txId) {
 }
 
 // 📥 一鍵匯出全帳本 CSV 備份（UTF-8 BOM，Excel / Numbers 直接開唔亂碼）
-function exportAllCsvBackup() {
+async function exportAllCsvBackup() {
   const rows = (allData || []).slice().sort((a, b) => (b.dateStr + (b.timeStr || '')).localeCompare(a.dateStr + (a.timeStr || '')));
   if (rows.length === 0) {
     showToast('⚠️ 暫無帳單資料可匯出', 'warn');
     return;
   }
+  const ok = await showIosConfirm({
+    title: '匯出 CSV 完整備份',
+    message: `即將把全部 ${rows.length} 筆記帳紀錄下載為 UTF-8 CSV 檔案（可用 Excel / Numbers 開啟），確定要匯出嗎？`,
+    confirmText: '立即匯出',
+    cancelText: '取消',
+    destructive: false
+  });
+  if (!ok) return;
   const csvCell = (val) => {
     const s = val === null || val === undefined ? '' : String(val);
     return /[",\n\r]/.test(s) ? ('"' + s.replace(/"/g, '""') + '"') : s;
