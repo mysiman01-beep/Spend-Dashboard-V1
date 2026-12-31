@@ -804,8 +804,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.9.1';
-const APP_BUILD_LABEL = '修復區間卡片查看與匯出點擊';
+const APP_VERSION = 'v1.10.0';
+const APP_BUILD_LABEL = 'Liquid Glass 懸浮膠囊導覽列';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
@@ -857,6 +857,7 @@ window.onload = function() {
     setupGestures();
     initPullToRefresh();
     initPendingMascotFab();
+    initBottomBarScrollAutoHide();
     handleInitialDeepLink();
 
     if (window.WowSync) {
@@ -939,11 +940,131 @@ let currentBottomTab = 'overview'; // 'overview' | 'charts' | 'range' | 'export'
 let lastExportDataUrl = '';
 let lastExportFilename = 'expense_report.png';
 
+function setBottomTabBarHidden(hidden) {
+  const bar = document.getElementById('bottomTabBar');
+  if (!bar) return;
+  bar.classList.toggle('tabbar-hidden', Boolean(hidden));
+}
+
+function showBottomTabBar() {
+  setBottomTabBarHidden(false);
+}
+
+// ==========================================
+// 🫧 iOS 26 Liquid Glass 膠囊導覽列：向下捲自動收起・上拉順滑彈出（零待機耗電）
+// ==========================================
+let bottomBarScrollInitDone = false;
+
+function initBottomBarScrollAutoHide() {
+  if (bottomBarScrollInitDone) return;
+  bottomBarScrollInitDone = true;
+
+  let lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+  let accumDelta = 0;
+  let isHidden = false;
+  let rafId = null;
+
+  function onScrollFrame() {
+    rafId = null;
+    if (window.innerWidth >= 1024) return;
+
+    const docEl = document.documentElement;
+    const winH = window.innerHeight || docEl.clientHeight || 0;
+    const scrollH = Math.max(docEl.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    const maxScroll = Math.max(0, scrollH - winH);
+
+    // 頁面內容不足以捲動時，永遠顯示工具列
+    if (maxScroll < 64) {
+      if (isHidden) {
+        isHidden = false;
+        setBottomTabBarHidden(false);
+      }
+      lastY = 0;
+      accumDelta = 0;
+      return;
+    }
+
+    // 鎖死範圍於 [0, maxScroll]，防止 iOS 頂部/底部彈性回彈觸發閃動
+    const rawY = window.scrollY || window.pageYOffset || 0;
+    const y = Math.min(maxScroll, Math.max(0, rawY));
+    const delta = y - lastY;
+    lastY = y;
+
+    // 回到最頂部必顯示
+    if (y <= 18) {
+      accumDelta = 0;
+      if (isHidden) {
+        isHidden = false;
+        setBottomTabBarHidden(false);
+      }
+      return;
+    }
+
+    // 忽略極微細震動或回彈區
+    if (Math.abs(delta) < 1) return;
+    if (rawY > maxScroll - 2) return;
+
+    // 轉向即重置累積距離
+    if ((delta > 0 && accumDelta < 0) || (delta < 0 && accumDelta > 0)) {
+      accumDelta = 0;
+    }
+    accumDelta += delta;
+
+    // 有彈窗開緊時唔收起工具列；若「更多」開緊向下捲就順手關埋選單
+    const moreOverlay = document.getElementById('moreMenuOverlay');
+    const moreOpen = Boolean(moreOverlay && moreOverlay.classList.contains('open'));
+    if (moreOpen) {
+      if (accumDelta > 22) {
+        closeMoreMenuSheet();
+        accumDelta = 0;
+      }
+      return;
+    }
+    const formSec = document.getElementById('formSection');
+    const ymOverlay = document.getElementById('ymWheelOverlay');
+    if ((formSec && formSec.classList.contains('active')) || (ymOverlay && ymOverlay.classList.contains('active'))) {
+      return;
+    }
+
+    // 向下拉 > 16px 且離開頂部 → 順滑向下收起
+    if (accumDelta > 16 && y > 48 && !isHidden) {
+      isHidden = true;
+      accumDelta = 0;
+      setBottomTabBarHidden(true);
+    }
+    // 向上拉 > 10px → 順滑彈返上嚟
+    else if (accumDelta < -10 && isHidden) {
+      isHidden = false;
+      accumDelta = 0;
+      setBottomTabBarHidden(false);
+    }
+  }
+
+  window.addEventListener('scroll', function() {
+    if (rafId !== null) return;
+    rafId = window.requestAnimationFrame(onScrollFrame);
+  }, { passive: true });
+
+  // 監聽外部主動顯示時同步內部 isHidden 狀態
+  const bar = document.getElementById('bottomTabBar');
+  if (bar && typeof MutationObserver !== 'undefined') {
+    const mo = new MutationObserver(function() {
+      isHidden = bar.classList.contains('tabbar-hidden');
+      if (!isHidden) {
+        accumDelta = 0;
+        lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+      }
+    });
+    mo.observe(bar, { attributes: true, attributeFilter: ['class'] });
+  }
+}
+
 function updateBottomTabActive(tabKey) {
   document.body.dataset.tab = tabKey || 'overview';
   const map = {
     overview: 'tabOverview',
     charts: 'tabCharts',
+    add: 'tabAddBtn',
     list: 'tabList',
     range: 'tabMore',
     export: 'tabMore',
@@ -951,10 +1072,26 @@ function updateBottomTabActive(tabKey) {
     settings: 'tabMore',
     more: 'tabMore'
   };
-  ['tabOverview', 'tabCharts', 'tabList', 'tabMore'].forEach(id => {
+  const slotIndexMap = {
+    overview: 0,
+    charts: 1,
+    add: 2,
+    list: 3,
+    range: 4,
+    export: 4,
+    pending: 4,
+    settings: 4,
+    more: 4
+  };
+  ['tabOverview', 'tabCharts', 'tabAddBtn', 'tabList', 'tabMore'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('active', id === map[tabKey]);
   });
+  const bar = document.getElementById('bottomTabBar');
+  if (bar) {
+    const idx = Object.prototype.hasOwnProperty.call(slotIndexMap, tabKey) ? slotIndexMap[tabKey] : 0;
+    bar.style.setProperty('--active-tab-idx', String(idx));
+  }
   ['overview', 'charts', 'list', 'range', 'pending', 'export', 'settings'].forEach(k => {
     const dsEl = document.getElementById('dsNav-' + k);
     if (dsEl) dsEl.classList.toggle('active', k === tabKey);
@@ -968,6 +1105,7 @@ function updateBottomTabActive(tabKey) {
 // ✨「更多」iOS 底部彈出功能選單
 // ==========================================
 function openMoreMenuSheet() {
+  showBottomTabBar();
   triggerTabIconSpring('more');
   const overlay = document.getElementById('moreMenuOverlay');
   if (!overlay) return;
@@ -1569,6 +1707,7 @@ function triggerIosTabTransition(elements) {
 function triggerTabIconSpring(tab) {
   const selectors = [
     `#bottomTabBar .tab-item[data-tab="${tab}"] .tab-ico`,
+    `#bottomTabBar .tab-add-btn[data-tab="${tab}"] .tab-ico`,
     `#desktopSidebar .ds-nav-item[data-tab="${tab}"] .ds-ico`
   ];
   selectors.forEach(sel => {
@@ -1581,6 +1720,7 @@ function triggerTabIconSpring(tab) {
 }
 
 function switchBottomTab(tab) {
+  showBottomTabBar();
   closeMoreMenuSheet();
   const settingSec = document.getElementById('settingSection');
   const formSec = document.getElementById('formSection');

@@ -839,6 +839,8 @@ function toggleAddTxView() {
     }
     addBtn.classList.add('active');
     addBtn.innerText = '✕';
+    if (typeof showBottomTabBar === 'function') showBottomTabBar();
+    if (typeof updateBottomTabActive === 'function') updateBottomTabActive('add');
   } else {
     formSec.classList.remove('active');
     if (backdrop) backdrop.classList.remove('show');
@@ -846,6 +848,8 @@ function toggleAddTxView() {
     sumGrid.style.display = 'grid';
     addBtn.classList.remove('active');
     addBtn.innerText = '➕';
+    if (typeof showBottomTabBar === 'function') showBottomTabBar();
+    if (typeof updateBottomTabActive === 'function') updateBottomTabActive(currentBottomTab);
     updateDashboard();
     applyBottomTabVisibility();
   }

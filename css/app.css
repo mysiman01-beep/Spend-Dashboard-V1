@@ -970,44 +970,90 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
 .date-group-total { color: var(--text); font-weight: 700; }
 .date-group-total.is-refund { color: #10b981; }
 
-/* 📱 底部固定導覽列 (Apple 黃金對稱 2 + 1 + 2 佈局，＋ 掣絕對置中) */
+/* 📱 iOS 26 Liquid Glass 懸浮半透明純圖示 5 格膠囊導覽列（向下拉收起・上拉順滑彈出） */
 #bottomTabBar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 50%;
+  bottom: calc(12px + max(0px, env(safe-area-inset-bottom, 0px) - 6px));
   z-index: 9000;
+  width: min(352px, calc(100vw - 36px));
+  height: 56px;
+  padding: 4px;
+  border-radius: 999px;
   display: grid;
-  grid-template-columns: repeat(2, 1fr) 58px repeat(2, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   align-items: center;
-  padding: 5px 8px max(8px, calc(env(safe-area-inset-bottom, 0px) - 14px));
-  background: rgba(255, 255, 255, 0.90);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border-top: 1px solid rgba(226, 232, 240, 0.9);
-  box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+  background: linear-gradient(180deg, rgba(244, 246, 250, 0.54) 0%, rgba(226, 232, 240, 0.44) 100%);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.66);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.82),
+    inset 0 -1.5px 2px rgba(15, 23, 42, 0.08),
+    0 12px 32px rgba(15, 23, 42, 0.16),
+    0 2px 8px rgba(15, 23, 42, 0.08);
+  transform: translate3d(-50%, 0, 0) scale(1);
+  opacity: 1;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease;
+  will-change: transform, opacity;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
-.tab-item {
+#bottomTabBar.tabbar-hidden {
+  transform: translate3d(-50%, calc(100% + 28px + env(safe-area-inset-bottom, 0px)), 0) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.22s ease;
+}
+#tabActivePill {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 5);
+  height: calc(100% - 8px);
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.92),
+    0 2px 10px rgba(15, 23, 42, 0.09);
+  transform: translate3d(calc(var(--active-tab-idx, 0) * 100%), 0, 0);
+  transition: transform 0.36s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.2s ease;
+}
+.tab-item,
+.tab-add-btn {
   position: relative;
+  z-index: 1;
   border: none;
   background: transparent;
-  color: var(--text-muted);
+  width: 100%;
+  height: 48px;
+  padding: 0;
+  border-radius: 999px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 4px 0;
-  font-size: 10.5px;
-  font-weight: 600;
   cursor: pointer;
   min-width: 0;
+  color: rgba(15, 23, 42, 0.68);
+  transition: color 0.18s ease, transform 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.tab-item:active,
+.tab-add-btn:active {
+  transform: scale(0.88);
 }
 .tab-badge {
   display: none;
   position: absolute;
-  top: 0px;
-  right: calc(50% - 18px);
+  top: 6px;
+  right: calc(50% - 17px);
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
@@ -1021,40 +1067,41 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45);
 }
 .tab-badge.show { display: inline-block; }
-.tab-item .tab-ico {
-  width: 22px;
-  height: 22px;
+.tab-item .tab-ico,
+.tab-add-btn .tab-ico {
+  width: 24px;
+  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
-.tab-item .tab-ico svg {
-  width: 21px;
-  height: 21px;
+.tab-item .tab-ico svg,
+.tab-add-btn .tab-ico svg {
+  width: 23px;
+  height: 23px;
   stroke: currentColor;
   fill: none;
-  stroke-width: 1.9;
+  stroke-width: 1.95;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.tab-item.active { color: var(--primary); font-weight: 700; }
-.tab-add-btn {
-  width: 46px;
-  height: 46px;
-  margin: -18px auto 0;
-  border-radius: 999px;
-  border: none;
-  background: var(--primary);
-  color: #fff;
-  font-size: 24px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
-  cursor: pointer;
+.tab-item.active {
+  color: var(--primary);
 }
-.tab-add-btn:active { transform: scale(0.95); }
+.tab-item.active .tab-ico svg {
+  stroke-width: 2.2;
+}
+.tab-add-btn {
+  color: var(--primary);
+}
+.tab-add-btn .tab-ico svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 2.1;
+}
+.tab-add-btn.active {
+  color: var(--primary);
+}
 
 /* 📤 報表圖片匯出工作室 (Export Studio) */
 .export-opt-grid {
@@ -1171,9 +1218,6 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
 }
 .day-cell:not(.has-expense):not(.today) .day-num {
   opacity: 0.48;
-}
-.tab-add-btn {
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 42%, transparent);
 }
 
 /* 🧭 頂部極簡月份快捷切換膠囊 */
@@ -1303,8 +1347,25 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
     border-color: rgba(148, 163, 184, 0.22) !important;
   }
   #bottomTabBar {
-    background: rgba(15, 23, 42, 0.88);
-    border-top-color: rgba(51, 65, 85, 0.85);
+    background: linear-gradient(180deg, rgba(44, 48, 58, 0.56) 0%, rgba(24, 28, 36, 0.48) 100%);
+    border-color: rgba(255, 255, 255, 0.24);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.30),
+      inset 0 -1.5px 2px rgba(0, 0, 0, 0.36),
+      0 14px 36px rgba(0, 0, 0, 0.44),
+      0 2px 10px rgba(0, 0, 0, 0.24);
+  }
+  #tabActivePill {
+    background: rgba(255, 255, 255, 0.19);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.28),
+      0 2px 10px rgba(0, 0, 0, 0.22);
+  }
+  .tab-item {
+    color: rgba(248, 250, 252, 0.72);
+  }
+  .tab-item.active {
+    color: #ffffff;
   }
   #quickMonthBar {
     background: rgba(30, 41, 59, 0.82);
@@ -1572,10 +1633,8 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
 @media (min-width: 768px) and (max-width: 1023px) {
   .container { max-width: 680px; }
   #bottomTabBar {
-    left: 50%; right: auto; transform: translateX(-50%);
-    width: 540px; bottom: 14px; border-radius: 22px; padding: 6px 12px;
-    border: 1px solid rgba(226, 232, 240, 0.9);
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+    width: 396px;
+    bottom: 16px;
   }
 }
 
@@ -3724,8 +3783,8 @@ body.privacy-masked .range-qv-amt {
 }
 .more-popover {
   position: fixed;
-  right: 12px;
-  bottom: calc(68px + max(0px, env(safe-area-inset-bottom, 0px) - 8px));
+  right: max(18px, calc(50vw - 176px));
+  bottom: calc(78px + max(0px, env(safe-area-inset-bottom, 0px) - 6px));
   width: 236px;
   border-radius: 16px;
   overflow: hidden;
@@ -3820,8 +3879,8 @@ body.privacy-masked .range-qv-amt {
 
 @media (min-width: 768px) and (max-width: 1023px) {
   .more-popover {
-    right: max(16px, calc(50vw - 270px));
-    bottom: 84px;
+    right: max(18px, calc(50vw - 198px));
+    bottom: 82px;
   }
 }
 

@@ -35,7 +35,7 @@
   <script src="./vendor/chart.umd.min.js"></script>
   <script src="./shared/storage.js"></script>
   <script src="./api-client.js"></script>
-  <script src="./shared/sync-engine.js?v=1.9.1"></script>
+  <script src="./shared/sync-engine.js?v=1.10.0"></script>
   <script>
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
       window.addEventListener('load', function() {
@@ -44,7 +44,7 @@
     }
   </script>
 
-  <link rel="stylesheet" href="./css/app.css?v=1.9.1">
+  <link rel="stylesheet" href="./css/app.css?v=1.10.0">
 </head>
 <body data-tab="overview">
   <div id="bgImageLayer"></div>
@@ -494,7 +494,7 @@
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.9.1 · 修復區間卡片查看與匯出點擊</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.10.0 · Liquid Glass 懸浮膠囊導覽列</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -993,33 +993,32 @@
     </div>
   </div>
 
-  <!-- 📱 Apple 黃金 5 格對稱底部導覽列（總覽 ｜ 圖表 ｜ ＋ ｜ 明細 ｜ 更多） -->
-  <nav id="bottomTabBar" aria-label="Bottom Navigation">
-    <button type="button" class="tab-item active" id="tabOverview" data-tab="overview" onclick="switchBottomTab('overview')">
-      <span class="tab-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="M8 14h2M14 14h2M8 18h2"/></svg></span>
-      <span>總覽</span>
+  <!-- 📱 iOS 26 Liquid Glass 懸浮半透明純圖示 5 格膠囊導覽列（向下捲自動收起・上拉彈出） -->
+  <nav id="bottomTabBar" aria-label="Bottom Navigation" style="--active-tab-idx:0;">
+    <div id="tabActivePill" aria-hidden="true"></div>
+    <button type="button" class="tab-item active" id="tabOverview" data-tab="overview" onclick="switchBottomTab('overview')" aria-label="總覽" title="總覽">
+      <span class="tab-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3.2"/><path d="M8 2.2v3.6M16 2.2v3.6M3 10h18"/><path d="M8 14h2M14 14h2M8 17.5h2"/></svg></span>
     </button>
-    <button type="button" class="tab-item" id="tabCharts" data-tab="charts" onclick="switchBottomTab('charts')">
+    <button type="button" class="tab-item" id="tabCharts" data-tab="charts" onclick="switchBottomTab('charts')" aria-label="圖表" title="圖表">
       <span class="tab-ico"><svg viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span>
-      <span>圖表</span>
     </button>
-    <button type="button" class="tab-add-btn" id="tabAddBtn" data-tab="add" onclick="switchBottomTab('add')" title="新增記帳">＋</button>
-    <button type="button" class="tab-item" id="tabList" data-tab="list" onclick="switchBottomTab('list')">
+    <button type="button" class="tab-add-btn" id="tabAddBtn" data-tab="add" onclick="switchBottomTab('add')" aria-label="新增記帳" title="新增記帳">
+      <span class="tab-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>
+    </button>
+    <button type="button" class="tab-item" id="tabList" data-tab="list" onclick="switchBottomTab('list')" aria-label="明細" title="明細">
       <span class="tab-ico"><svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v15l-3-2-3 2-2-2-2 2-3-2-3 2V5a1 1 0 0 1 1-1z"/><path d="M8 9h8M8 13h6"/></svg></span>
-      <span>明細</span>
     </button>
-    <button type="button" class="tab-item" id="tabMore" data-tab="more" onclick="openMoreMenuSheet()">
-      <span class="tab-ico"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg></span>
-      <span>更多</span>
+    <button type="button" class="tab-item" id="tabMore" data-tab="more" onclick="openMoreMenuSheet()" aria-label="更多" title="更多">
+      <span class="tab-ico"><svg viewBox="0 0 24 24"><circle cx="5.8" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="18.2" cy="12" r="1.9" fill="currentColor" stroke="none"/></svg></span>
     </button>
   </nav>
   <div id="undoToastBar" role="status" aria-live="polite">
     <span class="undo-toast-msg" id="undoToastMsg">已刪除紀錄</span>
     <button type="button" class="undo-toast-btn" onclick="undoLastDelete()">復原</button>
   </div>
-  <script src="./js/core.js?v=1.9.1"></script>
-  <script src="./js/transactions.js?v=1.9.1"></script>
-  <script src="./js/charts.js?v=1.9.1"></script>
-  <script src="./js/export.js?v=1.9.1"></script>
+  <script src="./js/core.js?v=1.10.0"></script>
+  <script src="./js/transactions.js?v=1.10.0"></script>
+  <script src="./js/charts.js?v=1.10.0"></script>
+  <script src="./js/export.js?v=1.10.0"></script>
 </body>
 </html>
