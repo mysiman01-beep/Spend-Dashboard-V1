@@ -35,7 +35,7 @@
   <script src="./vendor/chart.umd.min.js"></script>
   <script src="./shared/storage.js"></script>
   <script src="./api-client.js"></script>
-  <script src="./shared/sync-engine.js?v=1.10.1"></script>
+  <script src="./shared/sync-engine.js?v=1.10.2"></script>
   <script>
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
       window.addEventListener('load', function() {
@@ -44,7 +44,7 @@
     }
   </script>
 
-  <link rel="stylesheet" href="./css/app.css?v=1.10.1">
+  <link rel="stylesheet" href="./css/app.css?v=1.10.2">
 </head>
 <body data-tab="overview">
   <div id="bgImageLayer"></div>
@@ -494,7 +494,7 @@
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.10.1 · 高透玻璃膠囊 + Apple 左右彈開流暢動畫</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.10.2 · 極透玻璃膠囊 + 低耗電 GPU 優化</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -1016,9 +1016,9 @@
     <span class="undo-toast-msg" id="undoToastMsg">已刪除紀錄</span>
     <button type="button" class="undo-toast-btn" onclick="undoLastDelete()">復原</button>
   </div>
-  <script src="./js/core.js?v=1.10.1"></script>
-  <script src="./js/transactions.js?v=1.10.1"></script>
-  <script src="./js/charts.js?v=1.10.1"></script>
-  <script src="./js/export.js?v=1.10.1"></script>
+  <script src="./js/core.js?v=1.10.2"></script>
+  <script src="./js/transactions.js?v=1.10.2"></script>
+  <script src="./js/charts.js?v=1.10.2"></script>
+  <script src="./js/export.js?v=1.10.2"></script>
 </body>
 </html>

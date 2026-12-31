@@ -804,8 +804,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.10.1';
-const APP_BUILD_LABEL = '高透玻璃膠囊 + Apple 左右彈開流暢動畫';
+const APP_VERSION = 'v1.10.2';
+const APP_BUILD_LABEL = '極透玻璃膠囊 + 低耗電 GPU 優化';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
@@ -940,10 +940,22 @@ let currentBottomTab = 'overview'; // 'overview' | 'charts' | 'range' | 'export'
 let lastExportDataUrl = '';
 let lastExportFilename = 'expense_report.png';
 
+const bottomBarScrollState = {
+  isHidden: false,
+  accumDelta: 0,
+  lastY: 0
+};
+
 function setBottomTabBarHidden(hidden) {
+  const next = Boolean(hidden);
+  if (bottomBarScrollState.isHidden === next) return;
+  bottomBarScrollState.isHidden = next;
+  bottomBarScrollState.accumDelta = 0;
+  if (!next) {
+    bottomBarScrollState.lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+  }
   const bar = document.getElementById('bottomTabBar');
-  if (!bar) return;
-  bar.classList.toggle('tabbar-hidden', Boolean(hidden));
+  if (bar) bar.classList.toggle('tabbar-hidden', next);
 }
 
 function showBottomTabBar() {
@@ -951,7 +963,7 @@ function showBottomTabBar() {
 }
 
 // ==========================================
-// 🫧 iOS 26 Liquid Glass 膠囊導覽列：向下捲自動收起・上拉順滑彈出（零待機耗電）
+// 🫧 iOS 26 Liquid Glass 膠囊導覽列：向下捲自動收起・上拉順滑彈出（零待機耗電・零 Observer）
 // ==========================================
 let bottomBarScrollInitDone = false;
 
@@ -959,9 +971,7 @@ function initBottomBarScrollAutoHide() {
   if (bottomBarScrollInitDone) return;
   bottomBarScrollInitDone = true;
 
-  let lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
-  let accumDelta = 0;
-  let isHidden = false;
+  bottomBarScrollState.lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
   let rafId = null;
 
   function onScrollFrame() {
@@ -975,48 +985,40 @@ function initBottomBarScrollAutoHide() {
 
     // 頁面內容不足以捲動時，永遠顯示工具列
     if (maxScroll < 64) {
-      if (isHidden) {
-        isHidden = false;
-        setBottomTabBarHidden(false);
-      }
-      lastY = 0;
-      accumDelta = 0;
+      if (bottomBarScrollState.isHidden) setBottomTabBarHidden(false);
+      bottomBarScrollState.lastY = 0;
+      bottomBarScrollState.accumDelta = 0;
       return;
     }
 
     // 鎖死範圍於 [0, maxScroll]，防止 iOS 頂部/底部彈性回彈觸發閃動
     const rawY = window.scrollY || window.pageYOffset || 0;
     const y = Math.min(maxScroll, Math.max(0, rawY));
-    const delta = y - lastY;
-    lastY = y;
+    const delta = y - bottomBarScrollState.lastY;
+    bottomBarScrollState.lastY = y;
 
     // 回到最頂部必顯示
     if (y <= 18) {
-      accumDelta = 0;
-      if (isHidden) {
-        isHidden = false;
-        setBottomTabBarHidden(false);
-      }
+      bottomBarScrollState.accumDelta = 0;
+      if (bottomBarScrollState.isHidden) setBottomTabBarHidden(false);
       return;
     }
 
-    // 忽略極微細震動或回彈區
-    if (Math.abs(delta) < 1) return;
-    if (rawY > maxScroll - 2) return;
+    // 忽略極微細震動或底部回彈區
+    if (Math.abs(delta) < 1 || rawY > maxScroll - 2) return;
 
     // 轉向即重置累積距離
-    if ((delta > 0 && accumDelta < 0) || (delta < 0 && accumDelta > 0)) {
-      accumDelta = 0;
+    if ((delta > 0 && bottomBarScrollState.accumDelta < 0) || (delta < 0 && bottomBarScrollState.accumDelta > 0)) {
+      bottomBarScrollState.accumDelta = 0;
     }
-    accumDelta += delta;
+    bottomBarScrollState.accumDelta += delta;
 
     // 有彈窗開緊時唔收起工具列；若「更多」開緊向下捲就順手關埋選單
     const moreOverlay = document.getElementById('moreMenuOverlay');
-    const moreOpen = Boolean(moreOverlay && moreOverlay.classList.contains('open'));
-    if (moreOpen) {
-      if (accumDelta > 22) {
+    if (moreOverlay && moreOverlay.classList.contains('open')) {
+      if (bottomBarScrollState.accumDelta > 22) {
         closeMoreMenuSheet();
-        accumDelta = 0;
+        bottomBarScrollState.accumDelta = 0;
       }
       return;
     }
@@ -1026,16 +1028,12 @@ function initBottomBarScrollAutoHide() {
       return;
     }
 
-    // 向下拉 > 16px 且離開頂部 → 順滑向下收起
-    if (accumDelta > 16 && y > 48 && !isHidden) {
-      isHidden = true;
-      accumDelta = 0;
+    // 向下拉 > 16px 且離開頂部 → 左右柔和收合並進入 GPU 休眠
+    if (bottomBarScrollState.accumDelta > 16 && y > 48 && !bottomBarScrollState.isHidden) {
       setBottomTabBarHidden(true);
     }
-    // 向上拉 > 10px → 順滑彈返上嚟
-    else if (accumDelta < -10 && isHidden) {
-      isHidden = false;
-      accumDelta = 0;
+    // 向上拉 > 10px → 左右流暢彈開
+    else if (bottomBarScrollState.accumDelta < -10 && bottomBarScrollState.isHidden) {
       setBottomTabBarHidden(false);
     }
   }
@@ -1044,19 +1042,6 @@ function initBottomBarScrollAutoHide() {
     if (rafId !== null) return;
     rafId = window.requestAnimationFrame(onScrollFrame);
   }, { passive: true });
-
-  // 監聽外部主動顯示時同步內部 isHidden 狀態
-  const bar = document.getElementById('bottomTabBar');
-  if (bar && typeof MutationObserver !== 'undefined') {
-    const mo = new MutationObserver(function() {
-      isHidden = bar.classList.contains('tabbar-hidden');
-      if (!isHidden) {
-        accumDelta = 0;
-        lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
-      }
-    });
-    mo.observe(bar, { attributes: true, attributeFilter: ['class'] });
-  }
 }
 
 function updateBottomTabActive(tabKey) {
