@@ -970,7 +970,7 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
 .date-group-total { color: var(--text); font-weight: 700; }
 .date-group-total.is-refund { color: #10b981; }
 
-/* 📱 iOS 26 Liquid Glass 懸浮半透明純圖示 5 格膠囊導覽列（向下拉收起・上拉順滑彈出） */
+/* 📱 iOS 26 Liquid Glass 高透懸浮純圖示 5 格膠囊導覽列（左右向外彈開／向內柔和收合） */
 #bottomTabBar {
   position: fixed;
   left: 50%;
@@ -983,32 +983,33 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: center;
-  background: linear-gradient(180deg, rgba(244, 246, 250, 0.54) 0%, rgba(226, 232, 240, 0.44) 100%);
-  backdrop-filter: blur(22px) saturate(190%);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.66);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(235, 240, 248, 0.20) 100%);
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.56);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.82),
-    inset 0 -1.5px 2px rgba(15, 23, 42, 0.08),
-    0 12px 32px rgba(15, 23, 42, 0.16),
-    0 2px 8px rgba(15, 23, 42, 0.08);
-  transform: translate3d(-50%, 0, 0) scale(1);
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.78),
+    inset 0 -1.5px 2px rgba(15, 23, 42, 0.06),
+    0 10px 28px rgba(15, 23, 42, 0.13),
+    0 2px 6px rgba(15, 23, 42, 0.06);
+  transform-origin: center center;
+  transform: translate3d(-50%, 0, 0) scaleX(1) scaleY(1);
   opacity: 1;
   transition:
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.26s ease;
+    transform 0.60s cubic-bezier(0.22, 1.12, 0.36, 1),
+    opacity 0.42s cubic-bezier(0.25, 0.1, 0.25, 1);
   will-change: transform, opacity;
   touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
 }
 #bottomTabBar.tabbar-hidden {
-  transform: translate3d(-50%, calc(100% + 28px + env(safe-area-inset-bottom, 0px)), 0) scale(0.92);
+  transform: translate3d(-50%, 8px, 0) scaleX(0.42) scaleY(0.88);
   opacity: 0;
   pointer-events: none;
   transition:
-    transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.22s ease;
+    transform 0.50s cubic-bezier(0.32, 0, 0.18, 1),
+    opacity 0.38s cubic-bezier(0.32, 0, 0.2, 1);
 }
 #tabActivePill {
   position: absolute;
@@ -1019,12 +1020,19 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   border-radius: 999px;
   pointer-events: none;
   z-index: 0;
-  background: rgba(255, 255, 255, 0.68);
+  background: rgba(255, 255, 255, 0.42);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.92),
-    0 2px 10px rgba(15, 23, 42, 0.09);
-  transform: translate3d(calc(var(--active-tab-idx, 0) * 100%), 0, 0);
-  transition: transform 0.36s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.2s ease;
+    inset 0 1px 1px rgba(255, 255, 255, 0.86),
+    0 2px 8px rgba(15, 23, 42, 0.07);
+  transform: translate3d(calc(var(--active-tab-idx, 0) * 100%), 0, 0) scale(1);
+  opacity: 1;
+  transition:
+    transform 0.48s cubic-bezier(0.22, 1.10, 0.36, 1),
+    opacity 0.34s ease;
+}
+#bottomTabBar.tabbar-hidden #tabActivePill {
+  transform: translate3d(calc(var(--active-tab-idx, 0) * 100%), 0, 0) scale(0.72);
+  opacity: 0;
 }
 .tab-item,
 .tab-add-btn {
@@ -1041,13 +1049,42 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   justify-content: center;
   cursor: pointer;
   min-width: 0;
-  color: rgba(15, 23, 42, 0.68);
-  transition: color 0.18s ease, transform 0.14s ease;
+  color: rgba(15, 23, 42, 0.78);
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    transform 0.62s cubic-bezier(0.22, 1.10, 0.36, 1),
+    opacity 0.44s ease,
+    color 0.18s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.tab-item:active,
-.tab-add-btn:active {
+#bottomTabBar:not(.tabbar-hidden) #tabOverview,
+#bottomTabBar:not(.tabbar-hidden) #tabMore {
+  transition-delay: 0.04s, 0.04s, 0s;
+}
+#bottomTabBar:not(.tabbar-hidden) #tabCharts,
+#bottomTabBar:not(.tabbar-hidden) #tabList {
+  transition-delay: 0.015s, 0.015s, 0s;
+}
+#bottomTabBar.tabbar-hidden .tab-item,
+#bottomTabBar.tabbar-hidden .tab-add-btn {
+  opacity: 0;
+  transition:
+    transform 0.46s cubic-bezier(0.32, 0, 0.18, 1),
+    opacity 0.30s ease,
+    color 0.18s ease;
+  transition-delay: 0s;
+}
+#bottomTabBar.tabbar-hidden #tabOverview { transform: translate3d(28px, 0, 0) scale(0.78); }
+#bottomTabBar.tabbar-hidden #tabCharts   { transform: translate3d(13px, 0, 0) scale(0.84); }
+#bottomTabBar.tabbar-hidden #tabAddBtn   { transform: translate3d(0, 0, 0) scale(0.82); }
+#bottomTabBar.tabbar-hidden #tabList     { transform: translate3d(-13px, 0, 0) scale(0.84); }
+#bottomTabBar.tabbar-hidden #tabMore     { transform: translate3d(-28px, 0, 0) scale(0.78); }
+#bottomTabBar:not(.tabbar-hidden) .tab-item:active,
+#bottomTabBar:not(.tabbar-hidden) .tab-add-btn:active {
   transform: scale(0.88);
+  transition-duration: 0.12s;
+  transition-delay: 0s;
 }
 .tab-badge {
   display: none;
@@ -1347,22 +1384,22 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
     border-color: rgba(148, 163, 184, 0.22) !important;
   }
   #bottomTabBar {
-    background: linear-gradient(180deg, rgba(44, 48, 58, 0.56) 0%, rgba(24, 28, 36, 0.48) 100%);
-    border-color: rgba(255, 255, 255, 0.24);
+    background: linear-gradient(180deg, rgba(46, 52, 66, 0.32) 0%, rgba(18, 22, 32, 0.24) 100%);
+    border-color: rgba(255, 255, 255, 0.22);
     box-shadow:
-      inset 0 1.5px 1px rgba(255, 255, 255, 0.30),
-      inset 0 -1.5px 2px rgba(0, 0, 0, 0.36),
-      0 14px 36px rgba(0, 0, 0, 0.44),
-      0 2px 10px rgba(0, 0, 0, 0.24);
+      inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28),
+      inset 0 -1.5px 2px rgba(0, 0, 0, 0.32),
+      0 12px 32px rgba(0, 0, 0, 0.38),
+      0 2px 8px rgba(0, 0, 0, 0.22);
   }
   #tabActivePill {
-    background: rgba(255, 255, 255, 0.19);
+    background: rgba(255, 255, 255, 0.15);
     box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.28),
-      0 2px 10px rgba(0, 0, 0, 0.22);
+      inset 0 1px 1px rgba(255, 255, 255, 0.26),
+      0 2px 8px rgba(0, 0, 0, 0.20);
   }
   .tab-item {
-    color: rgba(248, 250, 252, 0.72);
+    color: rgba(248, 250, 252, 0.80);
   }
   .tab-item.active {
     color: #ffffff;

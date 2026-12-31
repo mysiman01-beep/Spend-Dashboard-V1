@@ -804,8 +804,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.10.0';
-const APP_BUILD_LABEL = 'Liquid Glass 懸浮膠囊導覽列';
+const APP_VERSION = 'v1.10.1';
+const APP_BUILD_LABEL = '高透玻璃膠囊 + Apple 左右彈開流暢動畫';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
