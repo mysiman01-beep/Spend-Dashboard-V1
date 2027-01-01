@@ -1638,6 +1638,7 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
 /* 💻 High-End 電腦版設計（macOS × iOS 風格，≥ 1024px 自動啟用） */
 @media (min-width: 1024px) {
   body {
+    padding-left: 84px;
     padding-bottom: 28px !important;
   }
 
@@ -1918,27 +1919,36 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   /* 隱藏手機底部列 */
   #bottomTabBar { display: none !important; }
 
-  /* 2. 右側主工作區（固定對齊收合後 68px 側欄，展開時側欄浮覆其上，完全零重排！） */
+  /* 2. 右側主工作區（配合 body padding-left: 84px，令整個儀表板同圖表於螢幕正中對齊，展開側欄時浮覆其上零重排） */
   .container {
-    margin-left: 100px;
+    margin-left: auto;
     margin-right: auto;
-    max-width: 1560px;
-    width: calc(100vw - 124px);
+    max-width: 1360px;
+    width: min(1360px, calc(100% - 24px));
     padding: 20px 24px 32px;
     z-index: auto;
   }
 
-  /* 3. 頂部 Apple Command Bar */
+  /* 3. 頂部 Apple Command Bar（標題直接放喺主畫面左上方，唔再收喺側欄） */
   .header {
     flex-direction: row;
     flex-wrap: wrap;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     gap: 12px;
     margin-bottom: 18px;
     padding: 0;
   }
-  .header h1 { display: none; }
+  .header h1 {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 auto 0 0;
+    padding: 6px 14px;
+    border-radius: 14px;
+    cursor: pointer;
+    color: var(--text);
+    white-space: nowrap;
+  }
   #quickMonthBar {
     padding: 4px 8px;
     gap: 6px;
@@ -2036,12 +2046,14 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
     padding-right: 4px;
   }
 
-  /* 6. 圖表頁 Bento 2×3 均勻矩陣（頂部全寬日曆/年圖，下方 6 張圖表 2 欄對齊） */
+  /* 6. 圖表頁 Bento 2×3 置中均勻矩陣（所有圖表與環形圖卡片內部視覺置中） */
   body[data-tab="charts"] #mainView {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 18px;
     align-items: start;
+    max-width: 1180px;
+    margin: 0 auto;
   }
   body[data-tab="charts"] #calendarView,
   body[data-tab="charts"] #dailyTrendViewCard,
@@ -2061,6 +2073,15 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
     margin-bottom: 0;
     min-width: 0;
   }
+  .panel-card .chart-container {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .panel-card .chart-container.apple-doughnut-mode {
+    max-width: 540px;
+    margin: 0 auto;
+    justify-content: center;
+  }
 
   /* 7. 明細頁全寬舒適閱讀 */
   body[data-tab="list"] #txListPanel {
@@ -2068,8 +2089,8 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
     margin: 0 auto;
   }
 
-  /* 8. 待處理 / 匯出 / 設定置中寬度 */
-  #pendingSection, #exportSection, #settingSection {
+  /* 8. 待處理 / 匯出 / 區間 / 設定置中寬度 */
+  #pendingSection, #exportSection, #settingSection, #rangeSection {
     max-width: 780px;
     margin-left: auto;
     margin-right: auto;

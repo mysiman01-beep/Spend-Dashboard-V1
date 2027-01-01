@@ -35,7 +35,7 @@
   <script src="./vendor/chart.umd.min.js"></script>
   <script src="./shared/storage.js"></script>
   <script src="./api-client.js"></script>
-  <script src="./shared/sync-engine.js?v=1.11.0"></script>
+  <script src="./shared/sync-engine.js?v=1.11.1"></script>
   <script>
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
       window.addEventListener('load', function() {
@@ -44,7 +44,7 @@
     }
   </script>
 
-  <link rel="stylesheet" href="./css/app.css?v=1.11.0">
+  <link rel="stylesheet" href="./css/app.css?v=1.11.1">
 </head>
 <body data-tab="overview">
   <div id="bgImageLayer"></div>
@@ -67,12 +67,6 @@
 
   <!-- 💻 電腦版左側毛玻璃 macOS 自動收合圖示側欄（懸停自動順滑展開） -->
   <aside id="desktopSidebar" aria-label="主導覽">
-    <div class="ds-brand" onclick="switchBottomTab('overview')" title="回到總覽">
-      <span class="ds-brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3.2"/><path d="M16 12h5"/><circle cx="16.5" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>
-      </span>
-      <span class="ds-brand-text ds-label" id="dsBrandTitle">💸知止</span>
-    </div>
     <button type="button" class="ds-add-btn" onclick="switchBottomTab('add')" title="新增記帳 (N)">
       <span class="ds-ico-wrap" aria-hidden="true">
         <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -110,7 +104,7 @@
         <span class="ds-label">匯出報表</span>
       </button>
       <button type="button" class="ds-nav-item" id="dsNav-settings" onclick="switchBottomTab('settings')" title="外觀與設定">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span class="ds-label">外觀與設定</span>
       </button>
     </div>
@@ -145,7 +139,7 @@
 
 
     <div class="header">
-      <h1 id="mainHeaderTitle">⚡ WoW Dashboard HKD$ 🪙</h1>
+      <h1 id="mainHeaderTitle" onclick="switchBottomTab('overview')" title="回到總覽">⚡ WoW Dashboard HKD$ 🪙</h1>
       <div class="mobile-header-pills">
         <div id="quickMonthBar">
           <button type="button" class="qm-btn" onclick="stepMonth(-1)" title="上個月">‹</button>
@@ -505,7 +499,7 @@
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.11.0 · 柔緩動效 + 電腦版自動收合圖示側欄</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.11.1 · 電腦版圖表置中 + 標題外露顯示</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -1027,9 +1021,9 @@
     <span class="undo-toast-msg" id="undoToastMsg">已刪除紀錄</span>
     <button type="button" class="undo-toast-btn" onclick="undoLastDelete()">復原</button>
   </div>
-  <script src="./js/core.js?v=1.11.0"></script>
-  <script src="./js/transactions.js?v=1.11.0"></script>
-  <script src="./js/charts.js?v=1.11.0"></script>
-  <script src="./js/export.js?v=1.11.0"></script>
+  <script src="./js/core.js?v=1.11.1"></script>
+  <script src="./js/transactions.js?v=1.11.1"></script>
+  <script src="./js/charts.js?v=1.11.1"></script>
+  <script src="./js/export.js?v=1.11.1"></script>
 </body>
 </html>
