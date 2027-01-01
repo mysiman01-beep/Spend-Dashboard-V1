@@ -35,7 +35,7 @@
   <script src="./vendor/chart.umd.min.js"></script>
   <script src="./shared/storage.js"></script>
   <script src="./api-client.js"></script>
-  <script src="./shared/sync-engine.js?v=1.10.2"></script>
+  <script src="./shared/sync-engine.js?v=1.11.0"></script>
   <script>
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
       window.addEventListener('load', function() {
@@ -44,7 +44,7 @@
     }
   </script>
 
-  <link rel="stylesheet" href="./css/app.css?v=1.10.2">
+  <link rel="stylesheet" href="./css/app.css?v=1.11.0">
 </head>
 <body data-tab="overview">
   <div id="bgImageLayer"></div>
@@ -65,51 +65,62 @@
     </div>
   </div>
 
-  <!-- 💻 電腦版左側毛玻璃 macOS Sidebar -->
+  <!-- 💻 電腦版左側毛玻璃 macOS 自動收合圖示側欄（懸停自動順滑展開） -->
   <aside id="desktopSidebar" aria-label="主導覽">
-    <div class="ds-brand" id="dsBrandTitle" onclick="switchBottomTab('overview')">💸知止</div>
-    <button type="button" class="ds-add-btn" onclick="switchBottomTab('add')">
-      <span>＋ 新增記帳</span>
-      <span class="ds-kbd">N</span>
+    <div class="ds-brand" onclick="switchBottomTab('overview')" title="回到總覽">
+      <span class="ds-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3.2"/><path d="M16 12h5"/><circle cx="16.5" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <span class="ds-brand-text ds-label" id="dsBrandTitle">💸知止</span>
+    </div>
+    <button type="button" class="ds-add-btn" onclick="switchBottomTab('add')" title="新增記帳 (N)">
+      <span class="ds-ico-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </span>
+      <span class="ds-label">新增記帳</span>
+      <span class="ds-kbd ds-label">N</span>
     </button>
     <div class="ds-nav-group">
-      <div class="ds-nav-label">帳本檢視</div>
-      <button type="button" class="ds-nav-item active" id="dsNav-overview" onclick="switchBottomTab('overview')">
+      <div class="ds-nav-label"><span class="ds-label">帳本檢視</span></div>
+      <button type="button" class="ds-nav-item active" id="dsNav-overview" onclick="switchBottomTab('overview')" title="總覽儀表板">
         <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
-        <span>總覽儀表板</span>
+        <span class="ds-label">總覽儀表板</span>
       </button>
-      <button type="button" class="ds-nav-item" id="dsNav-charts" onclick="switchBottomTab('charts')">
+      <button type="button" class="ds-nav-item" id="dsNav-charts" onclick="switchBottomTab('charts')" title="圖表分析">
         <svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/></svg>
-        <span>圖表分析</span>
+        <span class="ds-label">圖表分析</span>
       </button>
-      <button type="button" class="ds-nav-item" id="dsNav-list" onclick="switchBottomTab('list')">
+      <button type="button" class="ds-nav-item" id="dsNav-list" onclick="switchBottomTab('list')" title="消費明細">
         <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
-        <span>消費明細</span>
+        <span class="ds-label">消費明細</span>
       </button>
 
-      <div class="ds-nav-label">工具與管理</div>
-      <button type="button" class="ds-nav-item" id="dsNav-range" onclick="switchBottomTab('range')">
+      <div class="ds-nav-label"><span class="ds-label">工具與管理</span></div>
+      <button type="button" class="ds-nav-item" id="dsNav-range" onclick="switchBottomTab('range')" title="自訂區間">
         <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><path d="M8 15h8"/></svg>
-        <span>自訂區間</span>
+        <span class="ds-label">自訂區間</span>
       </button>
-      <button type="button" class="ds-nav-item" id="dsNav-pending" onclick="switchBottomTab('pending')">
+      <button type="button" class="ds-nav-item" id="dsNav-pending" onclick="switchBottomTab('pending')" title="待處理交易">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-        <span>待處理交易</span>
+        <span class="ds-label">待處理交易</span>
         <span class="ds-badge" id="dsPendingBadge">0</span>
       </button>
-      <button type="button" class="ds-nav-item" id="dsNav-export" onclick="switchBottomTab('export')">
+      <button type="button" class="ds-nav-item" id="dsNav-export" onclick="switchBottomTab('export')" title="匯出報表">
         <svg viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="7 8 12 3 17 8"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
-        <span>匯出報表</span>
+        <span class="ds-label">匯出報表</span>
       </button>
-      <button type="button" class="ds-nav-item" id="dsNav-settings" onclick="switchBottomTab('settings')">
+      <button type="button" class="ds-nav-item" id="dsNav-settings" onclick="switchBottomTab('settings')" title="外觀與設定">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>外觀與設定</span>
+        <span class="ds-label">外觀與設定</span>
       </button>
     </div>
     <div class="ds-footer">
-      <button type="button" class="ds-status-pill" id="dsTravelPill" onclick="switchBottomTab('settings')">
-        <span>✈️ 旅行模式</span>
-        <span id="dsTravelVal">關閉</span>
+      <button type="button" class="ds-status-pill" id="dsTravelPill" onclick="switchBottomTab('settings')" title="旅行模式設定">
+        <span class="ds-ico-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+        </span>
+        <span class="ds-label">旅行模式</span>
+        <span class="ds-label ds-travel-val" id="dsTravelVal">關閉</span>
       </button>
     </div>
   </aside>
@@ -494,7 +505,7 @@
         <button class="btn-action" style="flex:0.8; padding:12px; justify-content:center; border-radius:13px;" onclick="toggleSettingView()">取消</button>
       </div>
       <div style="margin-top:16px; padding-top:12px; border-top:0.5px solid rgba(128,128,128,0.22); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);">
-        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.10.2 · 極透玻璃膠囊 + 低耗電 GPU 優化</span>
+        <span id="appVersionBadge" style="font-weight:600; letter-spacing:0.01em;">知止 v1.11.0 · 柔緩動效 + 電腦版自動收合圖示側欄</span>
         <button type="button" onclick="forceCheckAppUpdate()" style="border:none; background:rgba(128,128,128,0.12); color:var(--text-main); font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">強制更新快取</button>
       </div>
     </div>
@@ -1016,9 +1027,9 @@
     <span class="undo-toast-msg" id="undoToastMsg">已刪除紀錄</span>
     <button type="button" class="undo-toast-btn" onclick="undoLastDelete()">復原</button>
   </div>
-  <script src="./js/core.js?v=1.10.2"></script>
-  <script src="./js/transactions.js?v=1.10.2"></script>
-  <script src="./js/charts.js?v=1.10.2"></script>
-  <script src="./js/export.js?v=1.10.2"></script>
+  <script src="./js/core.js?v=1.11.0"></script>
+  <script src="./js/transactions.js?v=1.11.0"></script>
+  <script src="./js/charts.js?v=1.11.0"></script>
+  <script src="./js/export.js?v=1.11.0"></script>
 </body>
 </html>

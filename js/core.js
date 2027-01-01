@@ -804,8 +804,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.10.2';
-const APP_BUILD_LABEL = '極透玻璃膠囊 + 低耗電 GPU 優化';
+const APP_VERSION = 'v1.11.0';
+const APP_BUILD_LABEL = '柔緩動效 + 電腦版自動收合圖示側欄';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {

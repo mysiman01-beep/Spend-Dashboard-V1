@@ -995,8 +995,8 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   opacity: 1;
   visibility: visible;
   transition:
-    transform 0.56s cubic-bezier(0.22, 1.10, 0.36, 1),
-    opacity 0.40s cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 0.82s cubic-bezier(0.22, 1.08, 0.36, 1),
+    opacity 0.58s cubic-bezier(0.25, 0.1, 0.25, 1),
     visibility 0s linear 0s;
   contain: layout style;
   touch-action: manipulation;
@@ -1009,9 +1009,9 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   visibility: hidden;
   pointer-events: none;
   transition:
-    transform 0.46s cubic-bezier(0.32, 0, 0.18, 1),
-    opacity 0.34s cubic-bezier(0.32, 0, 0.2, 1),
-    visibility 0s linear 0.46s;
+    transform 0.72s cubic-bezier(0.32, 0, 0.18, 1),
+    opacity 0.54s cubic-bezier(0.32, 0, 0.2, 1),
+    visibility 0s linear 0.72s;
 }
 #tabActivePill {
   position: absolute;
@@ -1025,7 +1025,7 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   background: rgba(255, 255, 255, 0.32);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.72);
   transform: translate3d(calc(var(--active-tab-idx, 0) * 100%), 0, 0);
-  transition: transform 0.46s cubic-bezier(0.22, 1.10, 0.36, 1);
+  transition: transform 0.58s cubic-bezier(0.22, 1.08, 0.36, 1);
 }
 .tab-item,
 .tab-add-btn {
@@ -1641,7 +1641,7 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
     padding-bottom: 28px !important;
   }
 
-  /* 1. 左側固定毛玻璃 macOS Sidebar */
+  /* 1. 左側固定毛玻璃 macOS 自動收合圖示側欄（平時縮成 68px 圖示列・滑鼠指埋去順滑展開 236px・零重排慳效能） */
   #desktopSidebar {
     display: flex;
     flex-direction: column;
@@ -1649,84 +1649,187 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
     top: 16px;
     left: 16px;
     bottom: 16px;
-    width: 236px;
+    width: 68px;
     z-index: 8900;
-    padding: 18px 14px 14px;
+    padding: 16px 12px 14px;
     border-radius: 22px;
-    background: rgba(255, 255, 255, 0.80);
-    backdrop-filter: blur(22px) saturate(180%);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(14px) saturate(155%);
+    -webkit-backdrop-filter: blur(14px) saturate(155%);
     border: 0.5px solid rgba(255, 255, 255, 0.78);
-    box-shadow: 0 14px 40px rgba(15, 23, 42, 0.10);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.09);
+    contain: layout style;
+    transition:
+      width 0.46s cubic-bezier(0.32, 0, 0.18, 1) 0.08s,
+      box-shadow 0.46s ease 0.08s,
+      background 0.3s ease;
+  }
+  #desktopSidebar:hover,
+  #desktopSidebar:has(:focus-visible) {
+    width: 236px;
+    background: rgba(255, 255, 255, 0.86);
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.16);
+    transition:
+      width 0.48s cubic-bezier(0.22, 1.04, 0.36, 1) 0s,
+      box-shadow 0.48s ease 0s,
+      background 0.25s ease;
+  }
+  #desktopSidebar .ds-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0);
+    pointer-events: none;
+    transition:
+      opacity 0.24s ease 0s,
+      transform 0.32s cubic-bezier(0.32, 0, 0.18, 1) 0s;
+  }
+  #desktopSidebar:hover .ds-label,
+  #desktopSidebar:has(:focus-visible) .ds-label {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+    transition:
+      opacity 0.32s ease 0.10s,
+      transform 0.38s cubic-bezier(0.22, 1.04, 0.36, 1) 0.08s;
   }
   .ds-brand {
-    font-size: 20px;
+    height: 44px;
+    padding: 0 10px;
+    margin-bottom: 10px;
+    font-size: 18px;
     font-weight: 800;
     color: var(--text);
     letter-spacing: -0.3px;
-    padding: 6px 10px 14px;
     cursor: pointer;
     user-select: none;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 11px;
+    flex-shrink: 0;
+  }
+  .ds-brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--primary) 15%, transparent);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ds-brand-mark svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ds-ico-wrap {
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ds-ico-wrap svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .ds-add-btn {
     width: 100%;
+    height: 44px;
     border: none;
     border-radius: 13px;
-    padding: 11px 14px;
+    padding: 0 13px;
     background: var(--primary);
     color: #fff;
     font-size: 14px;
     font-weight: 700;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 11px;
     cursor: pointer;
     box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 34%, transparent);
     transition: transform 0.15s ease, filter 0.15s ease;
     margin-bottom: 14px;
+    flex-shrink: 0;
   }
   .ds-add-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
   .ds-add-btn:active { transform: scale(0.98); }
   .ds-kbd {
+    margin-left: auto;
     font-size: 11px;
     font-weight: 700;
     padding: 2px 6px;
     border-radius: 6px;
     background: rgba(255, 255, 255, 0.22);
     color: #fff;
+    flex-shrink: 0;
   }
   .ds-nav-group {
     display: flex;
     flex-direction: column;
     gap: 4px;
     flex: 1;
+    min-height: 0;
   }
   .ds-nav-label {
+    height: 22px;
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.8px;
     color: var(--text-muted);
-    padding: 8px 10px 4px;
+    padding: 6px 12px 2px;
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+  .ds-nav-label::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 50%;
+    height: 1px;
+    background: rgba(148, 163, 184, 0.26);
+    opacity: 1;
+    transition: opacity 0.25s ease;
+  }
+  #desktopSidebar:hover .ds-nav-label::before,
+  #desktopSidebar:has(:focus-visible) .ds-nav-label::before {
+    opacity: 0;
   }
   .ds-nav-item {
+    position: relative;
     width: 100%;
+    height: 42px;
     border: none;
     background: transparent;
     color: var(--text);
     font-size: 13.5px;
     font-weight: 600;
-    padding: 10px 12px;
+    padding: 0 13px;
     border-radius: 12px;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease;
     text-align: left;
+    flex-shrink: 0;
   }
   .ds-nav-item svg {
     width: 18px;
@@ -1750,40 +1853,61 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   .ds-nav-item.active svg { opacity: 1; }
   .ds-badge {
     display: none;
-    margin-left: auto;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
     border-radius: 999px;
     background: #ef4444;
     color: #fff;
-    font-size: 11px;
+    font-size: 9.5px;
     font-weight: 800;
-    line-height: 20px;
+    line-height: 16px;
     text-align: center;
+    transition: top 0.35s ease, right 0.35s ease, transform 0.35s ease;
+  }
+  #desktopSidebar:hover .ds-badge,
+  #desktopSidebar:has(:focus-visible) .ds-badge {
+    top: 50%;
+    right: 12px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 20px;
+    transform: translateY(-50%);
   }
   .ds-badge.show { display: inline-block; }
   .ds-footer {
     padding-top: 12px;
-    border-top: 0.5px solid rgba(148, 163, 184, 0.35);
+    border-top: 0.5px solid rgba(148, 163, 184, 0.30);
     display: flex;
     flex-direction: column;
     gap: 6px;
+    flex-shrink: 0;
   }
   .ds-status-pill {
     width: 100%;
+    height: 40px;
     border: none;
     background: rgba(15, 23, 42, 0.045);
     color: var(--text-muted);
     font-size: 12px;
     font-weight: 600;
-    padding: 8px 10px;
-    border-radius: 10px;
+    padding: 0 13px;
+    border-radius: 11px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 11px;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background 0.15s, color 0.15s;
+  }
+  .ds-status-pill .ds-travel-val {
+    margin-left: auto;
+    font-weight: 700;
+    flex-shrink: 0;
   }
   .ds-status-pill:hover { background: rgba(15, 23, 42, 0.08); color: var(--text); }
   .ds-status-pill.travel-on {
@@ -1794,12 +1918,12 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   /* 隱藏手機底部列 */
   #bottomTabBar { display: none !important; }
 
-  /* 2. 右側主工作區 */
+  /* 2. 右側主工作區（固定對齊收合後 68px 側欄，展開時側欄浮覆其上，完全零重排！） */
   .container {
-    margin-left: 268px;
+    margin-left: 100px;
     margin-right: auto;
-    max-width: 1520px;
-    width: calc(100vw - 292px);
+    max-width: 1560px;
+    width: calc(100vw - 124px);
     padding: 20px 24px 32px;
     z-index: auto;
   }
@@ -1987,15 +2111,20 @@ details.setting-accordion[open] summary::after { transform: rotate(90deg); }
   .day-cell { transition: transform 0.12s ease, box-shadow 0.12s ease; }
   .day-cell:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08); }
   .detail-row { transition: background 0.12s ease; border-radius: 10px; }
-  #appToast { bottom: 26px; left: calc(50% + 126px); }
+  #appToast { bottom: 26px; left: calc(50% + 42px); }
   #syncStatusPill { top: 20px; right: 24px; }
 }
 
 @media (min-width: 1024px) and (prefers-color-scheme: dark) {
   #desktopSidebar {
-    background: rgba(15, 23, 42, 0.80);
+    background: rgba(15, 23, 42, 0.70);
     border-color: rgba(148, 163, 184, 0.20);
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.36);
+  }
+  #desktopSidebar:hover,
+  #desktopSidebar:has(:focus-visible) {
+    background: rgba(15, 23, 42, 0.88);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.54);
   }
   .ds-nav-item:hover { background: rgba(255, 255, 255, 0.07); }
   .ds-status-pill { background: rgba(255, 255, 255, 0.06); }
