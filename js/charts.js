@@ -51,9 +51,11 @@ function updateDashboard() {
   if (arb) arb.classList.toggle('show', showArb);
   if (arbText && isRangeMode && activeRange) {
     const exclCnt = Array.isArray(activeRange.excludedIds) ? activeRange.excludedIds.length : 0;
-    const grpPrefix = activeRange.group ? `[${activeRange.group}] ` : '';
     const exclSuffix = exclCnt > 0 ? ` · 已剔除 ${exclCnt} 筆` : '';
-    arbText.innerText = `${grpPrefix}${activeRange.name}（${activeRange.start} ~ ${activeRange.end}${exclSuffix}）`;
+    const grpHtml = activeRange.group
+      ? `<span class="arb-group-pill" style="--rg-c:${escapeHtml(typeof getRangeGroupColor === 'function' ? getRangeGroupColor(activeRange.group) : '#007AFF')}"><span class="rg-dot"></span>${escapeHtml(activeRange.group)}</span>`
+      : '';
+    arbText.innerHTML = `${grpHtml}${escapeHtml(activeRange.name)}（${escapeHtml(activeRange.start)} ~ ${escapeHtml(activeRange.end)}${exclSuffix}）`;
   }
   if (arbEditBtn) {
     const canEdit = Boolean(isRangeMode && activeRange && typeof findActiveSavedRangeIndex_ === 'function' && findActiveSavedRangeIndex_() >= 0);

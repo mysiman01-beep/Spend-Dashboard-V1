@@ -1115,12 +1115,147 @@ function onCustomDateChange() {
 
 
 // ==========================================
-// 📅 專屬「自訂區間」分頁：自由分類標籤 + 剔除無關帳單 + 即時摘要 + 編輯視窗 (v1.13.0)
+// 📅 專屬「自訂區間」分頁：本日快速選取 + Apple 多彩分類管理 + 剔除無關帳單 (v1.14.0)
 // ==========================================
 const RANGE_META_STORAGE_KEY = 'wow_range_meta_v1';
-const DEFAULT_RANGE_GROUP_SUGGESTIONS = ['北上玩', '日本旅行', '旅遊', '聚餐'];
+const RANGE_GROUP_DEFS_STORAGE_KEY = 'wow_range_group_defs_v1';
+const APPLE_RANGE_GROUP_PALETTE = [
+  '#007AFF', // Apple System Blue
+  '#FF2D55', // Apple System Pink
+  '#00A3A3', // Apple Teal
+  '#FF9500', // Apple System Orange
+  '#5856D6', // Apple System Indigo
+  '#34C759', // Apple System Green
+  '#AF52DE', // Apple System Purple
+  '#E11D48', // Apple Rose
+  '#0284C7', // Apple Sky
+  '#64748B'  // Apple Slate
+];
+const DEFAULT_RANGE_GROUP_DEFS = [
+  { name: '北上玩', color: '#007AFF' },
+  { name: '日本旅行', color: '#FF2D55' },
+  { name: '旅遊', color: '#00A3A3' },
+  { name: '聚餐', color: '#FF9500' }
+];
 let activeRangeGroupFilter = 'ALL';
 let rangeEditorState = { savedIdx: -1, excludedSet: new Set() };
+let rgmNewColor = APPLE_RANGE_GROUP_PALETTE[0];
+
+function isValidHexColor_(c) {
+  return typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c.trim());
+}
+
+function pickNextAppleRangeColor_(defs) {
+  const used = new Set((defs || []).map(d => String(d.color || '').toUpperCase()));
+  for (let i = 0; i < APPLE_RANGE_GROUP_PALETTE.length; i++) {
+    if (!used.has(APPLE_RANGE_GROUP_PALETTE[i].toUpperCase())) return APPLE_RANGE_GROUP_PALETTE[i];
+  }
+  return APPLE_RANGE_GROUP_PALETTE[(defs ? defs.length : 0) % APPLE_RANGE_GROUP_PALETTE.length];
+}
+
+function hashRangeGroupColor_(name) {
+  const str = String(name || '').trim();
+  if (!str) return APPLE_RANGE_GROUP_PALETTE[0];
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+  }
+  return APPLE_RANGE_GROUP_PALETTE[Math.abs(h) % APPLE_RANGE_GROUP_PALETTE.length];
+}
+
+function parseRangeGroupDefsJson_(raw) {
+  if (!raw) return null;
+  try {
+    const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!Array.isArray(arr)) return null;
+    const seen = new Set();
+    const cleaned = [];
+    arr.forEach(item => {
+      if (!item) return;
+      const name = String(typeof item === 'string' ? item : (item.name || '')).trim();
+      if (!name || seen.has(name)) return;
+      seen.add(name);
+      const col = (typeof item === 'object' && isValidHexColor_(item.color))
+        ? item.color.trim()
+        : hashRangeGroupColor_(name);
+      cleaned.push({ name, color: col });
+    });
+    return cleaned;
+  } catch (e) {
+    return null;
+  }
+}
+
+function getRangeGroupDefs_() {
+  let defs = null;
+  try {
+    const rawLocal = localStorage.getItem(RANGE_GROUP_DEFS_STORAGE_KEY);
+    if (rawLocal !== null) defs = parseRangeGroupDefsJson_(rawLocal);
+  } catch (e) {}
+
+  if (!defs && typeof configData === 'object' && configData && configData.rangeGroupDefs) {
+    const cloudDefs = parseRangeGroupDefsJson_(configData.rangeGroupDefs);
+    if (cloudDefs && cloudDefs.length > 0) defs = cloudDefs;
+  }
+
+  if (!defs) {
+    defs = DEFAULT_RANGE_GROUP_DEFS.map(d => ({ name: d.name, color: d.color }));
+  }
+
+  // 自動納入 savedRanges 入面已有但未登記嘅分類標籤，並配予不同 Apple 色彩
+  const existing = new Set(defs.map(d => d.name));
+  (savedRanges || []).forEach(r => {
+    const g = String(r.group || '').trim();
+    if (g && !existing.has(g)) {
+      existing.add(g);
+      defs.push({ name: g, color: pickNextAppleRangeColor_(defs) });
+    }
+  });
+  return defs;
+}
+
+function saveRangeGroupDefs_(defs, syncCloud = true) {
+  const clean = [];
+  const seen = new Set();
+  (defs || []).forEach(item => {
+    if (!item) return;
+    const name = String(item.name || '').trim();
+    if (!name || seen.has(name)) return;
+    seen.add(name);
+    clean.push({
+      name,
+      color: isValidHexColor_(item.color) ? item.color.trim() : pickNextAppleRangeColor_(clean)
+    });
+  });
+  const jsonStr = JSON.stringify(clean);
+  try { localStorage.setItem(RANGE_GROUP_DEFS_STORAGE_KEY, jsonStr); } catch (e) {}
+  if (typeof configData === 'object' && configData) {
+    configData.rangeGroupDefs = jsonStr;
+  }
+  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList, recurring: recurringList });
+  if (syncCloud && typeof enqueueBgSync === 'function') {
+    enqueueBgSync({ type: 'saveConfig', payload: { rangeGroupDefs: jsonStr } });
+  }
+  return clean;
+}
+
+function ensureRangeGroupRegistered_(groupName) {
+  const g = String(groupName || '').trim();
+  if (!g) return;
+  const defs = getRangeGroupDefs_();
+  if (!defs.some(d => d.name === g)) {
+    defs.push({ name: g, color: pickNextAppleRangeColor_(defs) });
+    saveRangeGroupDefs_(defs, true);
+  }
+}
+
+function getRangeGroupColor(groupName) {
+  const g = String(groupName || '').trim();
+  if (!g) return APPLE_RANGE_GROUP_PALETTE[0];
+  const defs = getRangeGroupDefs_();
+  const found = defs.find(d => d.name === g);
+  return found ? found.color : hashRangeGroupColor_(g);
+}
 
 function getRangeMetaKey_(r) {
   if (!r) return '';
@@ -1260,18 +1395,6 @@ function computeRangeStats_(startDate, endDate, excludedIds) {
   return { total, count: matched.length, days, dailyAvg, topCats };
 }
 
-function getAllRangeGroupSuggestions_() {
-  const used = [];
-  (savedRanges || []).forEach(r => {
-    const g = String(r.group || '').trim();
-    if (g && !used.includes(g)) used.push(g);
-  });
-  DEFAULT_RANGE_GROUP_SUGGESTIONS.forEach(g => {
-    if (!used.includes(g)) used.push(g);
-  });
-  return used.slice(0, 10);
-}
-
 function pickRangeGroupChip(inputId, groupText) {
   const inp = document.getElementById(inputId);
   if (!inp) return;
@@ -1280,21 +1403,261 @@ function pickRangeGroupChip(inputId, groupText) {
   renderRangeGroupChips_(chipsContainerId, inputId);
 }
 
+function syncRangeGroupInputChips(containerId, inputId) {
+  renderRangeGroupChips_(containerId, inputId);
+}
+
 function renderRangeGroupChips_(containerId, inputId) {
   const box = document.getElementById(containerId);
   const inp = document.getElementById(inputId);
   if (!box) return;
   const curVal = inp ? inp.value.trim() : '';
-  const chips = getAllRangeGroupSuggestions_();
-  box.innerHTML = chips.map((g, idx) => {
-    const isAct = curVal === g;
-    return `<button type="button" class="range-group-chip${isAct ? ' active' : ''}" data-group-idx="${idx}" onclick="pickRangeGroupChip('${inputId}', this.dataset.groupVal)" data-group-val="${escapeHtml(g)}"># ${escapeHtml(g)}</button>`;
+  const defs = getRangeGroupDefs_();
+  const chipsHtml = defs.map((def, idx) => {
+    const isAct = curVal === def.name;
+    return `<button type="button" class="range-group-chip${isAct ? ' active' : ''}" style="--rg-c:${escapeHtml(def.color)}" data-group-idx="${idx}" onclick="pickRangeGroupChip('${inputId}', this.dataset.groupVal)" data-group-val="${escapeHtml(def.name)}"><span class="rg-dot"></span>${escapeHtml(def.name)}</button>`;
   }).join('');
+  const manageChipHtml = `<button type="button" class="range-group-chip rg-chip-edit" onclick="openRangeGroupManagerModal()">＋ 管理分類</button>`;
+  box.innerHTML = chipsHtml + manageChipHtml;
 }
 
 function setRangeGroupFilter(groupVal) {
   activeRangeGroupFilter = groupVal || 'ALL';
   renderRangeTab();
+}
+
+// ==========================================
+// 🎨 Apple 風格「管理區間分類」視窗（新增／改名／換色／移除）
+// ==========================================
+function openRangeGroupManagerModal() {
+  const defs = getRangeGroupDefs_();
+  rgmNewColor = pickNextAppleRangeColor_(defs);
+  const inp = document.getElementById('rgmNewName');
+  if (inp) inp.value = '';
+  renderRangeGroupManagerModal_();
+  const overlay = document.getElementById('rangeGroupMgrOverlay');
+  if (overlay) overlay.classList.add('open');
+}
+
+function closeRangeGroupManagerModal() {
+  const overlay = document.getElementById('rangeGroupMgrOverlay');
+  if (overlay) overlay.classList.remove('open');
+  renderRangeGroupChips_('rangeGroupChipsRow', 'rangeGroupInput');
+  const reOverlay = document.getElementById('rangeEditorOverlay');
+  if (reOverlay && reOverlay.classList.contains('open')) {
+    renderRangeGroupChips_('reGroupChips', 'reGroupInput');
+  }
+}
+
+function selectNewRangeGroupColor(hex) {
+  if (!isValidHexColor_(hex)) return;
+  rgmNewColor = hex;
+  renderRangeGroupManagerModal_();
+}
+
+function renderSwatchRowHtml_(activeHex, onPickFnName, idxArg) {
+  const normActive = String(activeHex || '').toUpperCase();
+  const swatches = APPLE_RANGE_GROUP_PALETTE.map(hex => {
+    const isAct = hex.toUpperCase() === normActive;
+    const call = idxArg === null
+      ? `${onPickFnName}('${hex}')`
+      : `${onPickFnName}(${idxArg}, '${hex}')`;
+    return `<button type="button" class="rgm-swatch${isAct ? ' active' : ''}" style="--sw-c:${hex}" onclick="${call}" aria-label="選擇顏色 ${hex}"></button>`;
+  }).join('');
+  const customCall = idxArg === null
+    ? `${onPickFnName}(this.value)`
+    : `${onPickFnName}(${idxArg}, this.value)`;
+  const isCustom = !APPLE_RANGE_GROUP_PALETTE.some(h => h.toUpperCase() === normActive);
+  const customStyle = isCustom ? ` style="background:${escapeHtml(activeHex)}; border-style:solid; border-color:${escapeHtml(activeHex)}; color:#fff;"` : '';
+  return `${swatches}<label class="rgm-color-picker-wrap"${customStyle} title="自訂顏色">+<input type="color" value="${escapeHtml(isValidHexColor_(activeHex) ? activeHex : '#007AFF')}" onchange="${customCall}"></label>`;
+}
+
+function renderRangeGroupManagerModal_() {
+  const newSwatchesEl = document.getElementById('rgmNewSwatches');
+  const listEl = document.getElementById('rgmList');
+  if (newSwatchesEl) {
+    newSwatchesEl.innerHTML = renderSwatchRowHtml_(rgmNewColor, 'selectNewRangeGroupColor', null);
+  }
+  if (!listEl) return;
+
+  const defs = getRangeGroupDefs_();
+  if (defs.length === 0) {
+    listEl.innerHTML = `<div style="text-align:center; padding:22px 10px; font-size:12.5px; color:var(--text-muted);">暫時未有分類，可以喺上方新增第一個分類</div>`;
+    return;
+  }
+
+  listEl.innerHTML = defs.map((def, idx) => {
+    const usedCnt = (savedRanges || []).filter(r => String(r.group || '').trim() === def.name).length;
+    return `
+      <div class="rgm-item" style="--rg-c:${escapeHtml(def.color)}">
+        <div class="rgm-item-top">
+          <span class="rg-dot"></span>
+          <input type="text" class="rgm-item-name" value="${escapeHtml(def.name)}" onchange="renameRangeGroupDef(${idx}, this.value)" aria-label="分類名稱">
+          <span class="rgm-item-cnt">${usedCnt} 個區間</span>
+          <button type="button" class="rgm-del-btn" onclick="deleteRangeGroupDef(${idx})" title="移除分類" aria-label="移除分類">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </div>
+        <div class="rgm-swatch-row">${renderSwatchRowHtml_(def.color, 'updateRangeGroupColor', idx)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function addNewRangeGroupDef() {
+  const inp = document.getElementById('rgmNewName');
+  const name = (inp ? inp.value : '').trim();
+  if (!name) {
+    showToast('⚠️ 請輸入新分類名稱', 'warn');
+    return;
+  }
+  const defs = getRangeGroupDefs_();
+  if (defs.some(d => d.name === name)) {
+    showToast(`⚠️ 分類「${name}」已經存在`, 'warn');
+    return;
+  }
+  defs.push({ name, color: isValidHexColor_(rgmNewColor) ? rgmNewColor : pickNextAppleRangeColor_(defs) });
+  saveRangeGroupDefs_(defs, true);
+  if (inp) inp.value = '';
+  rgmNewColor = pickNextAppleRangeColor_(defs);
+  renderRangeGroupManagerModal_();
+  renderRangeTab();
+  const reOverlay = document.getElementById('rangeEditorOverlay');
+  if (reOverlay && reOverlay.classList.contains('open')) {
+    renderRangeGroupChips_('reGroupChips', 'reGroupInput');
+  }
+  showToast(`✅ 已新增分類「${name}」`, 'success');
+}
+
+function renameRangeGroupDef(idx, rawNewName) {
+  const defs = getRangeGroupDefs_();
+  const target = defs[idx];
+  if (!target) return;
+  const oldName = target.name;
+  const newName = String(rawNewName || '').trim();
+  if (!newName) {
+    showToast('⚠️ 分類名稱不可留空', 'warn');
+    renderRangeGroupManagerModal_();
+    return;
+  }
+  if (newName === oldName) return;
+  if (defs.some((d, i) => i !== idx && d.name === newName)) {
+    showToast(`⚠️ 分類「${newName}」已經存在`, 'warn');
+    renderRangeGroupManagerModal_();
+    return;
+  }
+
+  defs[idx] = { name: newName, color: target.color };
+
+  // 同步更新所有使用舊分類名稱嘅已儲存區間同當前篩選狀態
+  let affected = 0;
+  (savedRanges || []).forEach(r => {
+    if (String(r.group || '').trim() === oldName) {
+      r.group = newName;
+      saveLocalRangeMetaEntry_(r);
+      affected++;
+      if (typeof enqueueBgSync === 'function') {
+        enqueueBgSync({
+          type: 'updateRange',
+          payload: {
+            sheetRow: r.sheetRow,
+            name: r.name,
+            startDate: r.startDate,
+            endDate: r.endDate,
+            group: r.group,
+            excludedIds: Array.isArray(r.excludedIds) ? r.excludedIds : []
+          }
+        });
+      }
+    }
+  });
+  if (activeRange && String(activeRange.group || '').trim() === oldName) {
+    activeRange.group = newName;
+  }
+  if (activeRangeGroupFilter === oldName) {
+    activeRangeGroupFilter = newName;
+  }
+  const builderInp = document.getElementById('rangeGroupInput');
+  if (builderInp && builderInp.value.trim() === oldName) builderInp.value = newName;
+  const reInp = document.getElementById('reGroupInput');
+  if (reInp && reInp.value.trim() === oldName) reInp.value = newName;
+
+  saveRangeGroupDefs_(defs, true);
+  renderRangeGroupManagerModal_();
+  renderRangeTab();
+  if (isRangeMode) updateDashboard();
+  showToast(affected > 0 ? `✅ 已改名為「${newName}」並同步 ${affected} 個區間` : `✅ 已改名為「${newName}」`, 'success');
+}
+
+function updateRangeGroupColor(idx, hex) {
+  if (!isValidHexColor_(hex)) return;
+  const defs = getRangeGroupDefs_();
+  if (!defs[idx]) return;
+  defs[idx] = { name: defs[idx].name, color: hex };
+  saveRangeGroupDefs_(defs, true);
+  renderRangeGroupManagerModal_();
+  renderRangeTab();
+  const reOverlay = document.getElementById('rangeEditorOverlay');
+  if (reOverlay && reOverlay.classList.contains('open')) {
+    renderRangeGroupChips_('reGroupChips', 'reGroupInput');
+  }
+  if (isRangeMode) updateDashboard();
+}
+
+async function deleteRangeGroupDef(idx) {
+  const defs = getRangeGroupDefs_();
+  const target = defs[idx];
+  if (!target) return;
+  const usedCnt = (savedRanges || []).filter(r => String(r.group || '').trim() === target.name).length;
+  const confirmed = await showIosConfirm({
+    title: `移除分類「${target.name}」？`,
+    message: usedCnt > 0
+      ? `會有 ${usedCnt} 個區間轉為「未分類」，原本嘅區間同帳單全部保留。`
+      : '只會移除此分類標籤，唔會影響任何帳單。',
+    cancelText: '取消',
+    confirmText: '移除',
+    destructive: true
+  });
+  if (!confirmed) return;
+
+  const delName = target.name;
+  defs.splice(idx, 1);
+
+  (savedRanges || []).forEach(r => {
+    if (String(r.group || '').trim() === delName) {
+      r.group = '';
+      saveLocalRangeMetaEntry_(r);
+      if (typeof enqueueBgSync === 'function') {
+        enqueueBgSync({
+          type: 'updateRange',
+          payload: {
+            sheetRow: r.sheetRow,
+            name: r.name,
+            startDate: r.startDate,
+            endDate: r.endDate,
+            group: '',
+            excludedIds: Array.isArray(r.excludedIds) ? r.excludedIds : []
+          }
+        });
+      }
+    }
+  });
+  if (activeRange && String(activeRange.group || '').trim() === delName) {
+    activeRange.group = '';
+  }
+  if (activeRangeGroupFilter === delName) {
+    activeRangeGroupFilter = 'ALL';
+  }
+  const builderInp = document.getElementById('rangeGroupInput');
+  if (builderInp && builderInp.value.trim() === delName) builderInp.value = '';
+  const reInp = document.getElementById('reGroupInput');
+  if (reInp && reInp.value.trim() === delName) reInp.value = '';
+
+  saveRangeGroupDefs_(defs, true);
+  renderRangeGroupManagerModal_();
+  renderRangeTab();
+  if (isRangeMode) updateDashboard();
+  showToast(`✅ 已移除分類「${delName}」`, 'success');
 }
 
 function initRangeTab() {
@@ -1390,7 +1753,7 @@ function renderRangeTab() {
     })).sort((a, b) => String(b.endDate || '').localeCompare(String(a.endDate || '')));
   }
 
-  // 🏷️ 分類篩選列 + 群組累計摘要
+  // 🏷️ 分類篩選列 + 群組累計摘要（Apple 系統色系）
   const uniqueGroups = [];
   let hasUngrouped = false;
   allSavedCards.forEach(c => {
@@ -1410,7 +1773,8 @@ function renderRangeTab() {
       let pillsHtml = `<button type="button" class="rg-filter-pill${activeRangeGroupFilter === 'ALL' ? ' active' : ''}" onclick="setRangeGroupFilter('ALL')">全部 (${allSavedCards.length})</button>`;
       uniqueGroups.forEach(g => {
         const cnt = allSavedCards.filter(c => c.group === g).length;
-        pillsHtml += `<button type="button" class="rg-filter-pill${activeRangeGroupFilter === g ? ' active' : ''}" data-group-val="${escapeHtml(g)}" onclick="setRangeGroupFilter(this.dataset.groupVal)">🏷️ ${escapeHtml(g)} (${cnt})</button>`;
+        const gColor = getRangeGroupColor(g);
+        pillsHtml += `<button type="button" class="rg-filter-pill${activeRangeGroupFilter === g ? ' active' : ''}" style="--rg-c:${escapeHtml(gColor)}" data-group-val="${escapeHtml(g)}" onclick="setRangeGroupFilter(this.dataset.groupVal)"><span class="rg-dot"></span>${escapeHtml(g)} (${cnt})</button>`;
       });
       if (hasUngrouped) {
         const uCnt = allSavedCards.filter(c => !c.group).length;
@@ -1447,7 +1811,7 @@ function renderRangeTab() {
     if (countEl) countEl.innerText = '快速近期摘要（儲存區間後可自由分類及剔除無關帳單）';
   }
 
-  // 📊 當揀咗特定分類標籤（例如「北上玩」或「日本旅行」），顯示整個分類累計總覽！
+  // 📊 當揀咗特定分類標籤，顯示整個分類嘅彩色累計總覽！
   if (rollupEl) {
     if (activeRangeGroupFilter !== 'ALL' && cards.length > 0 && !cards[0].isDynamic) {
       let grpTotal = 0;
@@ -1459,13 +1823,19 @@ function renderRangeTab() {
         grpTxCount += st.count;
         grpDays += st.days;
       });
-      const grpLabel = activeRangeGroupFilter === '__UNGROUPED__' ? '未分類區間' : activeRangeGroupFilter;
+      const isNamedGroup = activeRangeGroupFilter !== '__UNGROUPED__';
+      const grpLabel = isNamedGroup ? activeRangeGroupFilter : '未分類區間';
+      if (isNamedGroup) {
+        rollupEl.style.setProperty('--rg-c', getRangeGroupColor(activeRangeGroupFilter));
+      } else {
+        rollupEl.style.removeProperty('--rg-c');
+      }
       const grpTotalStr = masked
         ? 'HK$••••'
         : (grpTotal < 0 ? `+HK$ ${fmtAmt(grpTotal)}` : `HK$ ${fmtAmt(grpTotal)}`);
       rollupEl.innerHTML = `
         <div class="rgr-left">
-          <span class="rgr-title">🏷️ ${escapeHtml(grpLabel)} 累計總覽</span>
+          <span class="rgr-title">${isNamedGroup ? '<span class="rg-dot"></span>' : ''}${escapeHtml(grpLabel)} 累計總覽</span>
           <span class="rgr-sub">共 ${cards.length} 個區間 · 合計 ${grpDays} 日 · ${grpTxCount} 筆消費</span>
         </div>
         <div class="rgr-total">${grpTotalStr}</div>
@@ -1473,6 +1843,7 @@ function renderRangeTab() {
       rollupEl.classList.add('show');
     } else {
       rollupEl.innerHTML = '';
+      rollupEl.style.removeProperty('--rg-c');
       rollupEl.classList.remove('show');
     }
   }
@@ -1483,6 +1854,7 @@ function renderRangeTab() {
     const st = computeRangeStats_(c.startDate, c.endDate, c.excludedIds);
     const isAct = Boolean(isRangeMode && activeRange && activeRange.start === c.startDate && activeRange.end === c.endDate && activeRange.name === c.name);
     const exclCnt = Array.isArray(c.excludedIds) ? c.excludedIds.length : 0;
+    const gColor = c.group ? getRangeGroupColor(c.group) : '';
     const amtStr = masked
       ? 'HK$••••'
       : (st.total < 0 ? `+HK$ ${fmtAmt(st.total)}` : `HK$ ${fmtAmt(st.total)}`);
@@ -1492,12 +1864,12 @@ function renderRangeTab() {
       : `<span class="rsc-cat-pill">暫無消費紀錄</span>`;
 
     return `
-      <div class="range-summary-card${isAct ? ' is-active-range' : ''}">
+      <div class="range-summary-card${isAct ? ' is-active-range' : ''}${c.group ? ' has-group' : ''}"${c.group ? ` style="--rg-c:${escapeHtml(gColor)}"` : ''}>
         <div class="rsc-main" onclick="openRangeCardByIdx(${cardIdx})">
           <div class="rsc-left">
             <div class="rsc-title-row">
               <span class="rsc-title">${escapeHtml(c.name)}</span>
-              ${c.group ? `<span class="rsc-group-badge">🏷️ ${escapeHtml(c.group)}</span>` : ''}
+              ${c.group ? `<span class="rsc-group-badge" style="--rg-c:${escapeHtml(gColor)}"><span class="rg-dot"></span>${escapeHtml(c.group)}</span>` : ''}
               ${isAct ? '<span class="rsc-tag">檢視中</span>' : (c.isDynamic ? '<span class="rsc-tag">近期速覽</span>' : '')}
               ${exclCnt > 0 ? `<span class="rsc-excl-badge">已剔除 ${exclCnt} 筆</span>` : ''}
             </div>
@@ -1718,6 +2090,7 @@ function saveRangeEditorChanges() {
   range.name = newName;
   range.group = newGroup;
   range.excludedIds = newExcluded;
+  if (newGroup) ensureRangeGroupRegistered_(newGroup);
   saveLocalRangeMetaEntry_(range, oldKey);
 
   if (wasActive && activeRange) {
@@ -1805,6 +2178,7 @@ function handleSaveDateRange() {
   const tempRow = -Date.now();
   const newRange = { sheetRow: tempRow, name, startDate, endDate, group, excludedIds: [] };
   savedRanges.push(newRange);
+  if (group) ensureRangeGroupRegistered_(group);
   saveLocalRangeMetaEntry_(newRange);
   if (nameInput) nameInput.value = '';
   if (groupInput) groupInput.value = '';

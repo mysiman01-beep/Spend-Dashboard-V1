@@ -4354,8 +4354,40 @@ body.privacy-masked .range-qv-amt {
 }
 
 /* ==========================================
-   🏷️ 區間自由分類標籤 + 剔除無關帳單編輯視窗 (v1.13.0)
+   🏷️ 區間自由分類標籤（Apple 系統色系）+ 分類管理視窗 + 剔除帳單 (v1.14.0)
    ========================================== */
+.rg-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.045);
+  color: var(--text-main);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.rg-manage-btn:active { transform: scale(0.96); }
+.rg-manage-btn svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rg-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--rg-c, #007AFF);
+  display: inline-block;
+  flex-shrink: 0;
+}
 .range-group-row {
   display: flex;
   flex-direction: column;
@@ -4368,21 +4400,32 @@ body.privacy-masked .range-qv-amt {
   flex-wrap: wrap;
 }
 .range-group-chip {
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(15, 23, 42, 0.04);
-  color: var(--text-muted);
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid color-mix(in srgb, var(--rg-c, #64748b) 28%, transparent);
+  background: color-mix(in srgb, var(--rg-c, #64748b) 10%, transparent);
+  color: var(--rg-c, var(--text-main));
+  padding: 5px 10px;
   border-radius: 999px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
-.range-group-chip.active,
-.range-group-chip:active {
-  background: var(--primary);
-  border-color: var(--primary);
+.range-group-chip:active { transform: scale(0.96); }
+.range-group-chip.active {
+  background: var(--rg-c, var(--primary));
+  border-color: var(--rg-c, var(--primary));
   color: #fff;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--rg-c, var(--primary)) 32%, transparent);
+}
+.range-group-chip.active .rg-dot { background: #fff; }
+.range-group-chip.rg-chip-edit {
+  --rg-c: #64748b;
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-muted);
 }
 #rangeGroupFilterBar {
   display: none;
@@ -4396,31 +4439,36 @@ body.privacy-masked .range-qv-amt {
 #rangeGroupFilterBar.show { display: flex; }
 .rg-filter-pill {
   flex-shrink: 0;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(15, 23, 42, 0.04);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--rg-c, #94a3b8) 30%, transparent);
+  background: color-mix(in srgb, var(--rg-c, #94a3b8) 10%, transparent);
   color: var(--text-main);
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .rg-filter-pill.active {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--rg-c, var(--primary));
+  border-color: var(--rg-c, var(--primary));
   color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--rg-c, var(--primary)) 34%, transparent);
 }
+.rg-filter-pill.active .rg-dot { background: #fff; }
 #rangeGroupRollup {
   display: none;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 14px;
+  padding: 12px 14px;
   margin-bottom: 10px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--primary) 11%, rgba(148, 163, 184, 0.06));
-  border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--rg-c, var(--primary)) 12%, rgba(148, 163, 184, 0.05));
+  border: 1px solid color-mix(in srgb, var(--rg-c, var(--primary)) 28%, transparent);
 }
 #rangeGroupRollup.show { display: flex; }
 .rgr-left {
@@ -4430,9 +4478,12 @@ body.privacy-masked .range-qv-amt {
   min-width: 0;
 }
 .rgr-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 800;
-  color: var(--primary);
+  color: var(--rg-c, var(--primary));
 }
 .rgr-sub {
   font-size: 11.5px;
@@ -4446,13 +4497,33 @@ body.privacy-masked .range-qv-amt {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.range-summary-card.has-group {
+  border-left: 3.5px solid var(--rg-c, var(--primary));
+}
 .rsc-group-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 10.5px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(99, 102, 241, 0.13);
-  color: #4f46e5;
+  background: color-mix(in srgb, var(--rg-c, #007AFF) 14%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--rg-c, #007AFF) 30%, transparent);
+  color: var(--rg-c, #007AFF);
+}
+.arb-group-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rg-c, #007AFF) 16%, transparent);
+  color: var(--rg-c, #007AFF);
+  margin-right: 5px;
+  vertical-align: middle;
 }
 .rsc-excl-badge {
   font-size: 10px;
@@ -4486,8 +4557,9 @@ body.privacy-masked .range-qv-amt {
 }
 .tx-btn-exclude:active { opacity: 0.75; }
 
-/* ✏️ 區間編輯與剔除無關帳單彈出視窗 */
-#rangeEditorOverlay {
+/* ✏️ 區間編輯視窗 ＋ 🏷️ 分類管理視窗（共用 Apple Native Sheet 外框） */
+#rangeEditorOverlay,
+#rangeGroupMgrOverlay {
   position: fixed;
   inset: 0;
   z-index: 9700;
@@ -4500,7 +4572,9 @@ body.privacy-masked .range-qv-amt {
   pointer-events: none;
   transition: opacity 0.22s ease, visibility 0.22s ease;
 }
-#rangeEditorOverlay.open {
+#rangeGroupMgrOverlay { z-index: 9750; }
+#rangeEditorOverlay.open,
+#rangeGroupMgrOverlay.open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -4518,11 +4592,13 @@ body.privacy-masked .range-qv-amt {
   transform: translateY(28px);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
-#rangeEditorOverlay.open .re-sheet {
+#rangeEditorOverlay.open .re-sheet,
+#rangeGroupMgrOverlay.open .re-sheet {
   transform: translateY(0);
 }
 @media (min-width: 768px) {
-  #rangeEditorOverlay { align-items: center; padding: 20px; }
+  #rangeEditorOverlay,
+  #rangeGroupMgrOverlay { align-items: center; padding: 20px; }
   .re-sheet { border-radius: 22px; max-height: 82vh; }
 }
 .re-header {
@@ -4690,14 +4766,150 @@ body.privacy-masked .range-qv-amt {
   font-size: 14px;
   font-weight: 700;
 }
+
+/* 🏷️ 分類管理視窗內部元件（Apple Reminders / Notes Tag Style） */
+.rgm-create-card {
+  padding: 12px;
+  border-radius: 15px;
+  background: rgba(15, 23, 42, 0.035);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  margin-bottom: 14px;
+}
+.rgm-create-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.rgm-create-top input {
+  flex: 1;
+  border-radius: 11px;
+  font-size: 13.5px;
+}
+.rgm-add-btn {
+  flex-shrink: 0;
+  padding: 9px 15px !important;
+  border-radius: 11px !important;
+  font-size: 13px !important;
+}
+.rgm-swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.rgm-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: var(--sw-c, #007AFF);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.rgm-swatch:active { transform: scale(0.9); }
+.rgm-swatch.active {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--sw-c, #007AFF);
+}
+.rgm-color-picker-wrap {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1.5px dashed rgba(148, 163, 184, 0.65);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.rgm-color-picker-wrap input[type="color"] {
+  position: absolute;
+  inset: -4px;
+  width: 30px;
+  height: 30px;
+  opacity: 0;
+  cursor: pointer;
+}
+.rgm-section-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin: 0 2px 8px;
+}
+.rgm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.rgm-item {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-left: 3.5px solid var(--rg-c, #007AFF);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rgm-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rgm-item-name {
+  flex: 1;
+  min-width: 0;
+  border-radius: 9px !important;
+  padding: 6px 9px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+.rgm-item-cnt {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.rgm-del-btn {
+  border: none;
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.rgm-del-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rgm-item .rgm-swatch-row { margin-top: 0; gap: 6px; }
+.rgm-item .rgm-swatch { width: 19px; height: 19px; }
+
 @media (prefers-color-scheme: dark) {
+  .rg-manage-btn { background: rgba(255, 255, 255, 0.08); border-color: rgba(148, 163, 184, 0.24); }
   .re-sheet { background: rgba(24, 30, 44, 0.98); }
-  .range-group-chip, .rg-filter-pill { background: rgba(255, 255, 255, 0.06); border-color: rgba(148, 163, 184, 0.24); }
-  .rsc-group-badge { background: rgba(129, 140, 248, 0.2); color: #a5b4fc; }
+  .rgm-create-card, .rgm-item { background: rgba(255, 255, 255, 0.04); border-color: rgba(148, 163, 184, 0.18); }
+  .rgm-swatch.active { box-shadow: 0 0 0 2px #181e2c, 0 0 0 4px var(--sw-c, #007AFF); }
   .rsc-excl-badge { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
   .tx-btn-exclude { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
   .re-tx-row { background: rgba(255, 255, 255, 0.04); border-color: rgba(148, 163, 184, 0.18); }
 }
+
 
 
 

@@ -807,8 +807,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.13.0';
-const APP_BUILD_LABEL = '區間自由分類標籤 + 剔除無關帳單';
+const APP_VERSION = 'v1.14.0';
+const APP_BUILD_LABEL = '區間本日選項 + Apple 多彩分類管理';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
@@ -1488,7 +1488,7 @@ function closeRangePanel() {
   }
 }
 
-const RANGE_AUTO_PRESET_LABELS = ['近 7 日', '近 30 日', '本月至今', '本季至今', '上個月', '今年至今'];
+const RANGE_AUTO_PRESET_LABELS = ['本日', '近 7 日', '近 30 日', '本月至今', '本季至今', '上個月', '今年至今'];
 
 function applyQuickRangePreset(preset) {
   const now = new Date();
@@ -1498,7 +1498,9 @@ function applyQuickRangePreset(preset) {
   let endDate = new Date(now);
   let label = '';
 
-  if (preset === 'month') {
+  if (preset === 'today') {
+    label = '本日';
+  } else if (preset === 'month') {
     startDate = new Date(now.getFullYear(), now.getMonth(), 1);
     label = '本月至今';
   } else if (preset === 'quarter') {
