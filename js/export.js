@@ -91,7 +91,9 @@ function generateExportImage() {
     const year = parseInt(document.getElementById('yearSelect').value, 10);
     const monthVal = document.getElementById('monthSelect').value;
     if (isRangeMode && activeRange) {
-      targetData = allData.filter(d => d.dateStr >= activeRange.start && d.dateStr <= activeRange.end);
+      targetData = (typeof filterDataForRange === 'function')
+        ? filterDataForRange(allData, activeRange)
+        : allData.filter(d => d.dateStr >= activeRange.start && d.dateStr <= activeRange.end);
       dateRangeLabel = `${activeRange.start} ~ ${activeRange.end}`;
     } else if (monthVal === 'ALL') {
       targetData = allData.filter(d => d.year === year);
@@ -105,7 +107,9 @@ function generateExportImage() {
     const idx = parseInt(scope.replace('range_', ''), 10);
     const r = savedRanges[idx];
     if (!r) return;
-    targetData = allData.filter(d => d.dateStr >= r.startDate && d.dateStr <= r.endDate);
+    targetData = (typeof filterDataForRange === 'function')
+      ? filterDataForRange(allData, r)
+      : allData.filter(d => d.dateStr >= r.startDate && d.dateStr <= r.endDate);
     dateRangeLabel = `${r.startDate} ~ ${r.endDate}`;
   } else if (scope === 'custom') {
     const sDate = document.getElementById('exportStartDate').value;
@@ -476,9 +480,13 @@ function exportRangeCardToPng(startDate, endDate, title, savedIdx) {
     showToast('⚠️ 開始日期不可遲於結束日期', 'warn');
     return;
   }
-  const hasData = (allData || []).some(d => d.dateStr >= startDate && d.dateStr <= endDate);
+  const savedObj = (typeof savedIdx === 'number' && savedIdx >= 0 && savedRanges && savedRanges[savedIdx]) ? savedRanges[savedIdx] : null;
+  const probeRange = savedObj || { startDate, endDate, excludedIds: (isRangeMode && activeRange && activeRange.start === startDate && activeRange.end === endDate) ? (activeRange.excludedIds || []) : [] };
+  const hasData = (typeof filterDataForRange === 'function')
+    ? filterDataForRange(allData || [], probeRange).length > 0
+    : (allData || []).some(d => d.dateStr >= startDate && d.dateStr <= endDate);
   if (!hasData) {
-    showToast('⚠️ 呢個區間未有消費紀錄可匯出', 'warn');
+    showToast('⚠️ 呢個區間未有計入嘅消費紀錄可匯出', 'warn');
     return;
   }
 

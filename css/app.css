@@ -4353,4 +4353,351 @@ body.privacy-masked .range-qv-amt {
   .rsc-cat-pill { background: rgba(255, 255, 255, 0.09); }
 }
 
+/* ==========================================
+   🏷️ 區間自由分類標籤 + 剔除無關帳單編輯視窗 (v1.13.0)
+   ========================================== */
+.range-group-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+}
+.range-group-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.range-group-chip {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.04);
+  color: var(--text-muted);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.range-group-chip.active,
+.range-group-chip:active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+#rangeGroupFilterBar {
+  display: none;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 10px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+#rangeGroupFilterBar::-webkit-scrollbar { display: none; }
+#rangeGroupFilterBar.show { display: flex; }
+.rg-filter-pill {
+  flex-shrink: 0;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.04);
+  color: var(--text-main);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.rg-filter-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+#rangeGroupRollup {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--primary) 11%, rgba(148, 163, 184, 0.06));
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
+}
+#rangeGroupRollup.show { display: flex; }
+.rgr-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rgr-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary);
+}
+.rgr-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.rgr-total {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rsc-group-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.13);
+  color: #4f46e5;
+}
+.rsc-excl-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+}
+.tx-btn-exclude {
+  border: none;
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+.tx-btn-exclude svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tx-btn-exclude:active { opacity: 0.75; }
+
+/* ✏️ 區間編輯與剔除無關帳單彈出視窗 */
+#rangeEditorOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9700;
+  background: rgba(15, 23, 42, 0.44);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+#rangeEditorOverlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.re-sheet {
+  width: 100%;
+  max-width: 540px;
+  max-height: 86vh;
+  background: rgba(255, 255, 255, 0.97);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: translateY(28px);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#rangeEditorOverlay.open .re-sheet {
+  transform: translateY(0);
+}
+@media (min-width: 768px) {
+  #rangeEditorOverlay { align-items: center; padding: 20px; }
+  .re-sheet { border-radius: 22px; max-height: 82vh; }
+}
+.re-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 0.5px solid rgba(148, 163, 184, 0.24);
+}
+.re-header-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.re-close-btn {
+  border: none;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-main);
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.re-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  flex: 1;
+  -webkit-overflow-scrolling: touch;
+}
+.re-field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.re-field-grid input {
+  border-radius: 11px;
+  font-size: 13px;
+}
+.re-live-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 9%, rgba(148, 163, 184, 0.08));
+}
+.re-live-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.re-live-total {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.re-tx-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.re-tx-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.re-tx-quick-btn {
+  border: none;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.re-tx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.re-tx-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.035);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+}
+.re-tx-row.is-excluded {
+  opacity: 0.5;
+  background: rgba(148, 163, 184, 0.08);
+  border-style: dashed;
+}
+.re-tx-row.is-excluded .re-tx-name,
+.re-tx-row.is-excluded .re-tx-amt {
+  text-decoration: line-through;
+}
+.re-tx-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--primary);
+  color: #fff;
+}
+.re-tx-row.is-excluded .re-tx-check {
+  background: transparent;
+  border: 1.5px solid rgba(148, 163, 184, 0.55);
+  color: transparent;
+}
+.re-tx-mid {
+  flex: 1;
+  min-width: 0;
+}
+.re-tx-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.re-tx-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.re-tx-amt {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.re-footer {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px calc(12px + max(0px, env(safe-area-inset-bottom, 0px) - 6px));
+  border-top: 0.5px solid rgba(148, 163, 184, 0.24);
+}
+.re-footer .btn-action {
+  flex: 1;
+  justify-content: center;
+  padding: 11px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+@media (prefers-color-scheme: dark) {
+  .re-sheet { background: rgba(24, 30, 44, 0.98); }
+  .range-group-chip, .rg-filter-pill { background: rgba(255, 255, 255, 0.06); border-color: rgba(148, 163, 184, 0.24); }
+  .rsc-group-badge { background: rgba(129, 140, 248, 0.2); color: #a5b4fc; }
+  .rsc-excl-badge { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+  .tx-btn-exclude { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+  .re-tx-row { background: rgba(255, 255, 255, 0.04); border-color: rgba(148, 163, 184, 0.18); }
+}
+
+
 

@@ -529,7 +529,7 @@ function getExpenseYm_(exp) {
 function handleDataResponse(res) {
   if (res && res.status === "Success" && res.data) {
     allData = res.data.expenses || [];
-    savedRanges = res.data.ranges || [];
+    savedRanges = hydrateSavedRangesMeta_(res.data.ranges || []);
     configData = res.data.config || {};
     pendingList = res.data.pending || [];
     if (Array.isArray(res.data.recurring)) recurringList = res.data.recurring;
@@ -570,7 +570,7 @@ async function loadData(callback, opts) {
     // ⚡ 秒開快取（IndexedDB 優先）：即時用上次資料渲染，完全離線都用得
     try {
       allData = cached.expenses || [];
-      savedRanges = cached.ranges || [];
+      savedRanges = hydrateSavedRangesMeta_(cached.ranges || []);
       configData = cached.config || {};
       pendingList = cached.pending || [];
       if (Array.isArray(cached.recurring)) recurringList = cached.recurring;
@@ -682,7 +682,7 @@ async function loadData(callback, opts) {
             return ym && ym < hotSinceYm;
           });
           allData = coldExpenses.concat(result.expenses || []);
-          savedRanges = result.ranges || [];
+          savedRanges = hydrateSavedRangesMeta_(result.ranges || []);
           configData = result.config || {};
           pendingList = result.pending || [];
           if (Array.isArray(result.recurring)) recurringList = result.recurring;
@@ -706,7 +706,7 @@ async function loadData(callback, opts) {
         } else {
           // 📦 Level 2：完整全量同步（亦 100% 向下相容舊版無 syncMeta 之 GAS）
           allData = result.expenses || [];
-          savedRanges = result.ranges || [];
+          savedRanges = hydrateSavedRangesMeta_(result.ranges || []);
           configData = result.config || {};
           pendingList = result.pending || [];
           if (Array.isArray(result.recurring)) recurringList = result.recurring;
@@ -1104,7 +1104,7 @@ function onSavedRangeSelect() {
   if (idx === "") return;
   const range = savedRanges[parseInt(idx, 10)];
   if (range) {
-    applyRangeAndOpenOverview(range.startDate, range.endDate, range.name, range.sheetRow);
+    applyRangeAndOpenOverview(range.startDate, range.endDate, range.name, range.sheetRow, parseInt(idx, 10));
   }
 }
 
@@ -1115,15 +1115,129 @@ function onCustomDateChange() {
 
 
 // ==========================================
-// 📅 專屬「自訂區間」分頁：即時摘要預覽 + 最近區間摘要卡
+// 📅 專屬「自訂區間」分頁：自由分類標籤 + 剔除無關帳單 + 即時摘要 + 編輯視窗 (v1.13.0)
 // ==========================================
+const RANGE_META_STORAGE_KEY = 'wow_range_meta_v1';
+const DEFAULT_RANGE_GROUP_SUGGESTIONS = ['北上玩', '日本旅行', '旅遊', '聚餐'];
+let activeRangeGroupFilter = 'ALL';
+let rangeEditorState = { savedIdx: -1, excludedSet: new Set() };
+
+function getRangeMetaKey_(r) {
+  if (!r) return '';
+  const s = r.startDate || r.start || '';
+  const e = r.endDate || r.end || '';
+  const n = r.name || '';
+  return `${s}|${e}|${n}`;
+}
+
+function loadLocalRangeMetaMap_() {
+  try {
+    const raw = localStorage.getItem(RANGE_META_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  return {};
+}
+
+function saveLocalRangeMetaMap_(map) {
+  try { localStorage.setItem(RANGE_META_STORAGE_KEY, JSON.stringify(map || {})); } catch (e) {}
+}
+
+function saveLocalRangeMetaEntry_(r, oldKey) {
+  if (!r) return;
+  const map = loadLocalRangeMetaMap_();
+  const newKey = getRangeMetaKey_(r);
+  if (oldKey && oldKey !== newKey && map[oldKey]) {
+    delete map[oldKey];
+  }
+  const cleanGroup = String(r.group || '').trim();
+  const cleanExcl = Array.isArray(r.excludedIds) ? Array.from(new Set(r.excludedIds.filter(Boolean))) : [];
+  if (cleanGroup || cleanExcl.length > 0) {
+    map[newKey] = { group: cleanGroup, excludedIds: cleanExcl };
+  } else {
+    delete map[newKey];
+  }
+  saveLocalRangeMetaMap_(map);
+}
+
+function hydrateSavedRangesMeta_(ranges) {
+  const localMap = loadLocalRangeMetaMap_();
+  let localDirty = false;
+  const out = (ranges || []).map(r => {
+    const copy = Object.assign({}, r);
+    const key = getRangeMetaKey_(copy);
+    const hasCloudGroup = typeof copy.group === 'string' && copy.group.trim() !== '';
+    const hasCloudExcl = Array.isArray(copy.excludedIds) && copy.excludedIds.length > 0;
+    const loc = localMap[key];
+
+    if (hasCloudGroup || hasCloudExcl) {
+      copy.group = String(copy.group || '').trim();
+      copy.excludedIds = Array.isArray(copy.excludedIds) ? Array.from(new Set(copy.excludedIds.filter(Boolean))) : [];
+      localMap[key] = { group: copy.group, excludedIds: copy.excludedIds };
+      localDirty = true;
+    } else if (loc) {
+      copy.group = String(loc.group || '').trim();
+      copy.excludedIds = Array.isArray(loc.excludedIds) ? Array.from(new Set(loc.excludedIds.filter(Boolean))) : [];
+    } else {
+      copy.group = String(copy.group || '').trim();
+      copy.excludedIds = Array.isArray(copy.excludedIds) ? copy.excludedIds.filter(Boolean) : [];
+    }
+    return copy;
+  });
+  if (localDirty) saveLocalRangeMetaMap_(localMap);
+  return out;
+}
+
+function getRangeTxKey(d) {
+  if (!d) return '';
+  if (d.txId && String(d.txId).trim()) return String(d.txId).trim();
+  const amt = Number(d.amount || 0).toFixed(2);
+  return `fb:${d.dateStr || ''}|${d.timeStr || ''}|${amt}|${d.category || ''}|${String(d.note || '').trim().slice(0, 24)}`;
+}
+
+function filterDataForRange(dataList, rangeObj) {
+  if (!Array.isArray(dataList) || !rangeObj) return [];
+  const start = rangeObj.startDate || rangeObj.start || '';
+  const end = rangeObj.endDate || rangeObj.end || '';
+  if (!start || !end) return [];
+  const exclList = Array.isArray(rangeObj.excludedIds) ? rangeObj.excludedIds : [];
+  const exclSet = exclList.length > 0 ? new Set(exclList) : null;
+  return dataList.filter(d => {
+    if (!d || d.dateStr < start || d.dateStr > end) return false;
+    if (exclSet) {
+      const k = getRangeTxKey(d);
+      if (exclSet.has(k) || (d.txId && exclSet.has(String(d.txId)))) return false;
+    }
+    return true;
+  });
+}
+
+function findActiveSavedRangeIndex_() {
+  if (!activeRange || !Array.isArray(savedRanges) || savedRanges.length === 0) return -1;
+  if (typeof activeRange.savedIdx === 'number' && activeRange.savedIdx >= 0 && savedRanges[activeRange.savedIdx]) {
+    const cand = savedRanges[activeRange.savedIdx];
+    if (cand.startDate === activeRange.start && cand.endDate === activeRange.end && cand.name === activeRange.name) {
+      return activeRange.savedIdx;
+    }
+  }
+  if (activeRange.sheetRow && activeRange.sheetRow > 0) {
+    const byRow = savedRanges.findIndex(r => r.sheetRow === activeRange.sheetRow);
+    if (byRow >= 0) return byRow;
+  }
+  return savedRanges.findIndex(r =>
+    r.startDate === activeRange.start && r.endDate === activeRange.end && r.name === activeRange.name
+  );
+}
+
 function formatRangeDateYmd_(d) {
   const pad = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function computeRangeStats_(startDate, endDate) {
-  const matched = (allData || []).filter(d => d.dateStr >= startDate && d.dateStr <= endDate);
+function computeRangeStats_(startDate, endDate, excludedIds) {
+  const matched = filterDataForRange(allData || [], { startDate, endDate, excludedIds: excludedIds || [] });
   let total = 0;
   const catMap = {};
   matched.forEach(d => {
@@ -1144,6 +1258,43 @@ function computeRangeStats_(startDate, endDate) {
     .sort((a, b) => b.amount - a.amount)
     .slice(0, 2);
   return { total, count: matched.length, days, dailyAvg, topCats };
+}
+
+function getAllRangeGroupSuggestions_() {
+  const used = [];
+  (savedRanges || []).forEach(r => {
+    const g = String(r.group || '').trim();
+    if (g && !used.includes(g)) used.push(g);
+  });
+  DEFAULT_RANGE_GROUP_SUGGESTIONS.forEach(g => {
+    if (!used.includes(g)) used.push(g);
+  });
+  return used.slice(0, 10);
+}
+
+function pickRangeGroupChip(inputId, groupText) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  inp.value = (inp.value.trim() === groupText) ? '' : groupText;
+  const chipsContainerId = inputId === 'reGroupInput' ? 'reGroupChips' : 'rangeGroupChipsRow';
+  renderRangeGroupChips_(chipsContainerId, inputId);
+}
+
+function renderRangeGroupChips_(containerId, inputId) {
+  const box = document.getElementById(containerId);
+  const inp = document.getElementById(inputId);
+  if (!box) return;
+  const curVal = inp ? inp.value.trim() : '';
+  const chips = getAllRangeGroupSuggestions_();
+  box.innerHTML = chips.map((g, idx) => {
+    const isAct = curVal === g;
+    return `<button type="button" class="range-group-chip${isAct ? ' active' : ''}" data-group-idx="${idx}" onclick="pickRangeGroupChip('${inputId}', this.dataset.groupVal)" data-group-val="${escapeHtml(g)}"># ${escapeHtml(g)}</button>`;
+  }).join('');
+}
+
+function setRangeGroupFilter(groupVal) {
+  activeRangeGroupFilter = groupVal || 'ALL';
+  renderRangeTab();
 }
 
 function initRangeTab() {
@@ -1184,7 +1335,7 @@ function updateRangeTabLivePreview() {
     return;
   }
 
-  const st = computeRangeStats_(s, e);
+  const st = computeRangeStats_(s, e, []);
   const masked = (typeof isPrivacyMasked === 'function' && isPrivacyMasked());
   const fmtAmt = n => Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   totalEl.innerText = masked
@@ -1201,7 +1352,7 @@ let currentRangeTabCards = [];
 function openRangeCardByIdx(cardIdx) {
   const c = currentRangeTabCards[cardIdx];
   if (!c) return;
-  applyRangeAndOpenOverview(c.startDate, c.endDate, c.name, c.sheetRow);
+  applyRangeAndOpenOverview(c.startDate, c.endDate, c.name, c.sheetRow, c.origIdx);
 }
 
 function exportRangeCardByIdx(cardIdx) {
@@ -1214,41 +1365,124 @@ function exportRangeCardByIdx(cardIdx) {
 
 function renderRangeTab() {
   updateRangeTabLivePreview();
+  renderRangeGroupChips_('rangeGroupChipsRow', 'rangeGroupInput');
+
   const listEl = document.getElementById('rangeSummaryCardsList');
   const countEl = document.getElementById('rangeSummaryCount');
+  const filterBarEl = document.getElementById('rangeGroupFilterBar');
+  const rollupEl = document.getElementById('rangeGroupRollup');
   if (!listEl) return;
 
   const masked = (typeof isPrivacyMasked === 'function' && isPrivacyMasked());
   const fmtAmt = n => Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-  let cards = [];
+  let allSavedCards = [];
   if (savedRanges && savedRanges.length > 0) {
-    cards = savedRanges.map((r, origIdx) => ({
+    allSavedCards = savedRanges.map((r, origIdx) => ({
       name: r.name,
       startDate: r.startDate,
       endDate: r.endDate,
+      group: String(r.group || '').trim(),
+      excludedIds: Array.isArray(r.excludedIds) ? r.excludedIds : [],
       sheetRow: r.sheetRow,
       origIdx,
       isDynamic: false
     })).sort((a, b) => String(b.endDate || '').localeCompare(String(a.endDate || '')));
-    if (countEl) countEl.innerText = `共 ${cards.length} 個已儲存區間`;
+  }
+
+  // 🏷️ 分類篩選列 + 群組累計摘要
+  const uniqueGroups = [];
+  let hasUngrouped = false;
+  allSavedCards.forEach(c => {
+    if (c.group) {
+      if (!uniqueGroups.includes(c.group)) uniqueGroups.push(c.group);
+    } else {
+      hasUngrouped = true;
+    }
+  });
+
+  if (activeRangeGroupFilter !== 'ALL' && activeRangeGroupFilter !== '__UNGROUPED__' && !uniqueGroups.includes(activeRangeGroupFilter)) {
+    activeRangeGroupFilter = 'ALL';
+  }
+
+  if (filterBarEl) {
+    if (uniqueGroups.length > 0) {
+      let pillsHtml = `<button type="button" class="rg-filter-pill${activeRangeGroupFilter === 'ALL' ? ' active' : ''}" onclick="setRangeGroupFilter('ALL')">全部 (${allSavedCards.length})</button>`;
+      uniqueGroups.forEach(g => {
+        const cnt = allSavedCards.filter(c => c.group === g).length;
+        pillsHtml += `<button type="button" class="rg-filter-pill${activeRangeGroupFilter === g ? ' active' : ''}" data-group-val="${escapeHtml(g)}" onclick="setRangeGroupFilter(this.dataset.groupVal)">🏷️ ${escapeHtml(g)} (${cnt})</button>`;
+      });
+      if (hasUngrouped) {
+        const uCnt = allSavedCards.filter(c => !c.group).length;
+        pillsHtml += `<button type="button" class="rg-filter-pill${activeRangeGroupFilter === '__UNGROUPED__' ? ' active' : ''}" onclick="setRangeGroupFilter('__UNGROUPED__')">未分類 (${uCnt})</button>`;
+      }
+      filterBarEl.innerHTML = pillsHtml;
+      filterBarEl.classList.add('show');
+    } else {
+      filterBarEl.innerHTML = '';
+      filterBarEl.classList.remove('show');
+    }
+  }
+
+  let cards = [];
+  if (allSavedCards.length > 0) {
+    if (activeRangeGroupFilter === 'ALL') cards = allSavedCards;
+    else if (activeRangeGroupFilter === '__UNGROUPED__') cards = allSavedCards.filter(c => !c.group);
+    else cards = allSavedCards.filter(c => c.group === activeRangeGroupFilter);
+
+    if (countEl) {
+      countEl.innerText = activeRangeGroupFilter === 'ALL'
+        ? `共 ${cards.length} 個已儲存區間`
+        : `顯示 ${cards.length} / ${allSavedCards.length} 個區間`;
+    }
   } else {
     const now = new Date();
     const d7 = new Date(now); d7.setDate(now.getDate() - 6);
     const d30 = new Date(now); d30.setDate(now.getDate() - 29);
     const todayStr = formatRangeDateYmd_(now);
     cards = [
-      { name: '最近 7 日', startDate: formatRangeDateYmd_(d7), endDate: todayStr, sheetRow: null, origIdx: -1, isDynamic: true },
-      { name: '最近 30 日', startDate: formatRangeDateYmd_(d30), endDate: todayStr, sheetRow: null, origIdx: -1, isDynamic: true }
+      { name: '最近 7 日', startDate: formatRangeDateYmd_(d7), endDate: todayStr, group: '', excludedIds: [], sheetRow: null, origIdx: -1, isDynamic: true },
+      { name: '最近 30 日', startDate: formatRangeDateYmd_(d30), endDate: todayStr, group: '', excludedIds: [], sheetRow: null, origIdx: -1, isDynamic: true }
     ];
-    if (countEl) countEl.innerText = '快速近期摘要（儲存區間後會自動顯示喺度）';
+    if (countEl) countEl.innerText = '快速近期摘要（儲存區間後可自由分類及剔除無關帳單）';
+  }
+
+  // 📊 當揀咗特定分類標籤（例如「北上玩」或「日本旅行」），顯示整個分類累計總覽！
+  if (rollupEl) {
+    if (activeRangeGroupFilter !== 'ALL' && cards.length > 0 && !cards[0].isDynamic) {
+      let grpTotal = 0;
+      let grpTxCount = 0;
+      let grpDays = 0;
+      cards.forEach(c => {
+        const st = computeRangeStats_(c.startDate, c.endDate, c.excludedIds);
+        grpTotal += st.total;
+        grpTxCount += st.count;
+        grpDays += st.days;
+      });
+      const grpLabel = activeRangeGroupFilter === '__UNGROUPED__' ? '未分類區間' : activeRangeGroupFilter;
+      const grpTotalStr = masked
+        ? 'HK$••••'
+        : (grpTotal < 0 ? `+HK$ ${fmtAmt(grpTotal)}` : `HK$ ${fmtAmt(grpTotal)}`);
+      rollupEl.innerHTML = `
+        <div class="rgr-left">
+          <span class="rgr-title">🏷️ ${escapeHtml(grpLabel)} 累計總覽</span>
+          <span class="rgr-sub">共 ${cards.length} 個區間 · 合計 ${grpDays} 日 · ${grpTxCount} 筆消費</span>
+        </div>
+        <div class="rgr-total">${grpTotalStr}</div>
+      `;
+      rollupEl.classList.add('show');
+    } else {
+      rollupEl.innerHTML = '';
+      rollupEl.classList.remove('show');
+    }
   }
 
   currentRangeTabCards = cards;
 
   listEl.innerHTML = cards.map((c, cardIdx) => {
-    const st = computeRangeStats_(c.startDate, c.endDate);
+    const st = computeRangeStats_(c.startDate, c.endDate, c.excludedIds);
     const isAct = Boolean(isRangeMode && activeRange && activeRange.start === c.startDate && activeRange.end === c.endDate && activeRange.name === c.name);
+    const exclCnt = Array.isArray(c.excludedIds) ? c.excludedIds.length : 0;
     const amtStr = masked
       ? 'HK$••••'
       : (st.total < 0 ? `+HK$ ${fmtAmt(st.total)}` : `HK$ ${fmtAmt(st.total)}`);
@@ -1263,7 +1497,9 @@ function renderRangeTab() {
           <div class="rsc-left">
             <div class="rsc-title-row">
               <span class="rsc-title">${escapeHtml(c.name)}</span>
+              ${c.group ? `<span class="rsc-group-badge">🏷️ ${escapeHtml(c.group)}</span>` : ''}
               ${isAct ? '<span class="rsc-tag">檢視中</span>' : (c.isDynamic ? '<span class="rsc-tag">近期速覽</span>' : '')}
+              ${exclCnt > 0 ? `<span class="rsc-excl-badge">已剔除 ${exclCnt} 筆</span>` : ''}
             </div>
             <div class="rsc-dates">${escapeHtml(c.startDate)} ~ ${escapeHtml(c.endDate)} · ${st.days} 日</div>
             <div class="rsc-cats">${catPills}</div>
@@ -1276,11 +1512,16 @@ function renderRangeTab() {
         <div class="rsc-footer">
           <button type="button" class="rsc-foot-btn primary" onclick="openRangeCardByIdx(${cardIdx})">
             <svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/></svg>
-            <span>查看圖表與明細</span>
+            <span>查看</span>
           </button>
+          ${!c.isDynamic ? `
+          <button type="button" class="rsc-foot-btn" onclick="openRangeEditorModal(${c.origIdx})">
+            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span>編輯 / 剔單</span>
+          </button>` : ''}
           <button type="button" class="rsc-foot-btn" onclick="exportRangeCardByIdx(${cardIdx})">
             <svg viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="8 7 12 3 16 7"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
-            <span>匯出 PNG</span>
+            <span>PNG</span>
           </button>
           ${!c.isDynamic ? `
           <button type="button" class="rsc-foot-btn danger" onclick="deleteSavedRangeByIndex(${c.origIdx})">
@@ -1293,7 +1534,7 @@ function renderRangeTab() {
   }).join('');
 }
 
-function applyRangeAndOpenOverview(start, end, name, sheetRow) {
+function applyRangeAndOpenOverview(start, end, name, sheetRow, savedIdx) {
   if (!start || !end) {
     showToast('⚠️ 請先選擇開始及結束日期', 'warn');
     return;
@@ -1303,8 +1544,18 @@ function applyRangeAndOpenOverview(start, end, name, sheetRow) {
     return;
   }
   const finalName = (name && String(name).trim()) ? String(name).trim() : `${start} ~ ${end}`;
+  const validIdx = (typeof savedIdx === 'number' && savedIdx >= 0 && savedRanges[savedIdx]) ? savedIdx : -1;
+  const savedObj = validIdx >= 0 ? savedRanges[validIdx] : null;
   isRangeMode = true;
-  activeRange = { start, end, name: finalName, sheetRow: sheetRow || null };
+  activeRange = {
+    start,
+    end,
+    name: finalName,
+    sheetRow: sheetRow || (savedObj ? savedObj.sheetRow : null),
+    savedIdx: validIdx,
+    group: savedObj ? (savedObj.group || '') : '',
+    excludedIds: savedObj && Array.isArray(savedObj.excludedIds) ? savedObj.excludedIds.slice() : []
+  };
   selectedDay = null;
   selectedFilterValue = null;
   selectedWeekdayFilter = null;
@@ -1321,7 +1572,7 @@ function applyCurrentRangeAndView() {
   const end = document.getElementById('endDateInput')?.value || '';
   const note = (document.getElementById('rangeNoteInput')?.value || '').trim();
   const label = note || (start && end ? `${start} ~ ${end}` : '自訂區間');
-  applyRangeAndOpenOverview(start, end, label, null);
+  applyRangeAndOpenOverview(start, end, label, null, -1);
 }
 
 function exitRangeModeToMonth() {
@@ -1335,10 +1586,210 @@ function exitRangeModeToMonth() {
   showToast('📅 已返回月份檢視', 'success');
 }
 
+// ==========================================
+// ✏️ 編輯已儲存區間：分類標籤 + 剔除／恢復區間內無關帳單
+// ==========================================
+let rangeEditorTxKeys = [];
+
+function openRangeEditorModal(savedIdx) {
+  const range = savedRanges[savedIdx];
+  if (!range) return;
+  rangeEditorState = {
+    savedIdx,
+    excludedSet: new Set(Array.isArray(range.excludedIds) ? range.excludedIds : [])
+  };
+  const nameEl = document.getElementById('reNameInput');
+  const groupEl = document.getElementById('reGroupInput');
+  if (nameEl) nameEl.value = range.name || '';
+  if (groupEl) groupEl.value = range.group || '';
+  renderRangeGroupChips_('reGroupChips', 'reGroupInput');
+  renderRangeEditorTxList_();
+
+  const overlay = document.getElementById('rangeEditorOverlay');
+  if (overlay) overlay.classList.add('open');
+}
+
+function openActiveRangeEditor() {
+  const idx = findActiveSavedRangeIndex_();
+  if (idx < 0) {
+    showToast('💡 請先於「自訂區間」儲存此區間，即可編輯分類同剔除無關帳單', 'warn');
+    return;
+  }
+  openRangeEditorModal(idx);
+}
+
+function closeRangeEditorModal() {
+  const overlay = document.getElementById('rangeEditorOverlay');
+  if (overlay) overlay.classList.remove('open');
+}
+
+function renderRangeEditorTxList_() {
+  const range = savedRanges[rangeEditorState.savedIdx];
+  const listEl = document.getElementById('reTxList');
+  const metaEl = document.getElementById('reLiveMeta');
+  const totalEl = document.getElementById('reLiveTotal');
+  const restoreBtn = document.getElementById('reRestoreAllBtn');
+  if (!range || !listEl) return;
+
+  const rawMatched = (allData || [])
+    .filter(d => d.dateStr >= range.startDate && d.dateStr <= range.endDate)
+    .sort((a, b) => (b.dateStr + ' ' + (b.timeStr || '')).localeCompare(a.dateStr + ' ' + (a.timeStr || '')));
+
+  let includedCount = 0;
+  let excludedCount = 0;
+  let includedTotal = 0;
+  rangeEditorTxKeys = [];
+
+  const masked = (typeof isPrivacyMasked === 'function' && isPrivacyMasked());
+  const fmtAmt = n => Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  if (rawMatched.length === 0) {
+    listEl.innerHTML = `<div style="text-align:center; padding:22px 10px; font-size:12.5px; color:var(--text-muted);">呢段日期暫無消費紀錄</div>`;
+  } else {
+    listEl.innerHTML = rawMatched.map((d, rowIdx) => {
+      const txKey = getRangeTxKey(d);
+      rangeEditorTxKeys.push(txKey);
+      const isExcl = rangeEditorState.excludedSet.has(txKey) || (d.txId && rangeEditorState.excludedSet.has(String(d.txId)));
+      const amt = Number(d.amount) || 0;
+      if (isExcl) {
+        excludedCount++;
+      } else {
+        includedCount++;
+        includedTotal += amt;
+      }
+      const title = (d.note && String(d.note).trim()) ? d.note : (d.category || '未分類');
+      const amtText = masked ? '$••••' : (amt < 0 ? `+$${fmtAmt(amt)}` : `$${fmtAmt(amt)}`);
+      return `
+        <div class="re-tx-row${isExcl ? ' is-excluded' : ''}" onclick="toggleRangeEditorTx(${rowIdx})">
+          <span class="re-tx-check">${isExcl ? '' : '✓'}</span>
+          <div class="re-tx-mid">
+            <div class="re-tx-name">${escapeHtml(title)}</div>
+            <div class="re-tx-sub">${escapeHtml(d.dateStr)} ${escapeHtml(d.timeStr || '')} · ${escapeHtml(d.category || '其他')} · ${escapeHtml(d.payment || '')}</div>
+          </div>
+          <div class="re-tx-amt">${amtText}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  if (metaEl) {
+    metaEl.innerText = excludedCount > 0
+      ? `計入 ${includedCount} 筆 · 已剔除 ${excludedCount} 筆`
+      : `共 ${includedCount} 筆全部計入`;
+  }
+  if (totalEl) {
+    totalEl.innerText = masked
+      ? 'HK$••••'
+      : (includedTotal < 0 ? `+HK$ ${fmtAmt(includedTotal)}` : `HK$ ${fmtAmt(includedTotal)}`);
+  }
+  if (restoreBtn) {
+    restoreBtn.style.display = excludedCount > 0 ? 'inline-block' : 'none';
+  }
+}
+
+function toggleRangeEditorTx(rowIdx) {
+  const key = rangeEditorTxKeys[rowIdx];
+  if (!key) return;
+  if (rangeEditorState.excludedSet.has(key)) {
+    rangeEditorState.excludedSet.delete(key);
+  } else {
+    rangeEditorState.excludedSet.add(key);
+  }
+  renderRangeEditorTxList_();
+}
+
+function restoreAllRangeEditorTxs() {
+  rangeEditorState.excludedSet.clear();
+  renderRangeEditorTxList_();
+}
+
+function saveRangeEditorChanges() {
+  const idx = rangeEditorState.savedIdx;
+  const range = savedRanges[idx];
+  if (!range) return;
+
+  const newName = (document.getElementById('reNameInput')?.value || '').trim() || range.name;
+  const newGroup = (document.getElementById('reGroupInput')?.value || '').trim();
+  const newExcluded = Array.from(rangeEditorState.excludedSet);
+  const oldKey = getRangeMetaKey_(range);
+
+  const wasActive = Boolean(isRangeMode && activeRange && findActiveSavedRangeIndex_() === idx);
+
+  range.name = newName;
+  range.group = newGroup;
+  range.excludedIds = newExcluded;
+  saveLocalRangeMetaEntry_(range, oldKey);
+
+  if (wasActive && activeRange) {
+    activeRange.name = newName;
+    activeRange.group = newGroup;
+    activeRange.excludedIds = newExcluded.slice();
+    activeRange.savedIdx = idx;
+  }
+
+  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList, recurring: recurringList });
+  initSelectors();
+  renderRangeTab();
+  if (wasActive) updateDashboard();
+  closeRangeEditorModal();
+
+  enqueueBgSync({
+    type: 'updateRange',
+    payload: {
+      sheetRow: range.sheetRow,
+      name: range.name,
+      startDate: range.startDate,
+      endDate: range.endDate,
+      group: range.group,
+      excludedIds: range.excludedIds
+    }
+  });
+  showToast('✅ 已更新區間！背景同步中，可直接關閉', 'success');
+}
+
+function excludeTxFromActiveRange(rowIndex, txId) {
+  if (!isRangeMode || !activeRange) return;
+  const item = (txId && allData.find(d => d.txId === txId))
+    || allData.find(d => d.rowIndex === rowIndex);
+  if (!item) return;
+
+  const key = getRangeTxKey(item);
+  if (!Array.isArray(activeRange.excludedIds)) activeRange.excludedIds = [];
+  if (!activeRange.excludedIds.includes(key)) {
+    activeRange.excludedIds.push(key);
+  }
+
+  const savedIdx = findActiveSavedRangeIndex_();
+  if (savedIdx >= 0 && savedRanges[savedIdx]) {
+    const r = savedRanges[savedIdx];
+    r.excludedIds = activeRange.excludedIds.slice();
+    saveLocalRangeMetaEntry_(r);
+    saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList, recurring: recurringList });
+    enqueueBgSync({
+      type: 'updateRange',
+      payload: {
+        sheetRow: r.sheetRow,
+        name: r.name,
+        startDate: r.startDate,
+        endDate: r.endDate,
+        group: r.group || '',
+        excludedIds: r.excludedIds
+      }
+    });
+  }
+
+  updateDashboard();
+  const rangeSec = document.getElementById('rangeSection');
+  if (rangeSec && rangeSec.classList.contains('active')) renderRangeTab();
+  showToast(`✅ 已從「${activeRange.name}」剔除此帳單（點「編輯 / 剔單」可隨時恢復）`, 'success');
+}
+
 
 function handleSaveDateRange() {
   const nameInput = document.getElementById('rangeNoteInput');
+  const groupInput = document.getElementById('rangeGroupInput');
   const name = nameInput ? nameInput.value.trim() : '';
+  const group = groupInput ? groupInput.value.trim() : '';
   const startDate = document.getElementById('startDateInput')?.value || '';
   const endDate = document.getElementById('endDateInput')?.value || '';
   if (!name || !startDate || !endDate) {
@@ -1352,14 +1803,17 @@ function handleSaveDateRange() {
 
   // ⚡ 樂觀即時寫入本地清單 + 排入持久化 Outbox
   const tempRow = -Date.now();
-  savedRanges.push({ sheetRow: tempRow, name, startDate, endDate });
+  const newRange = { sheetRow: tempRow, name, startDate, endDate, group, excludedIds: [] };
+  savedRanges.push(newRange);
+  saveLocalRangeMetaEntry_(newRange);
   if (nameInput) nameInput.value = '';
-  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+  if (groupInput) groupInput.value = '';
+  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList, recurring: recurringList });
   initSelectors();
   renderRangeTab();
-  showToast('✅ 已儲存日期區間', 'success');
+  showToast('✅ 已儲存日期區間！背景同步中，可直接關閉', 'success');
 
-  enqueueBgSync({ type: 'saveRange', payload: { name, startDate, endDate } });
+  enqueueBgSync({ type: 'saveRange', payload: { name, startDate, endDate, group, excludedIds: [] } });
 }
 
 
@@ -1376,6 +1830,12 @@ async function deleteSavedRangeByIndex(numIdx) {
   if (!confirmed) return;
 
   // ⚡ 樂觀即時從畫面移除 + 排入持久化 Outbox
+  const delKey = getRangeMetaKey_(range);
+  const localMap = loadLocalRangeMetaMap_();
+  if (localMap[delKey]) {
+    delete localMap[delKey];
+    saveLocalRangeMetaMap_(localMap);
+  }
   savedRanges.splice(numIdx, 1);
   if (range.sheetRow && range.sheetRow > 0) {
     savedRanges.forEach(r => {
@@ -1386,7 +1846,7 @@ async function deleteSavedRangeByIndex(numIdx) {
     isRangeMode = false;
     activeRange = null;
   }
-  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
+  saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList, recurring: recurringList });
   initSelectors();
   renderRangeTab();
   updateDashboard();
@@ -1582,6 +2042,11 @@ function renderTransactionListOnly() {
         <div class="tx-drawer" id="drawer-${item.rowIndex}">
           ${drawerMetaLines.length ? `<div class="tx-drawer-meta">${drawerMetaLines.join('')}</div>` : ''}
           <div class="tx-drawer-actions">
+            ${(isRangeMode && activeRange) ? `
+            <button class="tx-btn-exclude" onclick="event.stopPropagation(); excludeTxFromActiveRange(${item.rowIndex}, '${escapeHtml(item.txId || '')}')">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              <span>剔出區間</span>
+            </button>` : ''}
             <button class="tx-btn-edit" onclick="event.stopPropagation(); editRecord(${item.rowIndex}, '${escapeHtml(item.txId || '')}')">
               <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
               <span>編輯</span>

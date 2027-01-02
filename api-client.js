@@ -18,6 +18,7 @@
     'dismissPendingTransaction',
     'deleteExpenseRow',
     'saveDateRange',
+    'updateDateRange',
     'deleteDateRange',
     'deleteDateRangeRow',
     'saveConfigData'

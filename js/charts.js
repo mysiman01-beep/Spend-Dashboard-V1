@@ -46,10 +46,18 @@ function updateDashboard() {
   // 📅 主畫面活躍自訂區間防迷路提示條
   const arb = document.getElementById('activeRangeBar');
   const arbText = document.getElementById('activeRangeBarText');
+  const arbEditBtn = document.getElementById('arbEditBtn');
   const showArb = Boolean(isRangeMode && activeRange && ['overview', 'charts', 'list'].includes(currentBottomTab));
   if (arb) arb.classList.toggle('show', showArb);
   if (arbText && isRangeMode && activeRange) {
-    arbText.innerText = `${activeRange.name}（${activeRange.start} ~ ${activeRange.end}）`;
+    const exclCnt = Array.isArray(activeRange.excludedIds) ? activeRange.excludedIds.length : 0;
+    const grpPrefix = activeRange.group ? `[${activeRange.group}] ` : '';
+    const exclSuffix = exclCnt > 0 ? ` · 已剔除 ${exclCnt} 筆` : '';
+    arbText.innerText = `${grpPrefix}${activeRange.name}（${activeRange.start} ~ ${activeRange.end}${exclSuffix}）`;
+  }
+  if (arbEditBtn) {
+    const canEdit = Boolean(isRangeMode && activeRange && typeof findActiveSavedRangeIndex_ === 'function' && findActiveSavedRangeIndex_() >= 0);
+    arbEditBtn.style.display = canEdit ? 'inline-block' : 'none';
   }
 
 
@@ -59,10 +67,12 @@ function updateDashboard() {
   document.getElementById('secondaryAvgAmount').innerText = `$${monthlyAvg.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 月`;
 
 
-  // 2. 計算第一張卡（Month / Range）既專屬總金額
+  // 2. 計算第一張卡（Month / Range）既專屬總金額（自動排除該區間已剔除之帳單）
   let monthFilteredData = [];
   if (isRangeMode && activeRange) {
-    monthFilteredData = allData.filter(d => d.dateStr >= activeRange.start && d.dateStr <= activeRange.end);
+    monthFilteredData = (typeof filterDataForRange === 'function')
+      ? filterDataForRange(allData, activeRange)
+      : allData.filter(d => d.dateStr >= activeRange.start && d.dateStr <= activeRange.end);
   } else if (monthVal === 'ALL') {
     monthFilteredData = yearData;
   } else {

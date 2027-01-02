@@ -496,7 +496,8 @@ function mapBgTaskToGasAction(task) {
   if (task.type === 'saveTx') return { action: 'addTransaction', args: [Object.assign({}, task.payload, { lightweight: true })], label: '儲存帳單', txId: task.payload && task.payload.txId };
   if (task.type === 'deleteTx') return { action: 'deleteExpenseRow', args: [Object.assign({}, task.payload, { lightweight: true })], label: '刪除帳單' };
   if (task.type === 'saveConfig') return { action: 'saveConfigData', args: [Object.assign({}, task.payload, { lightweight: true })], label: '儲存設定' };
-  if (task.type === 'saveRange') return { action: 'saveDateRange', args: [task.payload.name, task.payload.startDate, task.payload.endDate, true], label: '儲存區間' };
+  if (task.type === 'saveRange') return { action: 'saveDateRange', args: [task.payload.name, task.payload.startDate, task.payload.endDate, true, task.payload.group || '', task.payload.excludedIds || []], label: '儲存區間' };
+  if (task.type === 'updateRange') return { action: 'updateDateRange', args: [task.payload.sheetRow, task.payload.name, task.payload.startDate, task.payload.endDate, task.payload.group || '', task.payload.excludedIds || [], true], label: '更新區間' };
   if (task.type === 'deleteRange') return { action: 'deleteDateRangeRow', args: [task.payload, true], label: '刪除區間' };
   return null;
 }
@@ -806,8 +807,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.12.0';
-const APP_BUILD_LABEL = '秒速存檔忽略 + 背景自動續傳';
+const APP_VERSION = 'v1.13.0';
+const APP_BUILD_LABEL = '區間自由分類標籤 + 剔除無關帳單';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
