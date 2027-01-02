@@ -237,8 +237,9 @@ function confirmPendingItem(pendingId, idx) {
   renderPendingList();
   renderPendingBanner();
 
-  // 排隊送去持久化 Outbox 背景寫入 Google Sheet
+  // 排隊送去持久化 Outbox 背景寫入 Google Sheet（含 keepalive/beacon，可直接關閉 App）
   enqueueBgSync({ type: 'approve', payload: txData });
+  showToast('✅ 已入帳！背景同步中，可直接關閉', 'success');
 }
 
 function showIosConfirm(opts) {
@@ -289,14 +290,15 @@ async function dismissPendingItem(pendingId) {
   });
   if (!confirmed) return;
 
-  // ⚡ 樂觀即時從畫面移除（唔鎖畫面，可即刻繼續處理下一張單）
+  // ⚡ 樂觀即時從畫面移除（唔鎖畫面，可即刻繼續處理下一張單或直接關閉 App）
   pendingList = pendingList.filter(p => p.pendingId !== pendingId);
   saveDashboardCache({ expenses: allData, ranges: savedRanges, config: configData, pending: pendingList });
   renderPendingList();
   renderPendingBanner();
 
-  // 排隊送去背景刪除 Pending 行
+  // 排隊送去背景刪除 Pending 行（含 keepalive/beacon，可直接關閉 App）
   enqueueBgSync({ type: 'dismiss', payload: pendingId });
+  showToast('✅ 已忽略！背景同步中，可直接關閉', 'success');
 }
 
 
@@ -1012,6 +1014,7 @@ async function submitTransaction(forceFlag) {
     force: Boolean(forceFlag || dupConfirmed)
   };
   enqueueBgSync({ type: 'saveTx', payload: txData });
+  showToast(isEdit ? '✅ 已更新！背景同步中，可直接關閉' : '✅ 已記帳！背景同步中，可直接關閉', 'success');
 }
 
 

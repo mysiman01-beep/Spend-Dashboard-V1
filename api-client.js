@@ -12,13 +12,57 @@
   const WRITE_ACTIONS = new Set([
     'addTransaction',
     'addPendingTransaction',
+    'approvePendingRow',
+    'deletePendingRow',
     'approvePendingTransaction',
     'dismissPendingTransaction',
     'deleteExpenseRow',
     'saveDateRange',
     'deleteDateRange',
+    'deleteDateRangeRow',
     'saveConfigData'
   ]);
+
+  function buildWritePayloadObj(conn, action, args, idempotencyKey) {
+    const payloadObj = {
+      token: conn.token,
+      action: action,
+      args: args || []
+    };
+    if (idempotencyKey) {
+      payloadObj.idempotencyKey = idempotencyKey;
+      if (Array.isArray(payloadObj.args) && payloadObj.args[0] && typeof payloadObj.args[0] === 'object' && !payloadObj.args[0].idempotencyKey) {
+        payloadObj.args = [Object.assign({}, payloadObj.args[0], { idempotencyKey: idempotencyKey })].concat(payloadObj.args.slice(1));
+      }
+    }
+    return payloadObj;
+  }
+
+  function fireBeaconWrite(action, args, idempotencyKey) {
+    const conn = getConn();
+    if (!conn || !conn.apiUrl || !conn.token || !isValidGasUrl(conn.apiUrl)) return false;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+    const payloadObj = buildWritePayloadObj(conn, action, args, idempotencyKey);
+    const bodyStr = JSON.stringify(payloadObj);
+    if (bodyStr.length >= 60000) return false;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        const blob = new Blob([bodyStr], { type: 'text/plain;charset=utf-8' });
+        if (navigator.sendBeacon(conn.apiUrl, blob)) return true;
+      }
+    } catch (e) {}
+    try {
+      fetch(conn.apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: bodyStr,
+        redirect: 'follow',
+        keepalive: true
+      }).catch(function() {});
+      return true;
+    } catch (e) {}
+    return false;
+  }
 
   function isValidGasUrl(url) {
     return GAS_URL_REGEX.test(String(url || '').trim());
@@ -108,28 +152,21 @@
     const timeoutMs = opts.timeoutMs || (action === 'uploadImageToDrive' ? 45000 : 15000);
     const maxRetries = (typeof opts.maxRetries === 'number') ? opts.maxRetries : (action === 'ping' ? 0 : 3);
 
-    const payloadObj = {
-      token: conn.token,
-      action: action,
-      args: args || []
-    };
-    if (idempotencyKey) {
-      payloadObj.idempotencyKey = idempotencyKey;
-      // 同步注入到第一個物件參數（如 txData），讓後端 addTransaction 可直接讀取
-      if (Array.isArray(payloadObj.args) && payloadObj.args[0] && typeof payloadObj.args[0] === 'object' && !payloadObj.args[0].idempotencyKey) {
-        payloadObj.args = [Object.assign({}, payloadObj.args[0], { idempotencyKey: idempotencyKey })].concat(payloadObj.args.slice(1));
-      }
-    }
+    const payloadObj = buildWritePayloadObj(conn, action, args, idempotencyKey);
+    const bodyStr = JSON.stringify(payloadObj);
+    const useKeepalive = Boolean(isWrite && bodyStr.length < 60000);
 
     let lastErr = null;
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        const res = await fetchWithTimeout(conn.apiUrl, {
+        const fetchOpts = {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payloadObj),
+          body: bodyStr,
           redirect: 'follow'
-        }, timeoutMs);
+        };
+        if (useKeepalive) fetchOpts.keepalive = true;
+        const res = await fetchWithTimeout(conn.apiUrl, fetchOpts, timeoutMs);
 
         const text = await res.text();
         let json;
@@ -356,6 +393,7 @@
     clearConn: clearConn,
     isValidGasUrl: isValidGasUrl,
     callGasApi: callGasApi,
+    fireBeaconWrite: fireBeaconWrite,
     openSetup: function() { window.openApiConnectModal(true); }
   };
 

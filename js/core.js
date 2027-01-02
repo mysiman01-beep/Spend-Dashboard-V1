@@ -520,19 +520,19 @@ function initPersistentSyncBridge() {
     if (!p) return;
     p.classList.remove('has-failed');
     if (stats.syncing && stats.total > 0) {
-      showSyncPill(`🔄 同步中（餘 ${stats.total} 項）…`, 0);
+      showSyncPill(`☁️ 背景儲存中（${stats.total}）…`, 0);
     } else if (stats.failed > 0) {
       p.classList.add('has-failed');
       showSyncPill(`⚠️ ${stats.failed} 筆待同步 · 點擊重試`, 0);
     } else if (stats.pending > 0) {
-      showSyncPill(`⏳ 待同步（${stats.pending} 項）`, 0);
+      showSyncPill(`☁️ 待背景同步（${stats.pending}）`, 0);
     } else if (!bgSyncHideTimer) {
       p.classList.remove('show');
     }
   });
 
   window.WowSync.onAllSynced(function(syncedCount, syncMetas) {
-    showSyncPill('✅ 已全部同步', 1800);
+    showSyncPill('✅ 已寫入雲端', 1600);
     // ⚡ Optimistic UID Fast-Forward：若寫入鏈條無任何外部插入（prevFullUid 完美銜接），直接快進本地 UID 並省去額外一次拉表！
     let allFastForwarded = false;
     if (Array.isArray(syncMetas) && syncMetas.length > 0 && currentSyncMeta && currentSyncMeta.fullUid && currentSyncMeta.archiveYm) {
@@ -581,7 +581,7 @@ function enqueueBgSync(task) {
     return;
   }
   bgSyncQueue.push(task);
-  showSyncPill(`🔄 更新中（${bgSyncQueue.length} 項）…`, 0);
+  showSyncPill(`☁️ 背景儲存中（${bgSyncQueue.length}）…`, 0);
 }
 
 function drainBgSyncQueue() {
@@ -590,15 +590,17 @@ function drainBgSyncQueue() {
   }
 }
 
-window.addEventListener('beforeunload', function(e) {
+window.addEventListener('beforeunload', function() {
   if (typeof flushPendingUndoDelete === 'function') flushPendingUndoDelete(true);
-  if (bgSyncRunning || bgSyncQueue.length > 0) {
-    e.preventDefault();
-    e.returnValue = '';
+  if (window.WowSync && typeof window.WowSync.flushOnExit === 'function') {
+    window.WowSync.flushOnExit();
   }
 });
 window.addEventListener('pagehide', function() {
   if (typeof flushPendingUndoDelete === 'function') flushPendingUndoDelete(true);
+  if (window.WowSync && typeof window.WowSync.flushOnExit === 'function') {
+    window.WowSync.flushOnExit();
+  }
 });
 
 
@@ -804,8 +806,8 @@ function clearSearchInput(keepCollapsed) {
     // ==========================================
 // 🚀 網頁初始化與載入入口
 // ==========================================
-const APP_VERSION = 'v1.11.1';
-const APP_BUILD_LABEL = '電腦版圖表置中 + 標題外露顯示';
+const APP_VERSION = 'v1.12.0';
+const APP_BUILD_LABEL = '秒速存檔忽略 + 背景自動續傳';
 let lastActiveTime = Date.now();
 
 async function forceCheckAppUpdate() {
